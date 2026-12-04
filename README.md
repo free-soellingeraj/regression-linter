@@ -4,112 +4,71 @@ The regression linter is a CI tool that helps solve shotgun surgery and concept 
 
 ## Install
 
-The package is installed from this repository by commit; it is not on PyPI.
+The package is installed from this repository by commit; it is not on PyPI. It needs Python 3.11 or newer and git.
 
     pip install "regression_linter @ git+<this repository's address>@<commit>"
 
-A repository that uses it pins that one line in a requirements file of its own, and refuses any other installed
-commit: `regression_linter.pin.Pin.enforce(<that file>)` raises `StaleEngine`, naming both commits and the command
-that installs the pinned one.
+## Use
 
-## The package hands back text; the repository writes it
+Run it in a repository, as you would run `ruff check` or `flake8`:
 
-The package reads nothing of a repository from a constant and writes no file of it. A repository describes itself
-once, in a settings module of its own, from the models of `regression_linter.config` and of each tool. Each command
-line answers with an `Answer`: what it said, its exit code, and the files (`Written`) the repository's own script
-writes.
+    regression-linter                      # the repository the current folder is in
+    regression-linter services/shop        # only the files under one folder
+    regression-linter --json               # the whole of the data, as JSON
+    regression-linter --write              # also save it as JSON files in regression/ at the repository's root
+    regression-linter --write out          # ... or in another folder
 
-## The coupling gate: shotgun surgery, as a state of the tree
+`python -m regression_linter` is the same command. It gates nothing: it prints the numbers, and exits 0.
 
-`regression_linter.coupling.metrics` reads each component (Python, TypeScript or Swift) into a graph of which file
-depends on which, and keeps its numbers in a record the repository holds: propagation cost, cycles, imports across
-a boundary, every file that names a table or a closed set, and every place that lists a set's members.
+## The data
 
-    import sys
+The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out tests (by the
+usual names and folders) and files `.gitattributes` marks `linguist-generated`. Each metric in the data has a
+name, its total, its share in each file that holds any, and, where it is declared, what it is evidence of, the work
+it is drawn from, how to drive it down, and what is no fix. The families:
 
-    from regression_linter.coupling.metrics import Cli
-
-    from settings import COUPLING, REPOSITORY, SURVEYED   # the repository's own Keeping, Repository and Surveyed
-
-    answer = Cli.main(sys.argv[1:], REPOSITORY, SURVEYED, COUPLING, "floors/coupling.schema.json")
-    for written in answer.writes:
-        (REPOSITORY.root / written.path).write_text(written.text, encoding="utf-8")
-    sys.exit(answer.shown())
-
-| Flag | Does |
+| File | What it counts |
 |---|---|
-| `--write` | hands back the record and its schema, to be written |
-| `--check` | exit 1 when either file is not what the tree makes |
-| `--base [REF]` | compares the working tree with REF, or with where HEAD's change started; exit 1 when a gated number got worse |
-| `--sites [NAME]` | the tables and closed sets with the most edit sites, or the one named NAME, with their files |
+| `structure.json` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, dictionaries keyed by text, values read by a text key, dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
+| `annotations.json` | functions, and those not fully annotated |
+| `dictionaries.json` | parameters typed as a dictionary: with no shape, keyed by text, keyed by an id |
+| `regexes.json` | calls that hand a pattern to a regex engine |
+| `loggers.json` | modules that call the standard library's `logging.getLogger` |
+| `type_variables.json` | type variables that tie nothing together |
+| `coupling.json` | with settings: each component's propagation cost, cycles, reach and fan-in and fan-out |
+| `files.json` | the folder read, how many files, and any Python file that did not parse |
 
-Each number carries its rule on its field (which way is better; whether a worse value fails the change or is only
-reported) and its `Metric` beside its model: the antipattern it is evidence of, with the work that names it
-(`NAMED_BY`); the published work the measure is drawn from, which may be another; how to drive it down; and what is
-no fix (`regression_linter.metrics`).
+From Python, `regression_linter.data.build(path)` returns the data and writes nothing, and
+`regression_linter.data.write(data, folder)` saves the files. The two are separate: saving is the caller's choice.
 
-## The scorecard of one change: shotgun surgery, of a change
+## Keep the files in the repository
 
-`regression_linter.changes.spread` reads one change, the tree it started from against its head, and prints how far
-it spread (the files it touched, by what each is, and their areas and languages), what it introduced (tables,
-columns, closed sets, members, fields of a definitions document, modules), what each costs at the head, and every
-registration: a place the change edited only because a thing was added. It gates nothing. The repository says what
-its trees declare by implementing `Declared` (its tables, their columns, its closed sets' members, its definitions
-document's fields) and describes itself once more in `regression_linter.config.Changes`.
+Commit `regression/` and run `regression-linter --write` before each commit. Then every pull request's diff shows
+which numbers it moved, file by file. To compare two trees without committing anything, save each to its own folder
+and run `git diff --no-index first/ second/`. This repository does both: `.github/workflows/quality.yml` runs the
+tests and fails a pull request whose `regression/` is not what its tree makes.
 
-    from regression_linter.changes.spread import Cli
+## Settings
 
-    sys.exit(Cli.main(sys.argv[1:], REPOSITORY, CHANGES, SURVEYED, MyDeclared))
+None are needed. A repository may say more in its `pyproject.toml`:
 
-| Flag | Does |
-|---|---|
-| (none) | the working tree's change, since where it was cut from the base branch |
-| `--head REF [--base REF]` | a commit's change |
-| `--json` | the same scorecard, as JSON |
-| `--history N` | beside each number, its median over the last N merges into the base branch (0: none) |
+    [tool.regression-linter]
+    exclude = ["vendor/", "web/lib/strings.ts"]      # files and folders left out
 
-## The representation count: concept duplication
+    [[tool.regression-linter.components]]            # adds coupling.json
+    name = "shop"
+    language = "python"
+    folders = ["services/shop/shop"]
+    import_roots = ["services/shop"]
 
-`regression_linter.duplication.representations` counts, for each table, the hand-written declarations in Python,
-TypeScript and Swift that repeat its columns, and the sets of declarations of one language that declare the same
-fields. Both may only fall. Columns renamed on the way are caught through `Duplication.aliases` and through the
-mapping code that copies a column into another name, read from the tree on every run. How many declarations each
-language has, and the mapping sites that copy a column, are measures: shown as they move, never refused.
+    [[tool.regression-linter.structure.applications]]   # tells the structure measures where things live
+    name = "shop"
+    root = "services/shop"
+    errors = "services/shop/shop/errors.py"
+    domains = "services/shop/shop/domains.py"
+    settings = "services/shop/shop/settings.py"
 
-    from regression_linter.duplication.representations import Cli
+## `quality/`
 
-    answer = Cli.main(sys.argv[1:], REPOSITORY, CHANGES, SURVEYED, DUPLICATION, MyDeclared, REPRESENTATIONS)
-    for written in answer.writes:
-        (REPOSITORY.root / written.path).write_text(written.text, encoding="utf-8")
-    sys.exit(answer.shown())
-
-| Flag | Does |
-|---|---|
-| (none) | holds the tree to the record: exit 1 on a rise, a fall not yet written, or a record that is not the tree's |
-| `--write` | hands the record back to be written, and refuses a rise |
-| `--init` | hands the record back where there is none |
-| `--report [--at SHA]` | every table and its representations, the same fields, and the aliases the mapping code shows |
-
-## The profile of one change: what it is made of, and how it moves every count
-
-`regression_linter.changes.profile` reads one change and says what it is made of (code a person wrote, its
-boilerplate, tests, generated files and documents, with the functions and classes of each), which models wrote its
-commits, and how it moves every count the repository keeps a record of: each number at the change's base, at its
-head, and in the files the change touched. It gates nothing. The repository names its counts once, as a
-`regression_linter.counts.registry.Counts`: each `Count`, its closed sets of counts and of numbers, and the module
-whose `python -m` prints every count's reading of the tree it runs in. A commit is read by its own tools, in a
-scratch checkout; a number those tools report that this version has no name for is shown as new.
-
-    from regression_linter.changes.profile import ChangeProfile
-
-    from settings import CHANGES, COUNTS, REPOSITORY   # the repository's own Changes, Counts and Repository
-
-    sys.exit(ChangeProfile.main(sys.argv[1:], REPOSITORY, CHANGES, COUNTS))
-
-| Flag | Does |
-|---|---|
-| (none) | the working tree's change, since where it was cut from the base branch, every number shown |
-| `--head REF [--base REF]` | a commit's change |
-| `--markdown` | the section a pull request's description carries: the numbers that moved, and what got worse |
-| `--json` | the profile as JSON: every count's reading at the head (`readings`: each number's total and the files that hold it) and each number before and after (`moved`); the one output a coding assistant reads |
-| `--pull-requests` | writes the section into every open pull request into the base branch, through `gh`, on the repository's `Repository.github` |
+`quality/` is the original tooling, as it runs in the repository it was written for, with that repository's records.
+It is kept as it is; the measures in `regression_linter/measures/` are its scanning code, made to run on any tree.

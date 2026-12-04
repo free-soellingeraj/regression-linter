@@ -22,6 +22,7 @@ WRITING_MODES = frozenset("wax+")
 WRITERS: dict[str, str] = {
     "readers/repo_tree.py": "RepoTree.archive unpacks a commit's tree into a folder its caller names, outside the "
                             "repository's own files",
+    "data.py": "write() writes the regression data to the file its caller names, and only when asked (`--write`)",
 }
 #: What must not be in a tracked file.
 NEVER = {

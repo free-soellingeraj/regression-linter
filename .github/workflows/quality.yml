@@ -28,3 +28,18 @@ jobs:
           git config --global user.email "ci@example.org"
       - name: Run the tests
         run: python -m pytest -q tests
+      - name: Build the regression data of this tree
+        run: regression-linter . --write regression
+      - name: Check the committed regression data is what this tree makes
+        run: |
+          git add --intent-to-add regression
+          if ! git diff --exit-code -- regression; then
+            echo "::error::regression/ is not what this tree makes. Run 'regression-linter . --write regression' and commit the files, so the pull request shows the numbers it moved."
+            exit 1
+          fi
+      - name: Keep the regression data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression
+          path: regression/

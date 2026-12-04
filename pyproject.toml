@@ -4,11 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "regression_linter"
-version = "0.1.5"
+version = "0.2.0"
 description = "The regression linter is a CI tool that helps solve shotgun surgery and concept duplication."
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["pydantic>=2.13,<3"]
 
+[project.scripts]
+regression-linter = "regression_linter.__main__:run"
+
 [tool.setuptools.packages.find]
 include = ["regression_linter*"]
+
+# The linter's own settings for this repository: `quality/` is the original tooling, kept as it is in its home
+# repository, and is not measured with the package.
+[tool.regression-linter]
+exclude = ["quality/"]

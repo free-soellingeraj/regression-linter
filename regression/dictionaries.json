@@ -1,0 +1,48 @@
+{
+ "dictionaries.by_key": {
+  "files": {
+   "regression_linter/coupling/metrics.py": 12,
+   "regression_linter/duplication/representations.py": 4,
+   "regression_linter/measures/structure.py": 3,
+   "regression_linter/readers/source_graph.py": 5
+  },
+  "metric": {
+   "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+   "antipattern": null,
+   "better": "neither",
+   "not_a_fix": "None: a number that is never judged has no fix to fake.",
+   "source": "No published source is known for this measure; it is held on its own reasoning."
+  },
+  "total": 24
+ },
+ "dictionaries.by_text": {
+  "files": {
+   "regression_linter/duplication/representations.py": 6,
+   "regression_linter/measures/regexes.py": 2,
+   "regression_linter/measures/structure.py": 4,
+   "regression_linter/readers/repo_tree.py": 1,
+   "regression_linter/readers/source_graph.py": 1
+  },
+  "metric": {
+   "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+   "antipattern": null,
+   "better": "neither",
+   "not_a_fix": "None: a number that is never judged has no fix to fake.",
+   "source": "No published source is known for this measure; it is held on its own reasoning."
+  },
+  "total": 14
+ },
+ "dictionaries.no_shape": {
+  "files": {
+   "regression_linter/data.py": 2
+  },
+  "metric": {
+   "advice": "say the shape: a model with named, typed fields in place of the dictionary",
+   "antipattern": null,
+   "better": "lower",
+   "not_a_fix": "a type alias for the same dictionary, or `Mapping[str, Any]` in place of `dict`",
+   "source": "No published source is known for this measure; it is held on its own reasoning."
+  },
+  "total": 2
+ }
+}

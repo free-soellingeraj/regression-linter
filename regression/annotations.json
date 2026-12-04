@@ -1,0 +1,49 @@
+{
+ "annotations.functions": {
+  "files": {
+   "regression_linter/__main__.py": 2,
+   "regression_linter/changes/files.py": 22,
+   "regression_linter/changes/made_of.py": 41,
+   "regression_linter/changes/profile.py": 32,
+   "regression_linter/changes/spread.py": 102,
+   "regression_linter/config.py": 1,
+   "regression_linter/counts/__init__.py": 16,
+   "regression_linter/counts/registry.py": 9,
+   "regression_linter/coupling/metrics.py": 160,
+   "regression_linter/data.py": 22,
+   "regression_linter/duplication/representations.py": 119,
+   "regression_linter/floors.py": 18,
+   "regression_linter/measures/annotations.py": 8,
+   "regression_linter/measures/dictionaries.py": 6,
+   "regression_linter/measures/loggers.py": 1,
+   "regression_linter/measures/regexes.py": 10,
+   "regression_linter/measures/structure.py": 126,
+   "regression_linter/measures/type_variables.py": 12,
+   "regression_linter/pin.py": 4,
+   "regression_linter/readers/change_base.py": 5,
+   "regression_linter/readers/languages.py": 5,
+   "regression_linter/readers/repo_tree.py": 36,
+   "regression_linter/readers/source_graph.py": 129,
+   "regression_linter/readers/sources.py": 5
+  },
+  "metric": {
+   "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+   "antipattern": null,
+   "better": "neither",
+   "not_a_fix": "None: a number that is never judged has no fix to fake.",
+   "source": "No published source is known for this measure; it is held on its own reasoning."
+  },
+  "total": 891
+ },
+ "annotations.unannotated": {
+  "files": {},
+  "metric": {
+   "advice": "annotate every parameter and the return, `-> None` included; a route handler's return is exempt",
+   "antipattern": null,
+   "better": "lower",
+   "not_a_fix": "an annotation of `Any` or `object` where the type is known",
+   "source": "No published source is known for this measure; it is held on its own reasoning."
+  },
+  "total": 0
+ }
+}
