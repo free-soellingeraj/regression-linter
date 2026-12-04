@@ -210,7 +210,7 @@ def test_settings_in_pyproject_leave_files_out_and_add_the_coupling_numbers(tmp_
 def test_a_component_in_a_language_the_coupling_numbers_do_not_read_is_refused(
         tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repository(tmp_path, 'components = [{name = "shop", language = "python", folders = ["shop"]}]')
-    monkeypatch.setattr("regression_linter.data.COMPONENTS", {})
+    monkeypatch.setattr("quality.coupling_metrics.COMPONENTS", {})
     with pytest.raises(BadSettings, match="component shop"):
         build(tmp_path, "coupling")
 

@@ -26,9 +26,9 @@ from enum import StrEnum
 from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
+from quality.floor_record import Frozen
+from quality.representation_count import SIDES, PythonSide
 from quality.table import Exclusion, Homes
-from regression_linter.duplication.representations import SIDES, PythonSide
-from regression_linter.floors import Frozen
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Antipattern, Better, Metric
 from regression_linter.readers.languages import Language
 

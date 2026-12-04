@@ -101,8 +101,15 @@ tree.
 
 ## `quality/`
 
-`quality/` is the original tooling, from the repository it was written for, with that repository's records. Six of
-its tools are changed to run on any tree, and `rlint` runs them from there: `structure_ratchet.py`,
-`annotation_ratchet.py`, `dictionary_arguments.py`, `stdlib_logger_ratchet.py`, `regex_ratchet.py` and
-`type_variables.py`. `dispersion.py` is new here, and is the `duplication` part. The rest are kept as they are, and
-nothing imports them yet.
+`quality/` is the original tooling, from the repository it was written for, with that repository's records. Each
+tool that is changed to run on any tree is its file there, under its own name, and there is no second copy of it:
+
+- the parts `rlint` prints: `structure_ratchet.py`, `annotation_ratchet.py`, `dictionary_arguments.py`,
+  `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`,
+  which is new here;
+- what reads one change, or needs a repository's own tables, and is called from Python: `change_spread.py`,
+  `made_of.py`, `change_profile.py` and `representation_count.py`;
+- what those share: `floor_record.py` and `counts/` (its `__init__.py` and `registry.py`).
+
+`regression_linter/` holds the command, the settings and the readers of source files. The rest of `quality/` is kept
+as it is in its home repository, and nothing imports it yet.

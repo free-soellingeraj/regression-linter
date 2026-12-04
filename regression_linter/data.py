@@ -7,90 +7,18 @@ Two functions, kept apart:
   * `write(data, path)` writes the data's one JSON text (`quality.area.text`) to exactly the path its caller gives.
     What the file is called and where it is kept are the caller's to say.
 
-The coupling numbers are the one area not in `quality/` yet: `CouplingArea`, here, reads the package's coupling gate
-for the components a repository names under `[tool.regression-linter]`, and none when it names none.
+Every area is a file of `quality/`; nothing here measures.
 """
 from __future__ import annotations
 
 import pathlib
-import sys
-from collections.abc import Mapping, Sequence
-from enum import StrEnum
-from typing import ClassVar
 
 from quality.area import Area, Measured, RegressionData, Tree, text
-from quality.table import BadSettings, ComponentSetting, Settings
-from regression_linter.coupling.metrics import COMPONENTS, Component, Numbers, Survey, Surveyed
-from regression_linter.readers.source_graph import Checkout
-
+from quality.table import Settings
 
 
 class UnknownPart(ValueError):
     """A part no area is named."""
-
-
-class Read(Checkout):
-    """The files the tree read, handed to the coupling numbers as their checkout: they read no file again."""
-
-    def __init__(self, texts: Mapping[str, str]) -> None:
-        """Hold what was read.
-
-        Args:
-            texts: Each file's text, by its path from the repository's root.
-        """
-        self.read = texts
-        self.files = tuple(sorted(texts))
-
-    def texts(self, paths: Sequence[str]) -> dict[str, str]:
-        return {path: self.read[path] for path in paths if path in self.read}
-
-
-class CouplingArea(Area):
-    """The coupling numbers of each component the repository names; none when it names none."""
-    name: ClassVar[str] = "coupling"
-
-    def measure(self, tree: Tree) -> list[Measured]:
-        """Read each named component's dependency graph.
-
-        Args:
-            tree: The tree read.
-
-        Returns:
-            Each number of each component whose folders hold a file read.
-        """
-        given = tree.settings.components
-        if not given:
-            return []
-        names = StrEnum("Components", [(each.name, each.name) for each in given])
-        components = [CouplingArea.component(each, names(each.name)) for each in given]
-        survey = Survey(Read(tree.texts), Surveyed(components=tuple(components)))
-        survey.parsed.update(tree.trees)
-        out = []
-        for name, numbers in survey.numbers.items():
-            held = numbers.model_dump(exclude={"language"}, exclude_none=True)
-            out += [Measured(name=f"{self.name}.{name}.{field}", total=value, metric=Numbers.metrics.get(field))
-                    for field, value in held.items() if isinstance(value, (int, float))]
-        return out
-
-    @staticmethod
-    def component(given: ComponentSetting, name: StrEnum) -> Component:
-        """Make a component of the coupling numbers from the repository's setting.
-
-        Args:
-            given: The setting.
-            name: Its name, as a member of the repository's set of components.
-
-        Returns:
-            The component, of its language's kind (`COMPONENTS`), which takes of the setting what it reads.
-
-        Raises:
-            BadSettings: When the coupling numbers have no reader for its language.
-        """
-        kind = COMPONENTS.get(given.language)
-        if kind is None:
-            raise BadSettings(f"component {given.name}: the coupling numbers read {', '.join(sorted(COMPONENTS))}, "
-                              f"not {given.language}")
-        return kind(name=name, **given.model_dump(exclude={"name", "language"}))
 
 
 def parts() -> tuple[str, ...]:
@@ -135,7 +63,3 @@ def write(data: RegressionData, path: pathlib.Path) -> None:
         path: The file; its name and its folder are the caller's choice.
     """
     path.write_text(text(data), encoding="utf-8")
-
-
-if __name__ == "__main__":
-    sys.exit(CouplingArea().main(sys.argv[1:]))

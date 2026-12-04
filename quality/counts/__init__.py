@@ -1,7 +1,9 @@
 """EVERY COUNT, ONE INTERFACE: its name, its record and numbers, and how its tree and its record are read.
 
-A count wraps its tool in a module of this package; `registry.py` lists them; `tools/ci/tests/test_counts.py` holds
-each to `Count`.
+A repository that uses the package names its counts and their numbers as two closed sets of its own, and wraps each
+tool in a `Count`. The models here are generic over those two sets: a reading made by another version of a tool may
+hold a number this version has no member for, and it is kept as `Unnamed` rather than refused, while a count the
+repository does not name is refused.
 """
 from __future__ import annotations
 
@@ -13,79 +15,25 @@ from typing import Annotated, ClassVar, Generic, TypeVar, assert_never, final
 
 from pydantic import Field
 
-from tools.ci.quality.floor_record import Frozen
-from tools.ci.quality.minimum_set import RepoPath
+from quality.floor_record import Frozen
+from regression_linter.config import RepoPath
 
 #: A count's record, in its tool's own type.
 Record = TypeVar("Record")
+#: The using repository's closed set of counts.
+Names = TypeVar("Names", bound=StrEnum)
+#: The using repository's closed set of numbers.
+Numbers = TypeVar("Numbers", bound=StrEnum)
 
 
-class CountName(StrEnum):
-    """Each count."""
-    STRUCTURE = "structure"
-    REPRESENTATIONS = "representations"
-    COUPLING = "coupling"
-    SHAPE = "shape"
-    ANNOTATIONS = "annotations"
-    DICTIONARY_ARGUMENTS = "dictionary arguments"
-    REGEXES = "regexes"
-    STDLIB_LOGGERS = "stdlib loggers"
-    OUTSIDE = "outside the manifest"
-
-
-class Number(StrEnum):
-    """Every number a count reads, in the order the profile shows them."""
-    LONG_FUNCTIONS = "functions over 25 lines"
-    CALCULATIONS_IN_CALLS = "calculations inside a call"
-    STRING_FORMATS = "places text is filled with a value"
-    CONSTANTS_OUTSIDE_SETTINGS = "constants outside the settings file"
-    REPEATED_CONSTANTS = "fixed values declared in more than one place"
-    TEXT_KEYED_DICTIONARIES = "dictionaries keyed by text"
-    TEXT_KEY_READS = "values read by a text key"
-    DUPLICATED_LINES = "duplicated lines"
-    FREE_FUNCTION_LINES = "lines in functions outside a class"
-    COPIES = "copies of a table's columns"
-    SAME_FIELDS = "declarations with the same fields as another"
-    MUST_EDIT = "edits a new member of a closed set needs, on average"
-    MOST_MUST_EDIT = "edits a new member of one closed set needs, at most"
-    SILENT_CATCH_ALLS = "silent catch-alls"
-    FILES_IN_CYCLES = "files in a dependency cycle"
-    LARGEST_CYCLE_GROUP = "largest cycle group"
-    PACKAGE_CYCLE_CUTS = "cuts between packages"
-    IMPORTS_ACROSS = "imports across a component's boundary"
-    STATEMENTS_OUTSIDE = "statements on a table outside its repositories"
-    NOT_SHAPED = "shape rules a manifest file still breaks"
-    DATACLASSES = "dataclasses"
-    LOOSE_MODELS = "models outside the domains file"
-    FOREIGN_RAISES = "raises of an error not in errors.py"
-    LATE_IMPORTS = "imports below the top"
-    IMPORT_FORM = "imports of another form"
-    UNANNOTATED = "functions not fully annotated"
-    NO_SHAPE = "dictionary arguments with no shape"
-    BY_TEXT = "dictionary arguments keyed by text"
-    BY_KEY = "dictionary arguments keyed by an id or a set"
-    MEANING_REGEXES = "regexes that judge meaning"
-    REGEX_SITES = "regexes"
-    STDLIB_LOGGERS = "modules that call logging.getLogger"
-    OUTSIDE = "source files outside the manifest"
-    DECLARATIONS = "hand-written declarations"
-    HOPS = "mapping sites that copy a column"
-    UNDOCUMENTED_ARGUMENTS = "functions whose docstring leaves an argument out"
-
-
-#: The numbers neither better nor worse when they move; the rest are better lower.
-MEASURES: frozenset[Number] = frozenset({Number.BY_TEXT, Number.BY_KEY, Number.REGEX_SITES, Number.DECLARATIONS,
-                                         Number.HOPS})
-
-
-class Tally(Frozen):
+class Tally(Frozen, Generic[Numbers]):
     """One number over a tree: in all, and by file where the count reads files."""
-    number: Number
+    number: Numbers
     total: float
     files: dict[RepoPath, float] | None = None
 
     @classmethod
-    def of_files(cls, number: Number, files: Iterable[tuple[RepoPath, float]]) -> Tally:
+    def of_files(cls, number: Numbers, files: Iterable[tuple[RepoPath, float]]) -> Tally[Numbers]:
         """Make a number read file by file.
 
         Args:
@@ -100,7 +48,7 @@ class Tally(Frozen):
         return cls(number=number, total=total, files=held)
 
     @classmethod
-    def of_paths(cls, number: Number, paths: Sequence[RepoPath]) -> Tally:
+    def of_paths(cls, number: Numbers, paths: Sequence[RepoPath]) -> Tally[Numbers]:
         """Make a number that counts things, from the file of each.
 
         Args:
@@ -130,18 +78,18 @@ class Tally(Frozen):
 
 class Unnamed(Frozen):
     """A number another version of a count's tool reports and this one has no name for, as that tool wrote it."""
-    #: Its words: text from the other version, since this version's `Number` has no member for them.
+    #: Its words: text from the other version, since this version's set of numbers has no member for them.
     number: str
     total: float
 
 
-class Reading(Frozen):
+class Reading(Frozen, Generic[Names, Numbers]):
     """One count's numbers over one tree. Read from another version of the tool, it may hold numbers this one cannot
     name: a number is a `Tally` when this version names it, else `Unnamed`."""
-    count: CountName
-    tallies: tuple[Annotated[Tally | Unnamed, Field(union_mode="left_to_right")], ...]
+    count: Names
+    tallies: tuple[Annotated[Tally[Numbers] | Unnamed, Field(union_mode="left_to_right")], ...]
 
-    def of(self, number: Number) -> Tally | None:
+    def of(self, number: Numbers) -> Tally[Numbers] | None:
         """Find one number.
 
         Args:
@@ -154,7 +102,7 @@ class Reading(Frozen):
         return found[0] if found else None
 
     @property
-    def named(self) -> tuple[Tally, ...]:
+    def named(self) -> tuple[Tally[Numbers], ...]:
         """The numbers this version names."""
         return self.split()[0]
 
@@ -163,13 +111,13 @@ class Reading(Frozen):
         """The numbers only the version that read the tree names."""
         return self.split()[1]
 
-    def split(self) -> tuple[tuple[Tally, ...], tuple[Unnamed, ...]]:
+    def split(self) -> tuple[tuple[Tally[Numbers], ...], tuple[Unnamed, ...]]:
         """Part the numbers this version names from those it does not.
 
         Returns:
             Each kind, in the reading's order.
         """
-        named: list[Tally] = []
+        named: list[Tally[Numbers]] = []
         unnamed: list[Unnamed] = []
         for tally in self.tallies:
             match tally:
@@ -182,13 +130,15 @@ class Reading(Frozen):
         return tuple(named), tuple(unnamed)
 
 
-class Moved(Frozen):
+class Moved(Frozen, Generic[Numbers]):
     """One number before and after a change, in all and in the files it touched."""
-    number: Number
+    number: Numbers
     before: float
     after: float
     touched_before: float | None
     touched_after: float | None
+    #: Whether the number is neither better nor worse when it moves: context, never judged.
+    neutral: bool = False
 
     @property
     def moved(self) -> bool:
@@ -198,15 +148,19 @@ class Moved(Frozen):
     @property
     def worse(self) -> bool:
         """Whether it rose and is better lower."""
-        return self.after > self.before and self.number not in MEASURES
+        return self.after > self.before and not self.neutral
 
 
 class Count(ABC, Generic[Record]):
     """One count: its name, record and numbers; how its tree and its record are read."""
-    name: ClassVar[CountName]
+    #: A member of the using repository's set of counts.
+    name: ClassVar[StrEnum]
     record: ClassVar[RepoPath]
-    numbers: ClassVar[tuple[Number, ...]]
-    #: Whether a branch carries what the count reads; a branch carries no manifest.
+    #: Members of its set of numbers, in the order they are shown.
+    numbers: ClassVar[tuple[StrEnum, ...]]
+    #: The numbers neither better nor worse when they move; the rest are better lower.
+    neutral: ClassVar[frozenset[StrEnum]] = frozenset()
+    #: Whether a branch carries what the count reads.
     carried_by_a_branch: ClassVar[bool] = True
 
     @abstractmethod
@@ -229,7 +183,7 @@ class Count(ABC, Generic[Record]):
         """
 
     @abstractmethod
-    def tallies(self, record: Record) -> Iterator[Tally]:
+    def tallies(self, record: Record) -> Iterator[Tally[StrEnum]]:
         """Read each number from a record.
 
         Args:
@@ -240,7 +194,7 @@ class Count(ABC, Generic[Record]):
         """
 
     @final
-    def read(self) -> Reading:
+    def read(self) -> Reading[StrEnum, StrEnum]:
         """Read this checkout's tree.
 
         Returns:
@@ -249,7 +203,7 @@ class Count(ABC, Generic[Record]):
         return self.reading(self.made())
 
     @final
-    def held(self, text: str) -> Reading:
+    def held(self, text: str) -> Reading[StrEnum, StrEnum]:
         """Read a record's text.
 
         Args:
@@ -262,7 +216,7 @@ class Count(ABC, Generic[Record]):
         return self.reading(record)
 
     @final
-    def reading(self, record: Record) -> Reading:
+    def reading(self, record: Record) -> Reading[StrEnum, StrEnum]:
         """Turn a record into a reading.
 
         Args:
@@ -276,7 +230,8 @@ class Count(ABC, Generic[Record]):
         return Reading(count=self.name, tallies=tuple(ordered))
 
     @final
-    def differ(self, before: Reading, after: Reading, touched: frozenset[RepoPath]) -> Iterator[Moved]:
+    def differ(self, before: Reading[StrEnum, StrEnum], after: Reading[StrEnum, StrEnum],
+               touched: frozenset[RepoPath]) -> Iterator[Moved[StrEnum]]:
         """Compare two readings, number by number.
 
         Args:
@@ -285,11 +240,12 @@ class Count(ABC, Generic[Record]):
             touched: The files it touched.
 
         Returns:
-            Each number both readings hold, moved or not; a number one of them does not hold is not compared.
+            Each number both readings hold, moved or not, neutral where the count says so; a number one of them does
+            not hold is not compared.
         """
         for number in self.numbers:
             was, now = before.of(number), after.of(number)
             if was is None or now is None:
                 continue
             yield Moved(number=number, before=was.total, after=now.total, touched_before=was.within(touched),
-                        touched_after=now.within(touched))
+                        touched_after=now.within(touched), neutral=number in self.neutral)

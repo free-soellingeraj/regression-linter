@@ -8,8 +8,8 @@ called and what of it is left out, so `Language` answers, by a file's path alone
 ANOTHER LANGUAGE is a member here, its group in the settings, and its line in `CONFIGS`: its files are then read
 and counted, its tests left out, and its files classed where a change is read. A measure that reads a language's
 syntax has one reader for each language it reads, kept by language (`quality.structure_ratchet.LEXERS`,
-`regression_linter.coupling.metrics.COMPONENTS`, `regression_linter.changes.made_of.BRACED`,
-`regression_linter.changes.spread.READINGS`): a language with no reader there is not read by that measure.
+`quality.coupling_metrics.COMPONENTS`, `quality.made_of.BRACED`,
+`quality.change_spread.READINGS`): a language with no reader there is not read by that measure.
 
 `Named` reads a Python test's text for the paths it names in its strings, so a test that reads a file by path is
 known to cover it.

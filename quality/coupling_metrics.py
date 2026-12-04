@@ -1,22 +1,20 @@
 """THE COUPLING GATE: how coupled each component's files are, measured from the code and stored in
 the repository, and a change compared with the commit it started from.
 
-Aaron, 2026-11-24: "can we put a CI step which is to estimate the change in propagation cost related
-to a PR? it should penalize PRs that expand propagation cost and reward those that [reduce it]",
-then "we should define a schema, maybe a json file and store the numerical results from these
-tests in the repo then watch that file in CI". The measures, and what they cannot see, are in
-`docs/architecture/change-amplification.md`.
+A change is measured by what it does to how far a change to one file reaches: a change that widens
+that reach is penalised, one that narrows it is rewarded, and the numbers are kept in a file of the
+repository that the gate watches.
 
-THE NUMBERS. Each component of `COMPONENTS` (a name, a language, the folders its files are in,
-where its imports are found, what is left out) is read into a graph of which file depends on which
-by `tools/ci/readers/source_graph.py`, and `Numbers` are measured from it: propagation cost (MacCormack,
+THE NUMBERS. Each component of `Surveyed.components` (a name, a language, the folders its files are
+in, where its imports are found, what is left out) is read into a graph of which file depends on
+which by `source_graph.py`, and `Numbers` are measured from it: propagation cost (MacCormack,
 Rusnak and Baldwin, 2006), the same total against a balanced tree (Lakos, 1996), the widest
 fan-in, fan-out and reach, the cycle groups, for Python the cycles between sibling packages, and
 for Swift the uses its reader left out rather than guess (`--base` prints them every run).
-`BOUNDARIES` count the imports from one component into another. `tools/ci/quality/coupling_metrics.json`
-holds them, in the shape `tools/ci/quality/coupling_metrics.schema.json` declares; both are written from the
-models below (`Coupling`). Every number is a pure function of the files (no date, no commit,
-nothing from history, fixed rounding, fixed order), so the file's diff in a change is that
+`Surveyed.boundaries` count the imports from one component into another. The record holds them, in
+the shape its schema declares; both are written from the models below (`Coupling`), and handed
+back to the caller, which writes them. Every number is a pure function of the files (no date, no
+commit, nothing from history, fixed rounding, fixed order), so the record's diff in a change is that
 change's effect.
 
 THE GATE. `--base` measures the commit a change started from and the working tree, both with this
@@ -32,37 +30,37 @@ files that were already there does. A gated number that falls is said, with by h
 failure names its cause: the dependencies the change added, those inside a cycle group first, and
 the files that joined a new or grown cycle group.
 
-    prototypes/server/.venv/bin/python -m tools.ci.quality.coupling_metrics --write   # both files
-    prototypes/server/.venv/bin/python -m tools.ci.quality.coupling_metrics --check   # stale: exit 1
-    prototypes/server/.venv/bin/python -m tools.ci.quality.coupling_metrics --base [REF]
-    prototypes/server/.venv/bin/python -m tools.ci.quality.coupling_metrics --sites [NAME]  # edit sites
+    --write          the record and its schema, handed back to be written
+    --check          stale: exit 1
+    --base [REF]     the gate
+    --sites [NAME]   the edit sites
 
 `--base` with no REF compares with where HEAD's change started (`ChangeBase.of_commit`). A
 component whose folders hold no file at a commit is skipped there, and the run says so; one whose
 folders hold files of which its reader reads none is an error, never a zero. The working tree is
 the files git tracks, as they are on the disk; a commit's are read through `RepoTree`.
 
-EDIT SITES. Aaron, 2026-11-24: "what else can you do to eliminate shotgun surgery? we need to do
-more". The numbers above catch coupling that grows; they cannot say how many files one change must
-touch. `EditSites` counts that for the two things a change most often reaches: each TABLE (a class
-with a `__tablename__` in an application's models module, `APPLICATIONS`) and each CLOSED SET (a
-`StrEnum` in an application's sets module), and every file, in any component, that names it. Python
+EDIT SITES. The numbers above catch coupling that grows; they cannot say how many files one change
+must touch, which is shotgun surgery. `EditSites` counts that for the two things a change most often
+reaches: each TABLE (a class with a `__tablename__` in an application's models module,
+`Surveyed.applications`) and each CLOSED SET (a `StrEnum` in an application's sets module), and
+every file, in any component, that names it. Python
 names one through what its imports bind (a `Name` or an `Attribute`, never a string or a comment),
 followed through re-exports; Swift through a type it names, which is the set when it is an alias of
 the generated `Components.Schemas.<Set>` or an enum of `String` raw values of the set's own name
 whose values are all the set's; TypeScript through what it imports, followed through re-exports to
 the declaration, or declares, of the set's name whose string literals are all the set's, besides the
 two that openapi-typescript's type of the set writes to say where it is (`components['schemas']
-['<Set>']`, `TYPESCRIPT_SETS`). A
+['<Set>']`, `TYPESCRIPT.generated_sets`). A
 declaration of the same name holding anything else is another thing that happens to share the name,
-and names nothing. A set or table's own module, tests, migrations and what a generator of
-`tools/ci/generators/regen.py` writes are never sites. `Coupling.tables` and `Coupling.closed_sets` store a
+and names nothing. A set or table's own module, tests, migrations and what a generator writes
+(`Surveyed.generated`) are never sites. `Coupling.tables` and `Coupling.closed_sets` store a
 handful of numbers; `--sites` prints the tables and sets with the most sites, each with its files.
 
 WHAT A FILE DOES WITH A TABLE. A file that names a table's class may build a statement on it, make a
 row of it, hold the class as data, or name it as a type, and only the first is a query outside the
-repository: a repository hands back the table's own typed rows (docs/plans/code-structure.md,
-D6), so an annotation on one is correct code. `TableUses` files each use under one `UseKind` from where
+repository: a repository hands back the table's own typed rows, so an annotation on one is correct
+code. `TableUses` files each use under one `UseKind` from where
 it stands in the syntax tree and, for a call's argument, what the file imports the callee from; its
 docstring says how each kind is recognised and what it cannot see. `TableSites` stores the pairs
 outside the repositories by their strongest kind, and `--sites [NAME]` prints each file's kinds.
@@ -74,8 +72,7 @@ base, and its sites, wherever they are, are its first and are only reported: a n
 cannot be told from a first statement outside the repository by its name, so neither fails. Every
 other edit-site number is reported: a row made, a class held as data, an annotation. `--base` names
 each statement pair the change added and removed, and each site, with what its file does with the
-table. From 2026-11-24 to 2026-11-25 the gate failed nothing here: it counted every pair, and an
-annotation is no query.
+table. Counting every pair instead would fail nothing worth failing: an annotation is no query.
 
 ENUMERATION SITES. A file that names a closed set is wider than what adding a member costs: one that
 raises one refusal names `Refusal` and is not edited when a refusal is added. `Enumerations` counts
@@ -83,15 +80,19 @@ the places that list a set's members (`ListingKind`: a branch, a table, a ladder
 declaration), in production and in tests apart, and which of them must be edited when a member is
 added (every member named, no silent catch-all) and which should be looked at (`Cost`). Its docstring
 says how each kind is recognised and attributed, and what it cannot see. `EnumerationSites` stores
-what it comes to, and `--sites` prints the sets that cost the most. The files of `UNOPENED` are not
-opened past their import lines.
+what it comes to, and `--sites` prints the sets that cost the most. The files of `Surveyed.unopened`
+are not opened past their import lines.
 
-THE CATCH-ALL GATE. The owner, 2026-11-25: "get rid of catch-alls". A site's catch-all (`default`,
+THE CATCH-ALL GATE. A site's catch-all (`default`,
 `case _`, a last `else`) is read from what its arm does (`source_graph.CatchAll`): one that raises is
 loud and refuses a new member; any other is silent, and a new member falls into it with nothing said.
 The production sites with a silent catch-all are counted (`EnumerationSites.silent_catch_alls`), over
 every set, and a change that raises the count fails, new sets included, naming each silent catch-all
 it added. Every other enumeration number is reported, never failed.
+
+AS A PART OF THE REGRESSION DATA (`CouplingArea`). `rlint ROOT coupling`, or `python -m quality.coupling_metrics
+[ROOT]`, prints the numbers of each component a repository names under `[tool.regression-linter]`, read from the
+files the tree read; none when it names none. That entry point keeps no record and compares nothing.
 """
 from __future__ import annotations
 
@@ -108,63 +109,35 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, MutableMapping, Sequence
 from enum import StrEnum
 from types import MappingProxyType
-from typing import ClassVar, Literal
+from typing import ClassVar, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.fields import FieldInfo
 
-from tools.ci.readers.change_base import ChangeBase, NoBase
-from tools.ci.generators.regen import GENERATORS, VENV_PYTHON
-from tools.ci.readers.repo_tree import RepoTree
-from tools.ci.readers.source_graph import (PYTHON_RAISING, TS_HOLDING, CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path,
-                                           Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token, Tokens, TypeScriptListings,
-                                           TypeScriptReader, Use)
-from tools.ci.root import REPO
-from tools.ci.suites.tests_for import SUITES, Language
+from quality.area import Area, Measured, Tree
+from quality.floor_record import Answer, Keeping, Written
+from quality.table import BadSettings, ComponentSetting
+from regression_linter.config import Allowance, Repository, TestFolders
+from regression_linter.metrics import (CLEAN_ARCHITECTURE, DESIGN_QUALITY_METRICS, DESIGN_STRUCTURE,
+                                       ENTERPRISE_PATTERNS, LARGE_SCALE_CPP, NO_SOURCE, NOT_JUDGED, REFACTORING,
+                                       RIPPLE_EFFECT_ANALYSIS, Antipattern, Better, Metric)
+from regression_linter.readers.change_base import ChangeBase, NoBase
+from regression_linter.readers.languages import Language
+from regression_linter.readers.repo_tree import RepoTree
+from regression_linter.readers.source_graph import (CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path,
+                                                    Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token,
+                                                    Tokens, TypeScriptListings, TypeScriptReader, Use)
+from regression_linter.settings import COUPLING, PYTHON, SWIFT, TYPESCRIPT
 
-THIS = "tools/ci/quality/coupling_metrics.py"
-STORED = "tools/ci/quality/coupling_metrics.json"
-SCHEMA = "tools/ci/quality/coupling_metrics.schema.json"
-#: The one command that rewrites both files.
-REWRITE = f"{VENV_PYTHON} -m tools.ci.quality.coupling_metrics --write"
-#: How many of a cause's dependencies or files are named before the rest are counted.
-NAMED = 12
-WEB = "prototypes/matter-web"
-APP_SOURCES = "prototypes/app/Sources"
-#: What a Python component leaves out: its tests and their helpers, and its migrations.
-PYTHON_LEFT_OUT = ("*/tests/*", "*/test_*.py", "*/conftest.py", "*/migrations/*")
-#: What the web leaves out: its tests, and the declarations TypeScript is given, not written.
-WEB_LEFT_OUT = ("*.test.ts", "*.test.tsx", "*.d.ts")
-#: Every file a generator of `tools/ci/generators/regen.py` writes: never an edit site, whatever it names.
-GENERATED = tuple(pattern for g in GENERATORS for pattern in g.writes)
-#: Where Apple's generator puts each closed set in the bridge (`tools/ci/generators/definitions.py`): the OpenAPI
-#: document's `components.schemas`, as `Components.Schemas.<Set>`.
-SWIFT_SETS = ("Components", "Schemas")
-#: Where openapi-typescript puts each closed set in the web (`prototypes/matter-web/scripts/node-types.mjs`):
-#: the same document's `components.schemas`, so the set's own type is `components['schemas']['<Set>']`.
-TYPESCRIPT_SETS = "schemas"
-#: How many tables and how many closed sets `--sites` names, the most sites first.
-SHOWN_SITES = 10
-#: The keyword a Swift hand copy of a closed set is declared with (`enum Label: String { … }`).
-SWIFT_ENUM = frozenset({"enum"})
-#: The files the enumeration reader (`Enumerations`) does not open past their import lines, each with
-#: why. The sets a file here names through its imports are still its edit sites (`EditSites`, which
-#: reads it as it did before), but the places in its body that list their members are not counted, so
-#: the TypeScript cost of each of those sets is a floor (`EnumerationSites.sets_named_by_an_unopened_file`).
-UNOPENED: Mapping[Path, str] = MappingProxyType({
-    f"{WEB}/lib/mirror/copy.ts": "2026-11-25, the owner's rule on this file: it is opened with the Read and Edit "
-                                 "tools only, and its import lines are what may be read in-process"})
 #: The syntax trees of one tree's Python files, shared by every reader of them (`Survey.parsed`).
 Parsed = MutableMapping[Path, ast.Module | None]
 #: The tokens of one tree's Swift files and their lines, shared by every Swift reader of them
 #: (`Survey.lexed`): the graph's readers and the edit sites' read the same files.
 Lexed = MutableMapping[Path, tuple[list[Token], list[int]]]
-
-
-class Better(StrEnum):
-    """Which way a number is better."""
-    LOWER = "lower"
-    NEITHER = "neither"  # context for the others: shown when it moves, never judged
+#: The using repository's closed sets of names: its components, its boundaries, and its applications' tables.
+ComponentNames = TypeVar("ComponentNames", bound=StrEnum)
+BoundaryNames = TypeVar("BoundaryNames", bound=StrEnum)
+TablesNames = TypeVar("TablesNames", bound=StrEnum)
 
 
 class OnWorse(StrEnum):
@@ -225,33 +198,51 @@ class Rule(BaseModel):
 FAILS = Rule(better=Better.LOWER, on_worse=OnWorse.FAIL)
 REPORTED = Rule(better=Better.LOWER, on_worse=OnWorse.REPORT)
 CONTEXT = Rule(better=Better.NEITHER, on_worse=OnWorse.REPORT)
-#: Reach among the files on both sides may grow by 2% of the base's before a change fails. Over the
-#: last 30 merges into mh-work on 2026-11-24 it rose four times: by 0.1% and 0.8%, let through, and
-#: by 2.8% and 4.2%, failed.
+#: Reach among the files on both sides may grow by 2% of the base's before a change fails. Over 30
+#: merges of one repository it rose four times: by 0.1% and 0.8%, let through, and by 2.8% and 4.2%,
+#: failed.
 SHARED_REACH = Rule(better=Better.LOWER, on_worse=OnWorse.FAIL, tolerance=0.02)
 
-
-class ComponentName(StrEnum):
-    """Each component, by the name the stored file gives it."""
-    NODE = "node"
-    SERVER = "server"
-    CONNECTORS = "connectors"
-    TOOLS = "tools"
-    WEB = "web"
-    BRIDGE = "bridge"
-    BRIDGE_DEVICE_LIBRARY = "bridge_device_library"
-
-
-class BoundaryName(StrEnum):
-    """Each boundary between two components: the importer, then the imported."""
-    SERVER_TO_NODE = "server_to_node"
-    NODE_TO_SERVER = "node_to_server"
-
-
-class TablesName(StrEnum):
-    """Each application whose tables are counted, by the name the stored file gives them."""
-    NODE = "node_tables"
-    SERVER = "server_tables"
+#: WHAT EACH NUMBER SAYS OF ITSELF (`regression_linter.metrics`). Each model below holds one `Metric` for each
+#: of its fields that carries a `Rule`, in `metrics`; these are the ones several fields share.
+REACH = Metric(
+    antipattern=Antipattern.RIPPLE_EFFECT, source=DESIGN_STRUCTURE, better=Better.LOWER,
+    advice="Cut the dependencies that carry a change furthest: a file many others reach through should depend on "
+           "little, and what it holds that only some of them need belongs in a file of its own.",
+    not_a_fix="Adding files that depend on nothing, which lowers an average over the files without cutting a path.")
+CYCLE = Metric(
+    antipattern=Antipattern.DEPENDENCY_CYCLE, source=CLEAN_ARCHITECTURE, better=Better.LOWER,
+    advice="Break the cycle: move what both sides need into a file neither depends on, or turn one dependency "
+           "round so it points at a declaration instead of the code that uses it.",
+    not_a_fix="Importing inside a function, or by a name built at run time, which hides the dependency from the "
+              "reader and keeps the cycle.")
+TABLE_SITES = Metric(
+    antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+    advice="Read and write the table through its application's repositories, and hand its rows back typed, so a "
+           "change to the table is a change in one place.",
+    not_a_fix="Reaching the table through a name the reader does not follow (text, a class held in a variable), "
+              "which hides the site and keeps the edit.")
+STATEMENTS = Metric(
+    antipattern=Antipattern.SHOTGUN_SURGERY, source=ENTERPRISE_PATTERNS, better=Better.LOWER,
+    advice="Move each statement on the table into a method of its repository, and call that.",
+    not_a_fix="Building the statement on a class held in a variable, or through a session the reader cannot "
+              "type, which the reader files as data and which is still a query outside the repository.")
+SET_SITES = Metric(
+    antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+    advice="Give the files that name the set what they need through one function or one generated declaration, "
+           "so adding a member is an edit in one place.",
+    not_a_fix="Writing the members as bare text instead of the set, which removes the name the reader counts and "
+              "keeps every edit.")
+MUST_EDIT = Metric(
+    antipattern=Antipattern.REPEATED_SWITCHES, source=REFACTORING, better=Better.LOWER,
+    advice="Replace the branches, tables and ladders over the set's members with one place that maps each "
+           "member: a method on a class per member, or one registry the type checker holds to the set.",
+    not_a_fix="Adding a silent catch-all so a site no longer names every member: it moves to 'should look at', "
+              "and a new member falls into it with nothing said.")
+SHOULD_LOOK = Metric(
+    antipattern=Antipattern.REPEATED_SWITCHES, source=REFACTORING, better=Better.LOWER,
+    advice="Make each site name every member, with no silent catch-all, then collapse the sites into one place.",
+    not_a_fix="Folding a site's branches into one default arm, which hides the members it once named.")
 
 
 class SetsName(StrEnum):
@@ -332,6 +323,42 @@ class Numbers(BaseModel):
                     "the module's name. Each is left out of the dependencies rather than guessed, so this "
                     "is the size of that blind spot. Context.")
 
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
+        "files": NOT_JUDGED,
+        "dependencies": NOT_JUDGED,
+        "propagation_cost": REACH,
+        "against_balanced_tree": Metric(
+            antipattern=Antipattern.RIPPLE_EFFECT, source=LARGE_SCALE_CPP, better=Better.LOWER,
+            advice="Cut the dependencies that make the graph deeper than a tree: above 1, files reach more than a "
+                   "balanced tree of as many files would, so a change to one reaches further.",
+            not_a_fix="Splitting a file into many that depend on nothing, which adds files to divide by."),
+        "most_dependants": Metric(
+            antipattern=None, source=DESIGN_QUALITY_METRICS, better=Better.LOWER,
+            advice="Make the file most others depend on small and stable: keep in it only what all of them use, "
+                   "and move the rest beside its users.",
+            not_a_fix="Re-exporting it through another file, which moves the count and keeps every dependant."),
+        "most_dependencies": Metric(
+            antipattern=None, source=DESIGN_QUALITY_METRICS, better=Better.LOWER,
+            advice="Split the file that depends on the most others by what each part of it does, so each part "
+                   "depends on what it uses.",
+            not_a_fix="Gathering its imports into one module it imports instead, which hides them and keeps the "
+                      "coupling."),
+        "widest_reach": Metric(
+            antipattern=Antipattern.RIPPLE_EFFECT, source=RIPPLE_EFFECT_ANALYSIS, better=Better.LOWER,
+            advice="Find the file a change reaches furthest from and cut the path its dependants take: depend on "
+                   "a declaration rather than on the code that implements it.",
+            not_a_fix="Importing inside a function, which the reader may not count, and which still runs."),
+        "files_in_cycles": CYCLE,
+        "largest_cycle_group": Metric(
+            antipattern=Antipattern.DEPENDENCY_CYCLE, source=DESIGN_STRUCTURE, better=Better.LOWER,
+            advice="Break the largest group first, at the dependencies that point back up a walk of it.",
+            not_a_fix="Splitting the group in two by hiding one import, which keeps both cycles."),
+        "cycle_groups": NOT_JUDGED,
+        "cuts_to_acyclic_estimate": CYCLE,
+        "package_cycle_cuts": CYCLE,
+        "references_left_out": NOT_JUDGED,
+    })
+
 
 class SharedReach(BaseModel):
     """What a change did to the paths between the files present on both sides of it. Measured only
@@ -343,6 +370,8 @@ class SharedReach(BaseModel):
         description="For each file present on both sides, how many of the others it can reach, summed. "
                     "Adding or deleting a file moves nothing; a new path between files that were already "
                     "there does.")
+
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({"reach": REACH})
 
 
 class Crossing(BaseModel):
@@ -356,6 +385,20 @@ class Crossing(BaseModel):
     files_importing: int = Field(
         title="files that import across it", ge=0, json_schema_extra=FAILS.extra(),
         description="How many of the importing component's files import the other directly.")
+
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
+        "imports": Metric(
+            antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+            advice="Take the import out: the importing component asks the other through its public door, or the "
+                   "shared declaration moves to where both may depend on it.",
+            not_a_fix="Copying the imported code into the importing component, which removes the import and adds a "
+                      "second copy of it."),
+        "files_importing": Metric(
+            antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+            advice="Gather what the importing component takes from the other behind one file of its own, then cut "
+                   "the rest of the imports.",
+            not_a_fix="Re-exporting the other's names through one file, which leaves every use where it was."),
+    })
 
 
 class UseKind(StrEnum):
@@ -406,7 +449,7 @@ class TableSites(BaseModel):
         title="pairs outside the repositories that make a row and build no statement", ge=0,
         json_schema_extra=CONTEXT.extra(),
         description="Those pairs where the file calls the class to make a row, and builds no statement on "
-                    "it. Context: where rows are made is not ruled.")
+                    "it. Context: the gate holds no rule on where rows are made.")
     declaration_pairs: int = Field(
         title="pairs outside the repositories that hold the class as data and nothing more", ge=0,
         json_schema_extra=CONTEXT.extra(),
@@ -417,11 +460,21 @@ class TableSites(BaseModel):
         title="pairs outside the repositories that only annotate", ge=0, json_schema_extra=CONTEXT.extra(),
         description="Those pairs where every use of the class is a type: a parameter's, a return's, a "
                     "variable's, a type argument. Context: a repository hands back the table's own typed "
-                    "rows (docs/plans/code-structure.md, D6), so an annotation on one is "
-                    "correct code.")
+                    "rows, so an annotation on one is correct code.")
     most_files_naming_one: int = Field(
         title="most files naming one table", ge=0, json_schema_extra=REPORTED.extra(),
         description="The most files that name one table, its repositories included.")
+
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
+        "tables": NOT_JUDGED,
+        "named_outside_repositories": TABLE_SITES,
+        "pairs_outside_repositories": TABLE_SITES,
+        "statement_pairs": STATEMENTS,
+        "construction_pairs": NOT_JUDGED,
+        "declaration_pairs": NOT_JUDGED,
+        "annotation_pairs": NOT_JUDGED,
+        "most_files_naming_one": TABLE_SITES,
+    })
 
 
 class SetSites(BaseModel):
@@ -443,11 +496,23 @@ class SetSites(BaseModel):
         description="Sets named in a language other than the Python that declares them: each is one fact "
                     "a change keeps in step across languages.")
 
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
+        "sets": NOT_JUDGED,
+        "mean_files_per_set": SET_SITES,
+        "most_files_naming_one": SET_SITES,
+        "named_in_more_than_one_language": Metric(
+            antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+            advice="Generate each other language's copy of the set from its one declaration, so the languages are "
+                   "kept in step by a generator and not by hand.",
+            not_a_fix="Writing the other language's values as bare text, which the reader does not count as the "
+                      "set and which a new member still has to reach."),
+    })
+
 
 class EnumerationSites(BaseModel):
     """Every application's closed sets, and the places that list their members (`Enumerations`): what
     adding one member to a set costs. Reported, never failed, but for one count: the production sites
-    with a silent catch-all, which a change may not raise (2026-11-25)."""
+    with a silent catch-all, which a change may not raise."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     sites: int = Field(
@@ -493,14 +558,13 @@ class EnumerationSites(BaseModel):
         title="production sites with a silent catch-all", ge=0, json_schema_extra=FAILS.extra(),
         description="Production branches and ladders whose catch-all (`default`, `case _`, a last `else`) "
                     "returns, assigns, does nothing or falls through (`CatchAll.SILENT`): a new member takes it "
-                    "and nothing says so. The owner, 2026-11-25: \"get rid of catch-alls\". A change that adds "
+                    "and nothing says so. A change that adds "
                     "one fails, over every set, new sets included.")
     loud_defaults: int = Field(
         title="production sites whose default raises", ge=0, json_schema_extra=CONTEXT.extra(),
         description="Production branches and ladders whose catch-all raises (`CatchAll.LOUD`: `raise`, "
                     "`assert_never(x)`, `throw`, `fatalError`, `preconditionFailure`): a new member is refused "
-                    "loudly, so none is a catch-all (the reading of the session that wrote the gate, not the "
-                    "owner's words). Context.")
+                    "loudly, so none is a catch-all. Context.")
     left_out_as_ambiguous: int = Field(
         title="places left out as ambiguous, not guessed", ge=0, json_schema_extra=CONTEXT.extra(),
         description="Swift and TypeScript places whose values are all members of more than one set the file "
@@ -508,8 +572,30 @@ class EnumerationSites(BaseModel):
                     "so each is left out rather than guessed. The size of that blind spot. Context.")
     sets_named_by_an_unopened_file: int = Field(
         title="sets named by a file the reader does not open", ge=0, json_schema_extra=CONTEXT.extra(),
-        description="Sets that a file of `UNOPENED` names through its import lines: its body is not read, so "
-                    "the TypeScript cost of each of these sets is a floor. Context.")
+        description="Sets that a file of `Surveyed.unopened` names through its import lines: its body is not "
+                    "read, so the TypeScript cost of each of these sets is a floor. Context.")
+
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
+        "sites": NOT_JUDGED,
+        "test_sites": NOT_JUDGED,
+        "sets_enumerated": NOT_JUDGED,
+        "mean_must_edit": MUST_EDIT,
+        "most_must_edit": MUST_EDIT,
+        "mean_should_look": SHOULD_LOOK,
+        "most_should_look": SHOULD_LOOK,
+        "mean_test_must_edit": MUST_EDIT,
+        "most_test_must_edit": MUST_EDIT,
+        "must_edit_in_more_than_one_language": MUST_EDIT,
+        "silent_catch_alls": Metric(
+            antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+            advice="Name every member the site stands for, as it behaved, and end with an arm that raises "
+                   "(`assert_never`, `throw`, `fatalError`), so a new member is refused where it is not handled.",
+            not_a_fix="Turning the branch into a lookup with a default value, which the reader may not see as a "
+                      "catch-all and which still takes a new member silently."),
+        "loud_defaults": NOT_JUDGED,
+        "left_out_as_ambiguous": NOT_JUDGED,
+        "sets_named_by_an_unopened_file": NOT_JUDGED,
+    })
 
 
 class SharedTables(BaseModel):
@@ -529,23 +615,26 @@ class SharedTables(BaseModel):
         description="For each table present on both sides, the files outside the repositories that name "
                     "it, summed, whatever they do with it. Reported and named, never failed: an annotation "
                     "on a row a repository handed back, a row made, or the class held as data is no "
-                    "statement on the table. From 2026-11-24 to 2026-11-25 nothing failed, as this count "
-                    "could not tell a query from an annotation.")
+                    "statement on the table, and this count cannot tell a query from an annotation.")
+
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({"statement_pairs": STATEMENTS,
+                                                                 "pairs_outside_repositories": TABLE_SITES})
 
 
-class Coupling(BaseModel):
-    """What tools/ci/quality/coupling_metrics.json holds; its schema's description says the rest."""
+class Coupling(BaseModel, Generic[ComponentNames, BoundaryNames, TablesNames]):
+    """What the coupling record holds, over the using repository's three sets of names; its schema's description
+    says the rest."""
     model_config = ConfigDict(
         frozen=True, extra="forbid", title="Coupling and entanglement, per component",
         json_schema_extra={
-            "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "coupling_metrics.schema.json",
-            "description": "The shape of tools/coupling_metrics.json. Every number in it is a pure function of "
+            "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "coupling.schema.json",
+            "description": "The shape of the coupling record. Every number in it is a pure function of "
                            "the tree (no date, no commit, nothing counted from history), so the file changes "
                            "only when the code's structure does, and its diff in a change is that change's "
                            "effect. Each number says which way is better (x-better) and what the CI step does "
                            "when a change makes it worse: x-on-worse is 'fail' or 'report', and x-tolerance "
                            "is the share of its base value it may grow by before it fails. Both files are "
-                           "written by tools/ci/quality/coupling_metrics.py from its models, where that policy is "
+                           "written by the coupling gate from its models, where that policy is "
                            "declared once."})
 
     schema_version: Literal[7] = Field(
@@ -553,13 +642,13 @@ class Coupling(BaseModel):
                               "compared only when they mean the same thing.")
     readers: dict[Language, str] = Field(
         description="What read each language's dependencies: the first paragraph of the reader's own "
-                    "description in tools/source_graph.py.")
-    components: dict[ComponentName, Numbers] = Field(
+                    "description in source_graph.py.")
+    components: dict[ComponentNames, Numbers] = Field(
         description="One entry per component present in the tree: source files in one language, read as "
                     "one dependency graph; tests, migrations and generated declarations left out.")
-    boundaries: dict[BoundaryName, Crossing] = Field(
+    boundaries: dict[BoundaryNames, Crossing] = Field(
         description="Dependencies that cross from one component into another, for each pair present.")
-    tables: dict[TablesName, TableSites] = Field(
+    tables: dict[TablesNames, TableSites] = Field(
         description="Edit sites of each application's tables, for each application whose models module is "
                     "present: the files, in any component, that name a table.")
     closed_sets: SetSites | None = Field(
@@ -683,10 +772,10 @@ class Component(BaseModel, ABC):
     model_config = ConfigDict(frozen=True)
 
     language: ClassVar[Language]
-    suffixes: ClassVar[tuple[str, ...]]
     reader: ClassVar[type[PythonReader] | type[TypeScriptReader] | type[SwiftReader]]
 
-    name: ComponentName
+    #: A member of the using repository's set of component names.
+    name: StrEnum
     folders: tuple[str, ...]
     left_out: tuple[str, ...] = ()
 
@@ -699,7 +788,7 @@ class Component(BaseModel, ABC):
 
     def files(self, listing: Sequence[Path]) -> tuple[Path, ...]:
         """Its files in `listing`, in order."""
-        return tuple(sorted(p for p in listing if self.holds(p) and p.endswith(self.suffixes)
+        return tuple(sorted(p for p in listing if self.holds(p) and p.endswith(self.language.config.suffixes)
                             and not any(fnmatch.fnmatchcase(p, pattern) for pattern in self.left_out)))
 
     @abstractmethod
@@ -722,7 +811,6 @@ class Component(BaseModel, ABC):
 
 class PythonComponent(Component):
     language: ClassVar[Language] = Language.PYTHON
-    suffixes: ClassVar[tuple[str, ...]] = (".py",)
     reader: ClassVar[type[PythonReader]] = PythonReader
 
     import_roots: tuple[str, ...]
@@ -744,7 +832,6 @@ class PythonComponent(Component):
 
 class TypeScriptComponent(Component):
     language: ClassVar[Language] = Language.TYPESCRIPT
-    suffixes: ClassVar[tuple[str, ...]] = (".ts", ".tsx")
     reader: ClassVar[type[TypeScriptReader]] = TypeScriptReader
 
     app: str  # the folder `@/` stands for
@@ -758,7 +845,6 @@ class TypeScriptComponent(Component):
 
 class SwiftComponent(Component):
     language: ClassVar[Language] = Language.SWIFT
-    suffixes: ClassVar[tuple[str, ...]] = (".swift",)
     reader: ClassVar[type[SwiftReader]] = SwiftReader
 
     def graph(self, texts: Mapping[Path, str], parsed: Parsed, lexed: Lexed) -> Graph:
@@ -766,16 +852,22 @@ class SwiftComponent(Component):
         return Graph(reader.graph(), left_out=reader.left_out())
 
     def module(self) -> str:
-        """Its Swift module's name: its folder's, as `prototypes/app/Package.swift` puts
+        """Its Swift module's name: its folder's, as a Swift package puts
         each target at `Sources/<target>`."""
         return pathlib.PurePosixPath(self.folders[0]).name
+
+
+#: The kind of component that reads each language. A language with none here has no coupling numbers.
+COMPONENTS: Mapping[Language, type[Component]] = {
+    kind.language: kind for kind in (PythonComponent, TypeScriptComponent, SwiftComponent)}
 
 
 class Boundary(BaseModel):
     """The imports from one Python component into another, read as one graph of the two."""
     model_config = ConfigDict(frozen=True)
 
-    name: BoundaryName
+    #: A member of the using repository's set of boundary names.
+    name: StrEnum
     importer: PythonComponent
     imported: PythonComponent
 
@@ -787,48 +879,23 @@ class Boundary(BaseModel):
         return frozenset((a, b) for a in importer for b in reader.imports(a) if b in imported)
 
 
-NODE = PythonComponent(name=ComponentName.NODE, folders=("prototypes/node/node",),
-                       import_roots=("prototypes/node",), left_out=PYTHON_LEFT_OUT)
-SERVER = PythonComponent(name=ComponentName.SERVER, folders=("prototypes/server/server",),
-                         import_roots=("prototypes/server",), left_out=PYTHON_LEFT_OUT)
-COMPONENTS: tuple[Component, ...] = (
-    NODE,
-    SERVER,
-    # Each connector is a script whose folder is on its path, and puts the two shared folders there.
-    PythonComponent(name=ComponentName.CONNECTORS, folders=("prototypes/connectors",),
-                    import_roots=("prototypes/connectors/_shared", "prototypes/connectors/google"),
-                    left_out=PYTHON_LEFT_OUT),
-    # Each tool is a script whose folder is on its path, `tools/casa`'s tests put that folder there
-    # too, and the evals are run as modules from the repository's root (`tools.evals.…`).
-    PythonComponent(name=ComponentName.TOOLS, folders=("tools",), import_roots=("tools", "tools/casa", "."),
-                    left_out=PYTHON_LEFT_OUT),
-    TypeScriptComponent(name=ComponentName.WEB, folders=(f"{WEB}/lib", f"{WEB}/components", f"{WEB}/app"),
-                        app=WEB, left_out=WEB_LEFT_OUT),
-    SwiftComponent(name=ComponentName.BRIDGE, folders=(f"{APP_SOURCES}/MatterBoard",)),
-    SwiftComponent(name=ComponentName.BRIDGE_DEVICE_LIBRARY, folders=(f"{APP_SOURCES}/MatterBoardSealed",)),
-)
-BOUNDARIES: tuple[Boundary, ...] = (
-    Boundary(name=BoundaryName.SERVER_TO_NODE, importer=SERVER, imported=NODE),
-    Boundary(name=BoundaryName.NODE_TO_SERVER, importer=NODE, imported=SERVER),
-)
-
-
 class Tables(BaseModel):
     """Where one application declares its tables, and the repositories every reader is meant to go
     through: a module, or a package of them."""
     model_config = ConfigDict(frozen=True)
 
-    name: TablesName
+    #: A member of the using repository's set of tables' names.
+    name: StrEnum
     #: The models, without `.py`: one module of that name, or a package of them (a module to each database).
     models: Path
     repositories: Path
 
     def in_repositories(self, path: Path) -> bool:
-        return path == f"{self.repositories}.py" or path.startswith(f"{self.repositories}/")
+        return path == self.repositories + PYTHON.module or path.startswith(f"{self.repositories}/")
 
     def declares(self, path: Path) -> bool:
         """Whether `path` is the models module, or a module of the models package."""
-        return path == f"{self.models}.py" or path.startswith(f"{self.models}/")
+        return path == self.models + PYTHON.module or path.startswith(f"{self.models}/")
 
 
 class Application(BaseModel):
@@ -843,23 +910,80 @@ class Application(BaseModel):
 
     def files(self, listing: Sequence[Path]) -> tuple[Path, ...]:
         """Its Python files in `listing`, less its tests and migrations."""
-        return tuple(sorted(p for p in listing if p.startswith(self.folder + "/") and p.endswith(".py")
-                            and not any(fnmatch.fnmatchcase(p, pattern) for pattern in PYTHON_LEFT_OUT)))
+        return tuple(sorted(p for p in listing if p.startswith(self.folder + "/") and p.endswith(PYTHON.suffixes)
+                            and not any(fnmatch.fnmatchcase(p, pattern) for pattern in PYTHON.component_left_out)))
 
 
-APPLICATIONS: tuple[Application, ...] = (
-    Application(folder=NODE.folders[0], import_root=NODE.import_roots[0], sets=f"{NODE.folders[0]}/enums.py",
-                tables=Tables(name=TablesName.NODE, models=f"{NODE.folders[0]}/models",
-                              repositories=f"{NODE.folders[0]}/repositories")),
-    Application(folder=SERVER.folders[0], import_root=SERVER.import_roots[0],
-                sets=f"{SERVER.folders[0]}/domains.py",
-                tables=Tables(name=TablesName.SERVER, models=f"{SERVER.folders[0]}/models",
-                              repositories=f"{SERVER.folders[0]}/repositories")),
-    # The key service is no component (no graph here measures it), so its folder is read for the
-    # sites of its sets alone.
-    Application(folder="prototypes/node/keys", import_root=NODE.import_roots[0],
-                sets="prototypes/node/keys/domains.py"),
-)
+class Surveyed(BaseModel):
+    """What the gate reads of a repository: its components and the boundaries between them, the applications
+    whose tables and closed sets are counted, the files a generator writes (patterns), the files the enumeration
+    reader does not open past their import lines, and where each language's tests are."""
+    model_config = ConfigDict(frozen=True)
+
+    components: tuple[Component, ...]
+    boundaries: tuple[Boundary, ...] = ()
+    applications: tuple[Application, ...] = ()
+    #: Every file a generator writes, as patterns: never an edit site, whatever it names.
+    generated: tuple[str, ...] = ()
+    #: The files the enumeration reader (`Enumerations`) does not open past their import lines, each with
+    #: why. The sets a file here names through its imports are still its edit sites (`EditSites`), but the
+    #: places in its body that list their members are not counted, so the TypeScript cost of each of those
+    #: sets is a floor (`EnumerationSites.sets_named_by_an_unopened_file`).
+    unopened: tuple[Allowance, ...] = ()
+    tests: tuple[TestFolders, ...] = ()
+
+    def record(self) -> type[Coupling]:
+        """The record's model over the sets of names this repository's components, boundaries and tables are
+        named from: each kind's one set, read from the names it is given, or any set for a kind with none.
+
+        Returns:
+            `Coupling`, parametrised by the three sets.
+        """
+        components = Surveyed.named(c.name for c in self.components)
+        boundaries = Surveyed.named(b.name for b in self.boundaries)
+        tables = Surveyed.named(a.tables.name for a in self.applications if a.tables is not None)
+        return Coupling[components, boundaries, tables]
+
+    @staticmethod
+    def named(names: Iterable[StrEnum]) -> type[StrEnum]:
+        """The one closed set some names are members of.
+
+        Args:
+            names: The names of one kind.
+
+        Returns:
+            Their set; `StrEnum` itself when there are none.
+
+        Raises:
+            ValueError: When they are members of more than one set.
+        """
+        sets = {type(name) for name in names}
+        if len(sets) > 1:
+            raise ValueError(f"names of one kind are members of {len(sets)} sets: {sorted(s.__name__ for s in sets)}")
+        return next(iter(sets), StrEnum)
+
+    def opened(self, path: Path) -> bool:
+        """Whether the enumeration reader opens a file past its import lines.
+
+        Args:
+            path: The file.
+
+        Returns:
+            False for a file of `unopened`; True for any other.
+        """
+        return all(allowance.path != path for allowance in self.unopened)
+
+    def why_unopened(self, path: Path) -> str:
+        """Why a file is not opened past its import lines.
+
+        Args:
+            path: A file of `unopened`.
+
+        Returns:
+            Its reason.
+        """
+        return next(allowance.reason for allowance in self.unopened if allowance.path == path)
+
 
 #: A table or a closed set: the module that declares it, and its class's name.
 Defined = tuple[Path, str]
@@ -873,7 +997,7 @@ class TableUses:
 
       * ANNOTATION: it stands in a type. Through a type's own punctuation (a tuple, a list, `|`, a
         subscript's index) it reaches a parameter's annotation, a return's, or an annotated name's;
-        or it passed through a subscript's index (`list[T]`, `Inbox[Arrived, T]`, `Rows = tuple[T, U]`);
+        or it passed through a subscript's index (`list[T]`, `Page[Listed, T]`, `Rows = tuple[T, U]`);
         or it is an argument of a call the file imports from `typing` (`TypeVar("R", T)`, `cast(T, x)`).
       * STATEMENT: an attribute is read off the class (`T.col`, `T.col.key`); or it is an argument of
         a call the file imports from `sqlalchemy` (`select(T)`, `insert(T)`), or of a method called
@@ -885,7 +1009,7 @@ class TableUses:
     A name imported only under `if TYPE_CHECKING:` needs no rule of its own: it can stand only where
     Python does not evaluate it, an annotation, which the first test files already; no file does so.
 
-    What it cannot see, a sentence each (`tools/ci/tests/test_coupling_metrics.py` holds each one):
+    What it cannot see, a sentence each (the gate's tests hold each one):
       * A call on a receiver whose type it does not know is not sqlalchemy's to it, whatever it is:
         `session.get(T, key)` holds the class as data, though it builds a statement.
       * A class held in a name and used through it: `table = T` is a declaration where it is named,
@@ -955,11 +1079,14 @@ class EditSites:
     each language's reader (the module docstring says how each one names)."""
 
     def __init__(self, python: PythonReader, swift: SwiftReader, typescript: TypeScriptReader,
-                 applications: Sequence[Application] = APPLICATIONS, scanned: frozenset[Path] | None = None) -> None:
-        """`scanned`: the files whose sites are read, the readers' other files read only to resolve
-        what those name (a test's imports); None for every file the readers hold."""
+                 applications: Sequence[Application], generated: Sequence[str] = (),
+                 scanned: frozenset[Path] | None = None) -> None:
+        """`generated`: the patterns of every file a generator writes, never a site. `scanned`: the
+        files whose sites are read, the readers' other files read only to resolve what those name (a
+        test's imports); None for every file the readers hold."""
         self.python, self.swift, self.typescript = python, swift, typescript
         self.applications = tuple(applications)
+        self.patterns = tuple(generated)
         self.reading = TableUses(python)
         self.scanned = scanned
 
@@ -967,9 +1094,8 @@ class EditSites:
         """Whether `path`'s sites are read (`scanned`)."""
         return self.scanned is None or path in self.scanned
 
-    @staticmethod
-    def generated(path: Path) -> bool:
-        return any(fnmatch.fnmatchcase(path, pattern) for pattern in GENERATED)
+    def generated(self, path: Path) -> bool:
+        return any(fnmatch.fnmatchcase(path, pattern) for pattern in self.patterns)
 
     def classes(self, module: Path) -> list[ast.ClassDef]:
         """The classes `module` declares at its top level; none when this tree lacks it."""
@@ -1043,7 +1169,7 @@ class EditSites:
         its members, or the generated type of it, whose `components['schemas']['<Set>']` holds two
         literals that say where the set is, not what is in it (beside it, the generated list of its
         members, under the same name)."""
-        where = frozenset((TYPESCRIPT_SETS, name))
+        where = frozenset((TYPESCRIPT.generated_sets, name))
         return name in self.set_named and (literals == where or self.is_copy(name, literals - where))
 
     @functools.cached_property
@@ -1069,7 +1195,7 @@ class EditSites:
         (`TableUses`), in `UseKind`'s order, with the lines they stand on."""
         found: dict[tuple[Defined, Path], Mapping[UseKind, tuple[int, ...]]] = {}
         for (defined, path), uses in self.python_uses.items():
-            if defined in self.tables and not EditSites.generated(path):
+            if defined in self.tables and not self.generated(path):
                 lines: dict[UseKind, set[int]] = {}
                 for use in uses:
                     lines.setdefault(self.reading.kind(path, use.node), set()).add(use.node.lineno)
@@ -1082,12 +1208,13 @@ class EditSites:
         return self.kinds[(declared, path)]
 
     def swift_sites(self) -> Iterator[tuple[Defined, Path]]:
-        named = {n: self.set_named[s] for n, s in self.swift.aliases(SWIFT_SETS).items() if s in self.set_named}
+        named = {n: self.set_named[s] for n, s in self.swift.aliases(SWIFT.generated_sets).items()
+                 if s in self.set_named}
         for path in sorted(self.swift.texts):
             if self.set_named.keys() & set(self.swift.declares(path)):
                 named |= {n: self.set_named[n] for n, v in self.swift.raw_values(path).items() if self.is_copy(n, v)}
         for path in sorted(filter(self.reads, self.swift.texts)):
-            written = self.swift.qualified(path, SWIFT_SETS) & self.set_named.keys()
+            written = self.swift.qualified(path, SWIFT.generated_sets) & self.set_named.keys()
             hits = {named[n] for n in self.swift.names(path) if n in named} | {self.set_named[n] for n in written}
             yield from ((defined, path) for defined in sorted(hits))
 
@@ -1119,7 +1246,7 @@ class EditSites:
                 (Language.TYPESCRIPT, self.typescript_sites()))
         for language, sites in read:
             for defined, path in sites:
-                if not EditSites.generated(path):
+                if not self.generated(path):
                     found[defined][path] = language
         return found
 
@@ -1148,9 +1275,9 @@ class EditSites:
                          for kind, lines in self.kinds_of(tables, table, path).items())
 
     @functools.cached_property
-    def table_numbers(self) -> Mapping[TablesName, TableSites]:
+    def table_numbers(self) -> Mapping[StrEnum, TableSites]:
         """Each application's numbers, for each whose models module this tree has."""
-        found: dict[TablesName, TableSites] = {}
+        found: dict[StrEnum, TableSites] = {}
         for tables in (a.tables for a in self.applications if a.tables is not None):
             if not any(tables.declares(p) for p in self.python.texts):
                 continue
@@ -1182,7 +1309,7 @@ class EditSites:
     def rank(self, defined: Defined) -> tuple[int, str, Path]:
         return -len(self.sites[defined]), defined[1], defined[0]
 
-    def report(self, shown: int = SHOWN_SITES) -> Iterator[str]:
+    def report(self, shown: int = COUPLING.shown_sites) -> Iterator[str]:
         """The `shown` tables and closed sets with the most sites, each with its files."""
         tables, sets = self.ranked(iter(self.tables)), self.ranked(iter(self.sets))
         yield f"tables, the most edit sites first ({min(shown, len(tables))} of {len(tables)}):"
@@ -1289,7 +1416,7 @@ class PythonListings:
     `Enumerations.python_declarations`.
 
     A catch-all is LOUD (`CatchAll`) when its arm's last statement raises: a `raise`, or a call to a
-    function of `PYTHON_RAISING` by its name (`assert_never(x)`, `return assert_never(x)`; a conditional
+    function of `PYTHON.raising` by its name (`assert_never(x)`, `return assert_never(x)`; a conditional
     expression's last `else`, the call itself), and no `return`, `break` or `continue` stands anywhere
     before it in the arm; SILENT otherwise. What it cannot see: a call to any other function that
     raises (`fail(x)`) is no raise, and a function of ours named `assert_never` is trusted by its name.
@@ -1346,7 +1473,7 @@ class PythonListings:
 
     @staticmethod
     def raises(statement: ast.stmt) -> bool:
-        """Whether `statement` raises: a `raise`, or a call to a function of `PYTHON_RAISING`, alone or
+        """Whether `statement` raises: a `raise`, or a call to a function of `PYTHON.raising`, alone or
         returned."""
         match statement:
             case ast.Raise():
@@ -1367,10 +1494,10 @@ class PythonListings:
 
     @staticmethod
     def raising(value: ast.expr | None) -> bool:
-        """Whether `value` is a call to a function of `PYTHON_RAISING`, by its name."""
+        """Whether `value` is a call to a function of `PYTHON.raising`, by its name."""
         match value:
             case ast.Call(func=ast.Name(id=name) | ast.Attribute(attr=name)):
-                return name in PYTHON_RAISING
+                return name in PYTHON.raising
         return False
 
     def branch(self, line: int, cases: Sequence[ast.match_case]) -> Iterator[tuple[Defined, Listing]]:
@@ -1457,12 +1584,12 @@ class Enumerations:
     """Each closed set's ENUMERATION SITES: the places, in any language, that list its members, so
     that adding a member may need an edit there (`ListingKind`); production and tests apart. The files
     read for a set are those `EditSites` says name it, a test's by the same rules, and the set's own
-    module; never a file a generator of `tools/ci/generators/regen.py` writes, nor one of `UNOPENED`. Python names the
-    set at each place (`PythonListings`). Swift and TypeScript write a member alone (`.apple`,
-    `"apple"`), so a place their readers find (`source_graph.ListingReading`) is attributed to a set
+    module; never a file a generator writes (`Surveyed.generated`), nor one of `Surveyed.unopened`. Python names
+    the set at each place (`PythonListings`). Swift and TypeScript write a member alone (`.post`,
+    `"post"`), so a place their readers find (`source_graph.ListingReading`) is attributed to a set
     when its file names the set and every value it lists is one of the set's members: in Swift a case
     name of the set's generated enum or of a hand copy of it, or a case written under one of the set's
-    names (`SourceProvider.apple`); in TypeScript a member's value. A place that fits two sets its file
+    names (`Carrier.post`); in TypeScript a member's value. A place that fits two sets its file
     names, or in Swift also fits every case of an enum that is no set, is left out and counted
     (`Ambiguous`), never guessed. A hand-written declaration of the set (`ListingKind.DECLARATION`) is
     a Swift enum of `String` raw values or a TypeScript type or constant with the set's name and none
@@ -1474,34 +1601,34 @@ class Enumerations:
     edited for it); it should be looked at otherwise. The rule is the same for each kind. Whether a
     catch-all is silent or loud is read from its arm (`PythonListings.arm`, `ListingReading.arm`).
 
-    What it cannot see, a sentence each (`tools/ci/tests/test_coupling_metrics.py` holds each):
+    What it cannot see, a sentence each (the gate's tests hold each):
       * A Swift or TypeScript place in a file that does not name the set (it reaches the value through
         a member, `source.naming`): the reader cannot tell which set it is over, so it is not counted.
       * A TypeScript place over another string type whose values all happen to be members of one set
         the file names is attributed to that set: only Swift's enums are checked for a second fit.
       * A comparison outside an `if` chain's condition, a `guard` or `if case`, and a Python run of
         separate `if` statements (no `elif`): no ladder.
-      * A Python string compared with a member's value (`kind == "gmail"`): no member is named.
+      * A Python string compared with a member's value (`kind == "post"`): no member is named.
       * A site that names every member because the set is small (a dict of both members of a set of
         two) must be edited by the rule, whether or not a third would belong.
-      * A file of `UNOPENED`: its body is not read at all.
+      * A file of `Surveyed.unopened`: its body is not read at all.
     """
 
-    def __init__(self, production: EditSites, tests: EditSites) -> None:
-        """`production` and `tests` read the same files with the same readers, each its own files' sites."""
-        self.production, self.tests = production, tests
+    def __init__(self, production: EditSites, tests: EditSites, surveyed: Surveyed) -> None:
+        """`production` and `tests` read the same files with the same readers, each its own files' sites;
+        `surveyed` says which files are not opened past their import lines."""
+        self.production, self.tests, self.surveyed = production, tests, surveyed
 
-    @staticmethod
-    def opened(path: Path) -> bool:
-        """Whether the reader opens `path` past its import lines: every file but `UNOPENED`'s."""
-        return path not in UNOPENED
+    def opened(self, path: Path) -> bool:
+        """Whether the reader opens `path` past its import lines: every file but `Surveyed.unopened`'s."""
+        return self.surveyed.opened(path)
 
     def named_by(self, reading: EditSites, language: Language) -> dict[Path, list[Defined]]:
         """Each file of `language` that `reading` reads and opens, and the sets it names, in order."""
         found: dict[Path, list[Defined]] = {}
         for defined in sorted(reading.sets):
             for path, said in reading.sites[defined].items():
-                if said is language and reading.reads(path) and Enumerations.opened(path):
+                if said is language and reading.reads(path) and self.opened(path):
                     found.setdefault(path, []).append(defined)
         return found
 
@@ -1525,13 +1652,13 @@ class Enumerations:
     @functools.cached_property
     def swift_names(self) -> Mapping[Defined, frozenset[str]]:
         """Each set's names in Swift, under which a case may be written: its own, and each alias of it."""
-        aliases = self.tests.swift.aliases(SWIFT_SETS)
+        aliases = self.tests.swift.aliases(SWIFT.generated_sets)
         return {(module, name): frozenset({name, *(a for a, target in aliases.items() if target == name)})
                 for module, name in self.production.sets}
 
     @staticmethod
     def swift_case(written: str) -> tuple[str, str]:
-        """A Swift case as written, `apple` or `SourceProvider.apple`: the type it is written under (the
+        """A Swift case as written, `post` or `Carrier.post`: the type it is written under (the
         last name before the case's), empty for none, and the case's name."""
         qualifier, _, name = written.rpartition(".")
         return qualifier.rpartition(".")[2], name
@@ -1607,11 +1734,11 @@ class Enumerations:
             case Language.SWIFT:
                 mine = frozenset(name for _, name in named) & frozenset(reading.swift.declares(path))
                 declared = reading.swift.raw_values(path) if mine else {}
-                keywords = SWIFT_ENUM
+                keywords = frozenset({SWIFT.set_keyword})
             case _:
                 surface = reading.typescript.surface(path)
-                declared = {name: held - {TYPESCRIPT_SETS, name} for name, held in surface.literals.items()}
-                keywords = TS_HOLDING
+                declared = {name: held - {TYPESCRIPT.generated_sets, name} for name, held in surface.literals.items()}
+                keywords = TYPESCRIPT.holding
         for defined in named:
             values = declared.get(defined[1], frozenset())
             if not reading.is_copy(defined[1], values):
@@ -1628,7 +1755,7 @@ class Enumerations:
         (by its `id`) and the set; in production, each sets module too, naming its own sets by name."""
         found: dict[Path, dict[int, Defined]] = {}
         for (defined, path), uses in reading.python_uses.items():
-            if defined in reading.sets and not EditSites.generated(path) and Enumerations.opened(path):
+            if defined in reading.sets and not reading.generated(path) and self.opened(path):
                 found.setdefault(path, {}).update({id(use.node): defined for use in uses})
         modules = frozenset() if test else frozenset(module for module, _ in reading.sets)
         for module in sorted(modules & reading.python.texts.keys()):
@@ -1654,7 +1781,7 @@ class Enumerations:
         """Each class, at the top level of a Python module other than the set's, named as a closed set
         and holding none but its members: the set written again by hand."""
         for path in sorted(filter(reading.reads, reading.python.texts)):
-            if EditSites.generated(path) or not Enumerations.opened(path):
+            if reading.generated(path) or not self.opened(path):
                 continue
             for node in reading.classes(path):
                 defined = reading.set_named.get(node.name)
@@ -1694,8 +1821,8 @@ class Enumerations:
         return frozenset(s.language for s in self.found[0][defined] if not s.test and s.cost() is Cost.MUST)
 
     def unopened(self, defined: Defined) -> list[Path]:
-        """The files of `UNOPENED` that name `defined`."""
-        return sorted(p for p in self.production.sites[defined] if not Enumerations.opened(p))
+        """The files of `Surveyed.unopened` that name `defined`."""
+        return sorted(p for p in self.production.sites[defined] if not self.opened(p))
 
     def numbers(self) -> EnumerationSites:
         sites, ambiguous = self.found
@@ -1737,10 +1864,10 @@ class Enumerations:
                f"{costs[Cost.LOOK]} should be looked at; in tests {tested[Cost.MUST]} and {tested[Cost.LOOK]}")
         yield from (f"      {'test ' if s.test else ''}{s.said()}" for s in sites[defined])
         yield from (f"      left out as ambiguous: {a.said()}" for a in ambiguous if defined[1] in a.sets)
-        yield from (f"      left out: {p} names it and is not opened past its import lines ({UNOPENED[p]})"
+        yield from (f"      left out: {p} names it and is not opened past its import lines ({self.surveyed.why_unopened(p)})"
                     for p in self.unopened(defined))
 
-    def report(self, shown: int = SHOWN_SITES) -> Iterator[str]:
+    def report(self, shown: int = COUPLING.shown_sites) -> Iterator[str]:
         """The `shown` sets that cost the most to add a member to, each with its sites."""
         ranked = self.costliest()
         yield f"closed sets, the costliest to add a member to first ({min(shown, len(ranked))} of {len(ranked)}):"
@@ -1752,22 +1879,21 @@ class Enumerations:
 class Survey:
     """Every component and boundary present in one tree, read and measured."""
 
-    def __init__(self, checkout: Checkout, components: Sequence[Component] = COMPONENTS,
-                 boundaries: Sequence[Boundary] = BOUNDARIES,
-                 applications: Sequence[Application] = APPLICATIONS) -> None:
-        self.checkout, self.components, self.boundaries = checkout, tuple(components), tuple(boundaries)
-        self.applications = tuple(applications)
+    def __init__(self, checkout: Checkout, surveyed: Surveyed) -> None:
+        self.checkout, self.surveyed = checkout, surveyed
+        self.components, self.boundaries = surveyed.components, surveyed.boundaries
+        self.applications = surveyed.applications
         self.parsed: Parsed = {}
         self.lexed: Lexed = {}
 
     @functools.cached_property
-    def present(self) -> Mapping[ComponentName, Component]:
+    def present(self) -> Mapping[StrEnum, Component]:
         """The components whose folders hold a file in this tree."""
         listing = self.checkout.files
         return {c.name: c for c in self.components if c.present(listing)}
 
     @functools.cached_property
-    def texts(self) -> Mapping[ComponentName, Mapping[Path, str]]:
+    def texts(self) -> Mapping[StrEnum, Mapping[Path, str]]:
         """Each present component's files and their text, read in one pass. Raises `NothingRead`
         for one whose reader reads no file."""
         files = {name: c.files(self.checkout.files) for name, c in self.present.items()}
@@ -1781,21 +1907,21 @@ class Survey:
         return texts
 
     @functools.cached_property
-    def graphs(self) -> Mapping[ComponentName, Graph]:
+    def graphs(self) -> Mapping[StrEnum, Graph]:
         return {name: self.present[name].graph(texts, self.parsed, self.lexed) for name, texts in self.texts.items()}
 
     @functools.cached_property
-    def numbers(self) -> Mapping[ComponentName, Numbers]:
+    def numbers(self) -> Mapping[StrEnum, Numbers]:
         return {name: self.present[name].numbers(graph) for name, graph in self.graphs.items()}
 
     @functools.cached_property
-    def crossings(self) -> Mapping[BoundaryName, frozenset[tuple[Path, Path]]]:
+    def crossings(self) -> Mapping[StrEnum, frozenset[tuple[Path, Path]]]:
         """Each boundary's dependencies, for each boundary whose two components are present."""
         return {b.name: b.crossing(self.texts[b.importer.name], self.texts[b.imported.name], self.parsed)
                 for b in self.boundaries if b.importer.name in self.present and b.imported.name in self.present}
 
     @functools.cached_property
-    def crossed(self) -> Mapping[BoundaryName, Crossing]:
+    def crossed(self) -> Mapping[StrEnum, Crossing]:
         return {name: Crossing(imports=len(edges), files_importing=len({a for a, _ in edges}))
                 for name, edges in self.crossings.items()}
 
@@ -1818,13 +1944,14 @@ class Survey:
             texts[language].update(mine)
         return EditSites(PythonReader(python, tuple(dict.fromkeys(roots[Language.PYTHON])), self.parsed),
                          SwiftReader(texts[Language.SWIFT], lexed=self.lexed),
-                         TypeScriptReader(texts[Language.TYPESCRIPT], next(iter(roots[Language.TYPESCRIPT]), WEB)),
-                         self.applications, scanned=production)
+                         TypeScriptReader(texts[Language.TYPESCRIPT], next(iter(roots[Language.TYPESCRIPT]), "")),
+                         self.applications, self.surveyed.generated, scanned=production)
 
     @functools.cached_property
     def tests(self) -> Mapping[Language, Mapping[Path, str]]:
-        """Each language's test files, where `tools/ci/suites/tests_for.py`'s suites hold them, and their text."""
-        held = {path: suite.language for path in self.checkout.files for suite in SUITES if suite.holds_test(path)}
+        """Each language's test files, where `Surveyed.tests` holds them, and their text."""
+        held = {path: folders.language for path in self.checkout.files for folders in self.surveyed.tests
+                if folders.holds_test(path)}
         read = self.checkout.texts(sorted(held))
         return {language: {path: text for path, text in read.items() if held[path] is language} for language in Language}
 
@@ -1834,14 +1961,15 @@ class Survey:
         by the same readers (`edit_sites`), which hold production's files so a test's imports resolve."""
         production = self.edit_sites
         return EditSites(production.python, production.swift, production.typescript, self.applications,
+                         self.surveyed.generated,
                          scanned=frozenset(path for mine in self.tests.values() for path in mine))
 
     @functools.cached_property
     def enumerations(self) -> Enumerations:
-        return Enumerations(self.edit_sites, self.test_sites)
+        return Enumerations(self.edit_sites, self.test_sites, self.surveyed)
 
     def document(self) -> Coupling:
-        """What tools/ci/quality/coupling_metrics.json holds for this tree."""
+        """What the coupling record holds for this tree."""
         sets = self.edit_sites.set_numbers
         return Coupling(readers={c.language: Survey.said(c.reader.__doc__) for c in self.components},
                         components=self.numbers, boundaries=self.crossed, tables=self.edit_sites.table_numbers,
@@ -1870,7 +1998,8 @@ class Moved(BaseModel):
     """One number a change moved: where, which, from what to what, and what that means."""
     model_config = ConfigDict(frozen=True)
 
-    where: ComponentName | BoundaryName | TablesName | SetsName
+    #: A component's, a boundary's or an application's tables' name, or one of `SetsName`.
+    where: StrEnum
     title: str
     base: int | float
     head: int | float
@@ -1893,8 +2022,7 @@ class Moved(BaseModel):
                 f" — {self.verdict.value}{allowed}")
 
     @classmethod
-    def between(cls, where: ComponentName | BoundaryName | TablesName | SetsName, base: BaseModel,
-                head: BaseModel) -> Iterator[Moved]:
+    def between(cls, where: StrEnum, base: BaseModel, head: BaseModel) -> Iterator[Moved]:
         """Each number that differs between two instances of one model, judged by its field's rule."""
         was, now = base.model_dump(), head.model_dump()
         for name, field in type(head).model_fields.items():
@@ -1909,12 +2037,12 @@ class Cause:
 
     @staticmethod
     def named(what: str, items: Sequence[str]) -> Iterator[str]:
-        """`what`, then the first `NAMED` of `items` and how many more there are; nothing for none."""
+        """`what`, then the first `COUPLING.named` of `items` and how many more there are; nothing for none."""
         if items:
             yield f"  {what} ({len(items)}):"
-            yield from (f"    {item}" for item in items[:NAMED])
-        if len(items) > NAMED:
-            yield f"    and {len(items) - NAMED} more"
+            yield from (f"    {item}" for item in items[:COUPLING.named])
+        if len(items) > COUPLING.named:
+            yield f"    and {len(items) - COUPLING.named} more"
 
     @staticmethod
     def of(base: Graph, head: Graph) -> Iterator[str]:
@@ -1939,7 +2067,7 @@ class Gate:
     def __init__(self, base: Survey, head: Survey) -> None:
         self.base, self.head = base, head
 
-    def component(self, name: ComponentName) -> tuple[list[Moved], list[str]]:
+    def component(self, name: StrEnum) -> tuple[list[Moved], list[str]]:
         """What moved in one component present on both sides, and, if anything fails, its cause."""
         before, after = self.base.graphs[name], self.head.graphs[name]
         common = frozenset(before.edges) & frozenset(after.edges)
@@ -1950,7 +2078,7 @@ class Gate:
             return moved, []
         return moved, [f"  ({len(common)} files on both sides)", *Cause.of(before, after)]
 
-    def boundary(self, name: BoundaryName) -> tuple[list[Moved], list[str]]:
+    def boundary(self, name: StrEnum) -> tuple[list[Moved], list[str]]:
         """What moved across one boundary present on both sides, and, if anything fails, what was
         added across it."""
         moved = list(Moved.between(name, self.base.crossed[name], self.head.crossed[name]))
@@ -2084,88 +2212,159 @@ class Gate:
 
 
 class Stored:
-    """The two files this program writes, and what it would write now."""
+    """The record and its schema, as the working tree makes them, and whether the files hold that: the
+    caller writes them, never this module."""
 
-    def __init__(self, tree: RepoTree) -> None:
-        self.tree = tree
+    def __init__(self, tree: RepoTree, surveyed: Surveyed, record: str, schema: str) -> None:
+        """`record` and `schema`: the two files' paths from the repository's root."""
+        self.tree, self.surveyed, self.record, self.schema = tree, surveyed, record, schema
 
-    def rendered(self) -> dict[str, str]:
-        """Each file's text as the working tree makes it."""
-        document = Survey(Checkout(self.tree)).document().model_dump(mode="json", exclude_none=True)
-        return {STORED: json.dumps(document, indent=2, ensure_ascii=False) + "\n",
-                SCHEMA: json.dumps(Coupling.model_json_schema(), indent=2, ensure_ascii=False) + "\n"}
-
-    def write(self) -> None:
-        for path, text in self.rendered().items():
-            (self.tree.root / path).write_text(text, encoding="utf-8")
-            print(f"wrote {path}")
+    def rendered(self) -> tuple[Written, ...]:
+        """Each file's text as the working tree makes it; the schema's `$id` is its file's name."""
+        document = Survey(Checkout(self.tree), self.surveyed).document().model_dump(mode="json", exclude_none=True)
+        schema = self.surveyed.record().model_json_schema()
+        schema["$id"] = pathlib.PurePosixPath(self.schema).name
+        return (Written(path=self.record, text=json.dumps(document, indent=2, ensure_ascii=False) + "\n"),
+                Written(path=self.schema, text=json.dumps(schema, indent=2, ensure_ascii=False) + "\n"))
 
     def stale(self) -> list[str]:
         """The files whose text is not what the working tree makes, or that are missing."""
         found: list[str] = []
-        for path, text in self.rendered().items():
-            on_disk = self.tree.root / path
-            if not on_disk.is_file() or on_disk.read_text(encoding="utf-8") != text:
-                found.append(path)
+        for written in self.rendered():
+            on_disk = self.tree.root / written.path
+            if not on_disk.is_file() or on_disk.read_text(encoding="utf-8") != written.text:
+                found.append(written.path)
         return found
 
 
 class Cli:
-    """`python -m tools.ci.quality.coupling_metrics --write | --check | --base [REF] | --sites [NAME]`."""
+    """`--write | --check | --base [REF] | --sites [NAME]`, answered as text for the caller to print and the
+    files for it to write."""
 
     @staticmethod
-    def main(argv: Sequence[str], root: pathlib.Path = REPO) -> int:
+    def main(argv: Sequence[str], repository: Repository, surveyed: Surveyed, keeping: Keeping,
+             schema: str) -> Answer:
+        """Answer the command line.
+
+        Args:
+            argv: The arguments.
+            repository: The repository measured.
+            surveyed: What the gate reads of it.
+            keeping: Its record's path and the command that writes it again.
+            schema: The record's schema's path, from the repository's root.
+
+        Returns:
+            What was said, the exit code, and with `--write` the two files to write.
+        """
         ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
         mode = ap.add_mutually_exclusive_group(required=True)
-        mode.add_argument("--write", action="store_true", help=f"write {STORED} and {SCHEMA}")
+        mode.add_argument("--write", action="store_true", help=f"write {keeping.record} and {schema}")
         mode.add_argument("--check", action="store_true", help="write nothing; exit 1 when either is stale")
         mode.add_argument("--base", nargs="?", const="", metavar="REF",
                           help="compare the working tree with REF (none: where HEAD's change started)")
         mode.add_argument("--sites", nargs="?", const="", metavar="NAME",
-                          help=f"print the {SHOWN_SITES} tables and closed sets with the most edit sites, or "
+                          help=f"print the {COUPLING.shown_sites} tables and closed sets with the most edit sites, or "
                                "those named NAME, with their files and what each does with a table")
         args = ap.parse_args(argv)
-        tree = RepoTree(root)
+        tree = RepoTree(repository.root, repository.renames)
+        stored = Stored(tree, surveyed, keeping.record, schema)
         try:
             if args.write:
-                Stored(tree).write()
-                return 0
+                written = stored.rendered()
+                return Answer(code=0, said="\n".join(f"wrote {each.path}" for each in written), writes=written)
             if args.check:
-                return Cli.check(Stored(tree))
+                return Cli.check(stored, keeping)
             if args.sites is not None:
-                survey = Survey(Checkout(tree))
-                print(*(survey.report_on(args.sites) if args.sites else survey.report()), sep="\n")
-                return 0
-            return Cli.gate(tree, args.base)
+                survey = Survey(Checkout(tree), surveyed)
+                return Answer(code=0, said="\n".join(survey.report_on(args.sites) if args.sites else survey.report()))
+            return Cli.gate(tree, args.base, repository, surveyed)
         except (NoBase, NothingRead, NotDefined) as refused:
-            print(f"✗ coupling: {refused}")
-            return 2
+            return Answer(code=2, said=f"✗ coupling: {refused}")
 
     @staticmethod
-    def check(stored: Stored) -> int:
+    def check(stored: Stored, keeping: Keeping) -> Answer:
         stale = stored.stale()
-        for path in stale:
-            print(f"STALE {path}: not what the tree makes now")
+        lines = [f"STALE {path}: not what the tree makes now" for path in stale]
         if stale:
-            print(f"rewrite with: {REWRITE}")
-            return 1
-        print(f"✓ {STORED} and {SCHEMA} are what the tree makes")
-        return 0
+            return Answer(code=1, said="\n".join([*lines, f"rewrite with: {keeping.lock_in}"]))
+        return Answer(code=0, said=f"✓ {stored.record} and {stored.schema} are what the tree makes")
 
     @staticmethod
-    def gate(tree: RepoTree, ref: str) -> int:
+    def gate(tree: RepoTree, ref: str, repository: Repository, surveyed: Surveyed) -> Answer:
         """Compare the working tree with `ref`, or with where HEAD's change started when it is empty."""
-        base = tree.resolve(ref) if ref else ChangeBase(tree).of_commit()
+        base = tree.resolve(ref) if ref else ChangeBase(tree, repository.base).of_commit()
         if base is None:
-            print(f"✗ coupling: {ref} names no commit here")
-            return 2
+            return Answer(code=2, said=f"✗ coupling: {ref} names no commit here")
         said = "" if ref else " (where HEAD's change started)"
-        print(f"coupling gate: {base[:12]}{said} → the working tree")
-        lines, moved = Gate(Survey(Checkout(tree, base)), Survey(Checkout(tree))).report()
+        lines, moved = Gate(Survey(Checkout(tree, base), surveyed), Survey(Checkout(tree), surveyed)).report()
         closing, status = Gate.verdict(moved)
-        print(*lines, *closing, sep="\n")
-        return status
+        return Answer(code=status, said="\n".join([f"coupling gate: {base[:12]}{said} → the working tree", *lines,
+                                                   *closing]))
+
+
+class Read(Checkout):
+    """The files the tree read, handed to the coupling numbers as their checkout: they read no file again."""
+
+    def __init__(self, texts: Mapping[str, str]) -> None:
+        """Hold what was read.
+
+        Args:
+            texts: Each file's text, by its path from the repository's root.
+        """
+        self.read = texts
+        self.files = tuple(sorted(texts))
+
+    def texts(self, paths: Sequence[str]) -> dict[str, str]:
+        return {path: self.read[path] for path in paths if path in self.read}
+
+
+class CouplingArea(Area):
+    """The coupling numbers of each component the repository names; none when it names none."""
+    name: ClassVar[str] = "coupling"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Read each named component's dependency graph.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            Each number of each component whose folders hold a file read.
+        """
+        given = tree.settings.components
+        if not given:
+            return []
+        names = StrEnum("Components", [(each.name, each.name) for each in given])
+        components = [CouplingArea.component(each, names(each.name)) for each in given]
+        survey = Survey(Read(tree.texts), Surveyed(components=tuple(components)))
+        survey.parsed.update(tree.trees)
+        out = []
+        for name, numbers in survey.numbers.items():
+            held = numbers.model_dump(exclude={"language"}, exclude_none=True)
+            out += [Measured(name=f"{self.name}.{name}.{field}", total=value, metric=Numbers.metrics.get(field))
+                    for field, value in held.items() if isinstance(value, (int, float))]
+        return out
+
+    @staticmethod
+    def component(given: ComponentSetting, name: StrEnum) -> Component:
+        """Make a component of the coupling numbers from the repository's setting.
+
+        Args:
+            given: The setting.
+            name: Its name, as a member of the repository's set of components.
+
+        Returns:
+            The component, of its language's kind (`COMPONENTS`), which takes of the setting what it reads.
+
+        Raises:
+            BadSettings: When the coupling numbers have no reader for its language.
+        """
+        kind = COMPONENTS.get(given.language)
+        if kind is None:
+            raise BadSettings(f"component {given.name}: the coupling numbers read {', '.join(sorted(COMPONENTS))}, "
+                              f"not {given.language}")
+        return kind(name=name, **given.model_dump(exclude={"name", "language"}))
 
 
 if __name__ == "__main__":
-    sys.exit(Cli.main(sys.argv[1:]))
+    sys.exit(CouplingArea().main(sys.argv[1:]))
