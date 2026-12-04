@@ -51,7 +51,7 @@ the generated `Components.Schemas.<Set>` or an enum of `String` raw values of th
 whose values are all the set's; TypeScript through what it imports, followed through re-exports to
 the declaration, or declares, of the set's name whose string literals are all the set's, besides the
 two that openapi-typescript's type of the set writes to say where it is (`components['schemas']
-['<Set>']`, `TYPESCRIPT_SETS`). A
+['<Set>']`, `COUPLING.typescript_sets`). A
 declaration of the same name holding anything else is another thing that happens to share the name,
 and names nothing. A set or table's own module, tests, migrations and what a generator writes
 (`Surveyed.generated`) are never sites. `Coupling.tables` and `Coupling.closed_sets` store a
@@ -117,24 +117,9 @@ from regression_linter.metrics import (CLEAN_ARCHITECTURE, DESIGN_QUALITY_METRIC
 from regression_linter.readers.change_base import ChangeBase, NoBase
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import (PYTHON_RAISING, TS_HOLDING, CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path,
-                                                    Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token, Tokens, TypeScriptListings,
-                                                    TypeScriptReader, Use)
+from regression_linter.readers.source_graph import CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path, Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token, Tokens, TypeScriptListings, TypeScriptReader, Use
+from regression_linter.settings import COUPLING, SOURCE_GRAPH
 
-#: How many of a cause's dependencies or files are named before the rest are counted.
-NAMED = 12
-#: What a Python component leaves out: its tests and their helpers, and its migrations.
-PYTHON_LEFT_OUT = ("*/tests/*", "*/test_*.py", "*/conftest.py", "*/migrations/*")
-#: Where Apple's Swift OpenAPI generator puts each closed set: the OpenAPI document's
-#: `components.schemas`, as `Components.Schemas.<Set>`.
-SWIFT_SETS = ("Components", "Schemas")
-#: Where openapi-typescript puts each closed set: the same document's `components.schemas`, so the
-#: set's own type is `components['schemas']['<Set>']`.
-TYPESCRIPT_SETS = "schemas"
-#: How many tables and how many closed sets `--sites` names, the most sites first.
-SHOWN_SITES = 10
-#: The keyword a Swift hand copy of a closed set is declared with (`enum Label: String { … }`).
-SWIFT_ENUM = frozenset({"enum"})
 #: The syntax trees of one tree's Python files, shared by every reader of them (`Survey.parsed`).
 Parsed = MutableMapping[Path, ast.Module | None]
 #: The tokens of one tree's Swift files and their lines, shared by every Swift reader of them
@@ -818,7 +803,7 @@ class Component(BaseModel, ABC):
 
 class PythonComponent(Component):
     language: ClassVar[Language] = Language.PYTHON
-    suffixes: ClassVar[tuple[str, ...]] = (".py",)
+    suffixes: ClassVar[tuple[str, ...]] = COUPLING.python_component_suffixes
     reader: ClassVar[type[PythonReader]] = PythonReader
 
     import_roots: tuple[str, ...]
@@ -840,7 +825,7 @@ class PythonComponent(Component):
 
 class TypeScriptComponent(Component):
     language: ClassVar[Language] = Language.TYPESCRIPT
-    suffixes: ClassVar[tuple[str, ...]] = (".ts", ".tsx")
+    suffixes: ClassVar[tuple[str, ...]] = COUPLING.type_script_component_suffixes
     reader: ClassVar[type[TypeScriptReader]] = TypeScriptReader
 
     app: str  # the folder `@/` stands for
@@ -854,7 +839,7 @@ class TypeScriptComponent(Component):
 
 class SwiftComponent(Component):
     language: ClassVar[Language] = Language.SWIFT
-    suffixes: ClassVar[tuple[str, ...]] = (".swift",)
+    suffixes: ClassVar[tuple[str, ...]] = COUPLING.swift_component_suffixes
     reader: ClassVar[type[SwiftReader]] = SwiftReader
 
     def graph(self, texts: Mapping[Path, str], parsed: Parsed, lexed: Lexed) -> Graph:
@@ -916,7 +901,7 @@ class Application(BaseModel):
     def files(self, listing: Sequence[Path]) -> tuple[Path, ...]:
         """Its Python files in `listing`, less its tests and migrations."""
         return tuple(sorted(p for p in listing if p.startswith(self.folder + "/") and p.endswith(".py")
-                            and not any(fnmatch.fnmatchcase(p, pattern) for pattern in PYTHON_LEFT_OUT)))
+                            and not any(fnmatch.fnmatchcase(p, pattern) for pattern in COUPLING.python_left_out)))
 
 
 class Surveyed(BaseModel):
@@ -1174,7 +1159,7 @@ class EditSites:
         its members, or the generated type of it, whose `components['schemas']['<Set>']` holds two
         literals that say where the set is, not what is in it (beside it, the generated list of its
         members, under the same name)."""
-        where = frozenset((TYPESCRIPT_SETS, name))
+        where = frozenset((COUPLING.typescript_sets, name))
         return name in self.set_named and (literals == where or self.is_copy(name, literals - where))
 
     @functools.cached_property
@@ -1213,12 +1198,12 @@ class EditSites:
         return self.kinds[(declared, path)]
 
     def swift_sites(self) -> Iterator[tuple[Defined, Path]]:
-        named = {n: self.set_named[s] for n, s in self.swift.aliases(SWIFT_SETS).items() if s in self.set_named}
+        named = {n: self.set_named[s] for n, s in self.swift.aliases(COUPLING.swift_sets).items() if s in self.set_named}
         for path in sorted(self.swift.texts):
             if self.set_named.keys() & set(self.swift.declares(path)):
                 named |= {n: self.set_named[n] for n, v in self.swift.raw_values(path).items() if self.is_copy(n, v)}
         for path in sorted(filter(self.reads, self.swift.texts)):
-            written = self.swift.qualified(path, SWIFT_SETS) & self.set_named.keys()
+            written = self.swift.qualified(path, COUPLING.swift_sets) & self.set_named.keys()
             hits = {named[n] for n in self.swift.names(path) if n in named} | {self.set_named[n] for n in written}
             yield from ((defined, path) for defined in sorted(hits))
 
@@ -1313,7 +1298,7 @@ class EditSites:
     def rank(self, defined: Defined) -> tuple[int, str, Path]:
         return -len(self.sites[defined]), defined[1], defined[0]
 
-    def report(self, shown: int = SHOWN_SITES) -> Iterator[str]:
+    def report(self, shown: int = COUPLING.shown_sites) -> Iterator[str]:
         """The `shown` tables and closed sets with the most sites, each with its files."""
         tables, sets = self.ranked(iter(self.tables)), self.ranked(iter(self.sets))
         yield f"tables, the most edit sites first ({min(shown, len(tables))} of {len(tables)}):"
@@ -1420,7 +1405,7 @@ class PythonListings:
     `Enumerations.python_declarations`.
 
     A catch-all is LOUD (`CatchAll`) when its arm's last statement raises: a `raise`, or a call to a
-    function of `PYTHON_RAISING` by its name (`assert_never(x)`, `return assert_never(x)`; a conditional
+    function of `SOURCE_GRAPH.python_raising` by its name (`assert_never(x)`, `return assert_never(x)`; a conditional
     expression's last `else`, the call itself), and no `return`, `break` or `continue` stands anywhere
     before it in the arm; SILENT otherwise. What it cannot see: a call to any other function that
     raises (`fail(x)`) is no raise, and a function of ours named `assert_never` is trusted by its name.
@@ -1477,7 +1462,7 @@ class PythonListings:
 
     @staticmethod
     def raises(statement: ast.stmt) -> bool:
-        """Whether `statement` raises: a `raise`, or a call to a function of `PYTHON_RAISING`, alone or
+        """Whether `statement` raises: a `raise`, or a call to a function of `SOURCE_GRAPH.python_raising`, alone or
         returned."""
         match statement:
             case ast.Raise():
@@ -1498,10 +1483,10 @@ class PythonListings:
 
     @staticmethod
     def raising(value: ast.expr | None) -> bool:
-        """Whether `value` is a call to a function of `PYTHON_RAISING`, by its name."""
+        """Whether `value` is a call to a function of `SOURCE_GRAPH.python_raising`, by its name."""
         match value:
             case ast.Call(func=ast.Name(id=name) | ast.Attribute(attr=name)):
-                return name in PYTHON_RAISING
+                return name in SOURCE_GRAPH.python_raising
         return False
 
     def branch(self, line: int, cases: Sequence[ast.match_case]) -> Iterator[tuple[Defined, Listing]]:
@@ -1656,7 +1641,7 @@ class Enumerations:
     @functools.cached_property
     def swift_names(self) -> Mapping[Defined, frozenset[str]]:
         """Each set's names in Swift, under which a case may be written: its own, and each alias of it."""
-        aliases = self.tests.swift.aliases(SWIFT_SETS)
+        aliases = self.tests.swift.aliases(COUPLING.swift_sets)
         return {(module, name): frozenset({name, *(a for a, target in aliases.items() if target == name)})
                 for module, name in self.production.sets}
 
@@ -1738,11 +1723,11 @@ class Enumerations:
             case Language.SWIFT:
                 mine = frozenset(name for _, name in named) & frozenset(reading.swift.declares(path))
                 declared = reading.swift.raw_values(path) if mine else {}
-                keywords = SWIFT_ENUM
+                keywords = COUPLING.swift_enum
             case _:
                 surface = reading.typescript.surface(path)
-                declared = {name: held - {TYPESCRIPT_SETS, name} for name, held in surface.literals.items()}
-                keywords = TS_HOLDING
+                declared = {name: held - {COUPLING.typescript_sets, name} for name, held in surface.literals.items()}
+                keywords = SOURCE_GRAPH.ts_holding
         for defined in named:
             values = declared.get(defined[1], frozenset())
             if not reading.is_copy(defined[1], values):
@@ -1871,7 +1856,7 @@ class Enumerations:
         yield from (f"      left out: {p} names it and is not opened past its import lines ({self.surveyed.why_unopened(p)})"
                     for p in self.unopened(defined))
 
-    def report(self, shown: int = SHOWN_SITES) -> Iterator[str]:
+    def report(self, shown: int = COUPLING.shown_sites) -> Iterator[str]:
         """The `shown` sets that cost the most to add a member to, each with its sites."""
         ranked = self.costliest()
         yield f"closed sets, the costliest to add a member to first ({min(shown, len(ranked))} of {len(ranked)}):"
@@ -2041,12 +2026,12 @@ class Cause:
 
     @staticmethod
     def named(what: str, items: Sequence[str]) -> Iterator[str]:
-        """`what`, then the first `NAMED` of `items` and how many more there are; nothing for none."""
+        """`what`, then the first `COUPLING.named` of `items` and how many more there are; nothing for none."""
         if items:
             yield f"  {what} ({len(items)}):"
-            yield from (f"    {item}" for item in items[:NAMED])
-        if len(items) > NAMED:
-            yield f"    and {len(items) - NAMED} more"
+            yield from (f"    {item}" for item in items[:COUPLING.named])
+        if len(items) > COUPLING.named:
+            yield f"    and {len(items) - COUPLING.named} more"
 
     @staticmethod
     def of(base: Graph, head: Graph) -> Iterator[str]:
@@ -2267,7 +2252,7 @@ class Cli:
         mode.add_argument("--base", nargs="?", const="", metavar="REF",
                           help="compare the working tree with REF (none: where HEAD's change started)")
         mode.add_argument("--sites", nargs="?", const="", metavar="NAME",
-                          help=f"print the {SHOWN_SITES} tables and closed sets with the most edit sites, or "
+                          help=f"print the {COUPLING.shown_sites} tables and closed sets with the most edit sites, or "
                                "those named NAME, with their files and what each does with a table")
         args = ap.parse_args(argv)
         tree = RepoTree(repository.root, repository.renames)

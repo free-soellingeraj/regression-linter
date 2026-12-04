@@ -17,14 +17,13 @@ import pytest
 from regression_linter.changes.files import NamedToday
 from regression_linter.changes.spread import Declared
 from regression_linter.config import Alias, Allowance, Changes, Duplication, Repository
-from regression_linter.coupling.metrics import (PYTHON_LEFT_OUT, Application, Defined, EditSites, PythonComponent,
-                                                Surveyed, SwiftComponent, Tables, TypeScriptComponent)
-from regression_linter.duplication.representations import (SHARE, Census, Cli, Finding, Form, Record, Spelling,
-                                                           Verdict, Written)
+from regression_linter.coupling.metrics import Application, Defined, EditSites, PythonComponent, Surveyed, SwiftComponent, Tables, TypeScriptComponent
+from regression_linter.duplication.representations import Census, Cli, Finding, Form, Record, Spelling, Verdict, Written
 from regression_linter.floors import Keeping
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import Checkout, PythonReader, SwiftReader, Tokens, TypeScriptReader
+from regression_linter.settings import COUPLING, REPRESENTATIONS
 
 SETUP = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
          "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=base")
@@ -51,7 +50,7 @@ APPLICATION = Application(folder=SHOP, import_root="services/shop", sets=f"{SHOP
                                         repositories=f"{SHOP}/repositories"))
 SURVEYED = Surveyed(
     components=(PythonComponent(name=Part.SHOP, folders=(SHOP,), import_roots=("services/shop",),
-                                left_out=PYTHON_LEFT_OUT),
+                                left_out=COUPLING.python_left_out),
                 TypeScriptComponent(name=Part.WEB, folders=("web/lib",), app="web"),
                 SwiftComponent(name=Part.APP, folders=(APP,))),
     applications=(APPLICATION,),
@@ -509,7 +508,7 @@ def test_one_field_shares_one_column(repo: Repo) -> None:
         == {("customers", "given", "name", None), ("customers", "family", "name", None)}
     fields = census.fields(f"{SHOP}/named.py:Person")
     columns, met = census.counting["customers"].meets(fields)
-    assert met == {"name", "org"} and len(met) >= SHARE * len(fields) and len(columns) == 2
+    assert met == {"name", "org"} and len(met) >= REPRESENTATIONS.share * len(fields) and len(columns) == 2
     assert census.represents(census.declarations[f"{SHOP}/named.py:Person"]) is None
 
 

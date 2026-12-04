@@ -5,6 +5,7 @@ from __future__ import annotations
 import pathlib
 
 from regression_linter.config import RepoPath
+from regression_linter.settings import SOURCES
 
 
 class SourceRule:
@@ -12,18 +13,16 @@ class SourceRule:
     shebang; never a test, prose or configuration."""
     #: Code by suffix. Prose (`.md`, `.txt`) and configuration (`.json`, `.toml`, `.yaml`,
     #: `.hcl`, `.conf`) are not source.
-    SUFFIXES = frozenset({".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".mts", ".swift", ".sh",
-                          ".tf", ".tftpl", ".sql", ".css", ".html", ".mako"})
+    SUFFIXES = SOURCES.source_rule_suffixes
     #: A Dockerfile, by its name or as `<name>.Dockerfile`.
-    DOCKERFILE = "Dockerfile"
+    DOCKERFILE = SOURCES.source_rule_dockerfile
     #: A file in a directory of one of these names is a test.
-    TEST_DIRS = frozenset({"tests", "Tests", "__tests__"})
+    TEST_DIRS = SOURCES.source_rule_test_dirs
     #: A file whose name starts or ends so is a test.
-    TEST_PREFIXES = ("test_",)
-    TEST_ENDINGS = ("_test.py", "_test.sh", ".test.ts", ".test.tsx", ".test.mjs", ".spec.ts",
-                    "Tests.swift")
-    TEST_NAMES = frozenset({"conftest.py"})
-    SHEBANG = b"#!"
+    TEST_PREFIXES = SOURCES.source_rule_test_prefixes
+    TEST_ENDINGS = SOURCES.source_rule_test_endings
+    TEST_NAMES = SOURCES.source_rule_test_names
+    SHEBANG = SOURCES.source_rule_shebang
 
     def __init__(self, root: pathlib.Path) -> None:
         self.root = root

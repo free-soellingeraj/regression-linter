@@ -28,6 +28,7 @@ from typing import ClassVar, NamedTuple
 
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
+from regression_linter.settings import AREAS, TYPE_VARIABLES
 
 #: What the count of type variables that tie nothing says of itself.
 TIE_NOTHING = Metric(
@@ -75,7 +76,7 @@ class Naming(NamedTuple):
 class TypeVariables:
     """Every type variable the repository declares, and whether each earns its place."""
     #: What declares one.
-    MAKERS: ClassVar[frozenset[str]] = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple"})
+    MAKERS: ClassVar[frozenset[str]] = TYPE_VARIABLES.type_variables_makers
 
     def __init__(self, sources: Sequence[Source]) -> None:
         self.sources = sources
@@ -198,7 +199,7 @@ class TypeVariables:
 
 class TypeVariablesArea(Area):
     """The type variables that tie nothing together, read from every Python module at once."""
-    name: ClassVar[str] = "type_variables"
+    name: ClassVar[str] = AREAS.type_variables
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Find each type variable that ties nothing.

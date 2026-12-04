@@ -18,8 +18,8 @@ language: Python through the file's imports (`source_graph.PythonReader`), TypeS
 re-exports (`TypeScriptReader.origin`), Swift by its name where one declaration has it. Each language is read with
 the reader `source_graph.py` already has: the syntax tree, or the tokens and their brackets.
 
-A REPRESENTATION of a table is a declaration that shares at least `AT_LEAST` of the table's columns, where the
-fields that meet a column are at least `SHARE` of the declaration's own. Names meet after their spelling is
+A REPRESENTATION of a table is a declaration that shares at least `REPRESENTATIONS.at_least` of the table's columns, where the
+fields that meet a column are at least `REPRESENTATIONS.share` of the declaration's own. Names meet after their spelling is
 made one (`orderKey` is `order_key`), and through the aliases (`Duplication.aliases`): a column, and another name
 its value is shown, in one named file, to travel under. A table's own row class, and any class derived from one, is
 no representation. A declaration that qualifies for several tables counts for the one it shares the most columns
@@ -53,8 +53,8 @@ or declares at its top level; in Swift and TypeScript no capitalised name, which
 subscript, any other expression and a method (`event.times()`) are no mapping site. Names are spelt as one before
 they are compared; a site whose two names are one is a hop (below) and no alias.
 
-HOW A MINED ALIAS COUNTS: as an entry of the aliases does, a field meeting a column, under the same `AT_LEAST` and
-`SHARE`, and held as narrowly as its site allows (`Mined.declaration`, `Mined.table`). One of 1's first half and of
+HOW A MINED ALIAS COUNTS: as an entry of the aliases does, a field meeting a column, under the same `REPRESENTATIONS.at_least` and
+`REPRESENTATIONS.share`, and held as narrowly as its site allows (`Mined.declaration`, `Mined.table`). One of 1's first half and of
 2 holds in the declaration the value is read off where the function says which, and in every declaration only
 where it does not. One of 1's second half, 3 or 4 holds in the declaration written alone: for the table of the
 value's row class where the function says which, and for every table with the column where it does not. So one
@@ -80,7 +80,7 @@ A table that is new, or renamed, starts with nothing in the record: its first re
 
 TWO MORE MEASURES OF THE SAME CENSUS, for a repository that means to reduce its declarations over time:
   * THE SAME FIELDS (`Census.same`, the record's `same`): each set of hand-written declarations of one language
-    that declare the same fields, `SAME_AT_LEAST` or more of them, whatever they describe. It may only fall, as a
+    that declare the same fields, `REPRESENTATIONS.same_at_least` or more of them, whatever they describe. It may only fall, as a
     table's count: a new set, or a new member of one, is a rise.
   * HOW MANY (`Census.counted`, the record's `declarations`): the hand-written declarations of each language. A
     measure, not a floor: it is held to the tree and written again as it moves, so every change shows it.
@@ -90,7 +90,7 @@ The hops (`Census.hops`) are a measure as HOW MANY is.
 WHAT IT CANNOT SEE, a sentence each (the count's tests hold each):
   * A shape with no name: a dictionary built field by field, a Swift `[String: Any]`, an object literal.
   * A field renamed under a name neither the aliases hold nor a mapping site shows: it meets no column, and its
-    declaration may fall under `AT_LEAST` or `SHARE`.
+    declaration may fall under `REPRESENTATIONS.at_least` or `REPRESENTATIONS.share`.
   * Mapping code of another form: a positional argument (`Address.of(kind, street, city)`), a value through a call
     or a method (`entry.starts_at, entry.ends_at = event.times()`), an assignment whose left side's type the
     function does not say (counted), or into a declaration that is no row class; a nested function's use of its
@@ -125,29 +125,13 @@ from regression_linter.floors import Answer, Finding, Floor, Frozen, Keeping, Ke
 from regression_linter.metrics import NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Antipattern, Better, Metric
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import (SWIFT_MODIFIERS, Binding, Checkout, ListingReading, Path, PythonReader, ScopeReading,
-                                                    SwiftListings, SwiftReader, SwiftWord, Token, TypeScriptListings, TypeScriptReader)
+from regression_linter.readers.source_graph import Binding, Checkout, ListingReading, Path, PythonReader, ScopeReading, SwiftListings, SwiftReader, SwiftWord, Token, TypeScriptListings, TypeScriptReader
 from regression_linter.readers.sources import SourceRule
+from regression_linter.settings import REPRESENTATIONS, SOURCE_GRAPH
 
-#: A declaration represents a table when it shares at least this many of its columns...
-AT_LEAST = 3
-#: ...and the fields that meet one are at least this part of its own.
-SHARE = 0.6
-#: Declarations of one language have the same fields when they declare the same set of this many or more: two
-#: fields are too often a common pair (`name` and `version`) to say two types are one.
-SAME_AT_LEAST = 3
 #: Each language's files, by their suffixes, as the coupling gate reads them.
 SUFFIXES: Mapping[Language, tuple[str, ...]] = {
     component.language: component.suffixes for component in (PythonComponent, TypeScriptComponent, SwiftComponent)}
-#: The Python containers a loop over yields one element type of (`Sequence[X]` yields `X`); a dictionary yields
-#: its keys, and is none of them.
-ELEMENTS = frozenset({"list", "List", "Sequence", "MutableSequence", "Iterable", "Iterator", "Collection", "set",
-                      "Set", "frozenset", "FrozenSet", "AbstractSet", "MutableSet"})
-#: The names a Python tuple type is written under: `tuple[X, ...]` yields `X`, and `tuple[A, B]` is unpacked by
-#: position.
-TUPLES = frozenset({"tuple", "Tuple"})
-#: The name `typing` writes an optional type under: `Optional[X]` is `X | None`.
-OPTIONAL = "Optional"
 #: The mark Swift and TypeScript write after a name to read it as present (`a!.b`), and the one before a `.` that
 #: reads past an absent value (`a?.b`).
 FORCED, CHAINED = "!", "?"
@@ -180,7 +164,7 @@ SWIFT_STORING = frozenset({Keyword.STRUCT, Keyword.CLASS})
 #: The Swift words that declare a property.
 SWIFT_PROPERTY = frozenset({SwiftWord.LET, SwiftWord.VAR})
 #: The Swift words that can follow `class` where it declares no type (`class func`, `class var`).
-SWIFT_NOT_A_NAME = SWIFT_MODIFIERS | {"func", "var", "let", "subscript", "init", "deinit", "typealias"}
+SWIFT_NOT_A_NAME = SOURCE_GRAPH.swift_modifiers | {"func", "var", "let", "subscript", "init", "deinit", "typealias"}
 #: The Swift words that make a `var`'s braces observers of a stored value, not a getter.
 SWIFT_OBSERVERS = frozenset({Keyword.WILL_SET, Keyword.DID_SET})
 
@@ -861,7 +845,7 @@ class PythonMapping:
             case ast.BinOp(op=ast.BitOr(), left=inner, right=ast.Constant(value=None)) \
                     | ast.BinOp(op=ast.BitOr(), left=ast.Constant(value=None), right=inner):
                 return self.type_of(inner)
-            case ast.Subscript(value=container, slice=inner) if self.called(container) == OPTIONAL:
+            case ast.Subscript(value=container, slice=inner) if self.called(container) == REPRESENTATIONS.optional:
                 return self.type_of(inner)
             case ast.Name() | ast.Attribute():
                 return self.declaration(annotation)
@@ -895,9 +879,9 @@ class PythonMapping:
         """
         match annotation:
             case ast.Subscript(value=container, slice=ast.Tuple(elts=[element, rest])) \
-                    if self.called(container) in TUPLES and self.rest(rest):
+                    if self.called(container) in REPRESENTATIONS.tuples and self.rest(rest):
                 return element
-            case ast.Subscript(value=container, slice=element) if self.called(container) in ELEMENTS:
+            case ast.Subscript(value=container, slice=element) if self.called(container) in REPRESENTATIONS.elements:
                 return element
         return None
 
@@ -932,7 +916,7 @@ class PythonMapping:
         """
         match element:
             case ast.Subscript(value=container, slice=ast.Tuple(elts=parts)) \
-                    if self.called(container) in TUPLES and len(parts) == count and not any(map(self.rest, parts)):
+                    if self.called(container) in REPRESENTATIONS.tuples and len(parts) == count and not any(map(self.rest, parts)):
                 return list(parts)
         return [None] * count
 
@@ -1865,7 +1849,7 @@ class Census:
         candidates: list[Representation] = []
         for table in self.tables.values():
             columns, met = self.table_for(declaration.key, table).meets(fields)
-            if len(columns) >= AT_LEAST and len(met) >= SHARE * len(fields):
+            if len(columns) >= REPRESENTATIONS.at_least and len(met) >= REPRESENTATIONS.share * len(fields):
                 candidates.append(Representation(table=table.name, declaration=declaration,
                                                  columns=tuple(sorted(columns)), of_columns=len(table.columns),
                                                  fields=len(fields), met=len(met)))
@@ -1910,12 +1894,12 @@ class Census:
 
     @functools.cached_property
     def same(self) -> tuple[tuple[str, ...], ...]:
-        """Each set of shapes (`shapes`) of one language that declare the same fields, `SAME_AT_LEAST` or more:
+        """Each set of shapes (`shapes`) of one language that declare the same fields, `REPRESENTATIONS.same_at_least` or more:
         their keys, in order."""
         sets: dict[tuple[Language, frozenset[str]], list[str]] = {}
         for declaration in self.shapes:
             fields = self.fields(declaration.key)
-            if len(fields) >= SAME_AT_LEAST:
+            if len(fields) >= REPRESENTATIONS.same_at_least:
                 sets.setdefault((declaration.language, fields), []).append(declaration.key)
         shared = [tuple(sorted(keys)) for keys in sets.values() if len(keys) > 1]
         return tuple(sorted(shared))
@@ -2142,7 +2126,7 @@ class Report:
         hold, and the tables whose columns are not read."""
         counts = (f"{language} {count}" for language, count in self.census.counted.items())
         yield "\nhand-written declarations with a field of their own: " + ", ".join(counts)
-        yield f"\nthe same fields, {SAME_AT_LEAST} or more, in one language ({len(self.census.same)} sets):"
+        yield f"\nthe same fields, {REPRESENTATIONS.same_at_least} or more, in one language ({len(self.census.same)} sets):"
         yield from (f"  {', '.join(keys)}" for keys in self.census.same)
         yield "\ngenerated, not counted:"
         generated = self.census.of(Written.GENERATED)

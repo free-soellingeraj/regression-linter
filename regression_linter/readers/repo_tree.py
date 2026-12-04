@@ -44,6 +44,7 @@ from enum import IntEnum, StrEnum
 from typing import NamedTuple
 
 from regression_linter.config import Rename
+from regression_linter.settings import REPO_TREE
 
 
 class Renamed:
@@ -162,11 +163,11 @@ class RepoTree:
     parts; `renames` are the repository's, oldest first."""
 
     #: `git grep`'s options that leave no path at the start of an output line.
-    GREP_NO_PATH = frozenset({"-h", "--no-filename"})
+    GREP_NO_PATH = REPO_TREE.repo_tree_grep_no_path
     #: Ends git's options; in `grep`, what follows the last one is pathspecs.
-    END_OF_OPTIONS = "--"
+    END_OF_OPTIONS = REPO_TREE.repo_tree_end_of_options
     #: The mode git gives a gitlink in the index: git's protocol, not ours.
-    GITLINK_MODE = "160000"
+    GITLINK_MODE = REPO_TREE.repo_tree_gitlink_mode
     #: What `trailers` has git write before each commit and between two values, as git's format writes each, and
     #: as it reads back.
     COMMIT_MARK, COMMIT = "%x1e", "\x1e"

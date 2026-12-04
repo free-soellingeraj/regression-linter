@@ -26,11 +26,8 @@ from regression_linter.coupling.metrics import (Component, Numbers, PythonCompon
 from regression_linter.floors import Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Checkout
+from regression_linter.settings import AREAS, DATA
 
-#: The part that is every area.
-ALL = "all"
-#: The key of `[tool.regression-linter]` that names the coupling components.
-COMPONENTS = "components"
 
 
 class UnknownPart(ValueError):
@@ -69,7 +66,7 @@ class Read(Checkout):
 
 class CouplingArea(Area):
     """The coupling numbers of each component the repository names; none when it names none."""
-    name: ClassVar[str] = "coupling"
+    name: ClassVar[str] = AREAS.coupling
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Read each named component's dependency graph.
@@ -80,7 +77,7 @@ class CouplingArea(Area):
         Returns:
             Each number of each component whose folders hold a file read.
         """
-        given = SETTINGS.validate_python(tree.settings.table.get(COMPONENTS, ()))
+        given = SETTINGS.validate_python(tree.settings.table.get(DATA.components, ()))
         if not given:
             return []
         names = StrEnum("Components", [(each.name, each.name) for each in given])
@@ -120,10 +117,10 @@ def parts() -> tuple[str, ...]:
     Returns:
         `all`, then each area's name.
     """
-    return (ALL, *Area.registry())
+    return (DATA.all, *Area.registry())
 
 
-def build(root: pathlib.Path, part: str = ALL, settings: Settings | None = None) -> RegressionData:
+def build(root: pathlib.Path, part: str = DATA.all, settings: Settings | None = None) -> RegressionData:
     """Build the regression data of a repository's tree, or of a folder in it. Nothing is written.
 
     Args:
@@ -139,10 +136,10 @@ def build(root: pathlib.Path, part: str = ALL, settings: Settings | None = None)
         UnknownPart: When no area has the part's name.
     """
     areas = Area.registry()
-    if part != ALL and part not in areas:
+    if part != DATA.all and part not in areas:
         raise UnknownPart(f"no part {part!r}; the parts are {', '.join(parts())}")
     tree = Tree(root, settings)
-    chosen = list(areas.values()) if part == ALL else [areas[part]]
+    chosen = list(areas.values()) if part == DATA.all else [areas[part]]
     found = sorted((each for area in chosen for each in area.measure(tree)), key=lambda each: each.name)
     return RegressionData(scope=tree.scope, part=part, files=len(tree.paths), unparsed=tree.unparsed,
                           metrics=tuple(found))

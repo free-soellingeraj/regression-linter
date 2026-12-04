@@ -107,32 +107,19 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 
 from regression_linter.changes.files import Classes, Commits, FileClass, Sides, Spread, Touch, Touched, Unknown
 from regression_linter.config import Changes, Repository
-from regression_linter.coupling.metrics import (NAMED, Cost, Defined, EditSites, PythonListings, SetSite, Survey,
-                                                Surveyed, UseKind)
+from regression_linter.coupling.metrics import Cost, Defined, EditSites, PythonListings, SetSite, Survey, Surveyed, UseKind
 from regression_linter.floors import Frozen
 from regression_linter.metrics import NOT_JUDGED, REFACTORING, Antipattern, Better, Metric
 from regression_linter.readers.change_base import NoBase
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import (TS_HOLDING, Checkout, Lexeme, Listing, ListingKind, Path, PythonReader, SwiftListings,
-                                                    SwiftReader, Token, TypeScriptListings, TypeScriptReader)
+from regression_linter.readers.source_graph import Checkout, Lexeme, Listing, ListingKind, Path, PythonReader, SwiftListings, SwiftReader, Token, TypeScriptListings, TypeScriptReader
+from regression_linter.settings import COUPLING, SOURCE_GRAPH, SPREAD
 
-#: What makes a data file one whose registrations are read.
-JSON_SUFFIX = ".json"
 #: A JSON document, as data foreign to this program: parsed, then walked by its shape (`JsonRegistrations`).
 JSON: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
-#: How many recent merges the yardstick reads, and how many processes read them.
-HISTORY = 200
-WORKERS = 4
-#: The Swift keyword a set is declared again with, and the marks that join the words of a value (`read_write`).
-SWIFT_ENUM = "enum"
-WORD_JOINS = ("-", ".")
-#: How long a Swift or TypeScript place's line may be, shown as its name.
-SHOWN_LINE = 72
 #: How wide a scorecard row's title is, and what it says of its number.
 TITLE, SAID = 42, 40
-#: Where a field of a definitions document is declared, as the scorecard names it.
-DEFINITIONS = "the definitions document"
 
 
 class Count(StrEnum):
@@ -423,7 +410,7 @@ class Spellings:
     @staticmethod
     def camel(value: str) -> str:
         """The Swift generator's idiomatic name for a value (`read_write` is `readWrite`)."""
-        for join in WORD_JOINS:
+        for join in SPREAD.word_joins:
             value = value.replace(join, "_")
         first, *rest = value.split("_")
         return first + "".join(word[:1].upper() + word[1:] for word in rest)
@@ -486,7 +473,7 @@ class Introductions:
             was = self.before.fields.get(model, ())
             for field in fields if model in self.before.fields else ():
                 if field not in was:
-                    yield Thing(kind=ThingKind.FIELD, name=f"{model}.{field}", home=DEFINITIONS,
+                    yield Thing(kind=ThingKind.FIELD, name=f"{model}.{field}", home=SPREAD.definitions,
                                 texts=(field,), cases=(Spellings.camel(field),))
 
 
@@ -761,8 +748,8 @@ class SwiftReading(Reading):
     """A Swift file: its strings blanked, a case's name as written (`post`, `Carrier.post`), and each
     enum's cases with their raw values."""
     language: ClassVar[Language] = Language.SWIFT
-    declaring: ClassVar[frozenset[str]] = frozenset({SWIFT_ENUM})
-    shown: ClassVar[str] = SWIFT_ENUM
+    declaring: ClassVar[frozenset[str]] = frozenset({SPREAD.swift_enum})
+    shown: ClassVar[str] = SPREAD.swift_enum
 
     def read(self, path: Path, text: str) -> Read:
         swift = SwiftReader({path: text})
@@ -781,8 +768,8 @@ class TypeScriptReading(Reading):
     """A TypeScript file: its strings kept, a value as its string or its key, and each type's or constant's
     literals."""
     language: ClassVar[Language] = Language.TYPESCRIPT
-    declaring: ClassVar[frozenset[str]] = TS_HOLDING
-    shown: ClassVar[str] = "type"
+    declaring: ClassVar[frozenset[str]] = SOURCE_GRAPH.ts_holding
+    shown: ClassVar[str] = SPREAD.type_script_reading_shown
 
     def read(self, path: Path, text: str) -> Read:
         typescript = TypeScriptReader({path: text}, "")
@@ -813,7 +800,7 @@ class TokenSide:
     def shown(self, line: int) -> str:
         """A place's line, as its name: `static let order: [Carrier] = [`."""
         said = self.lines[line - 1].strip() if 0 < line <= len(self.lines) else ""
-        return said if len(said) <= SHOWN_LINE else said[:SHOWN_LINE - 1] + "…"
+        return said if len(said) <= SPREAD.shown_line else said[:SPREAD.shown_line - 1] + "…"
 
     def declared_at(self, name: str) -> tuple[str, int]:
         """The keyword that declares `name` (`enum`, `type`, `const`), and its line; the reading's own keyword
@@ -867,7 +854,7 @@ class Registrations:
         data file no generator writes."""
         return [t for t in touched if t.touch is Touch.CHANGED and self.surveyed.opened(t.path) and (
             (t.file in (FileClass.SOURCE, FileClass.TEST) and t.language is not None)
-            or (t.file in (FileClass.BOOKKEEPING, FileClass.UNCHECKED) and t.path.endswith(JSON_SUFFIX)))]
+            or (t.file in (FileClass.BOOKKEEPING, FileClass.UNCHECKED) and t.path.endswith(SPREAD.json_suffix)))]
 
     def of(self, sides: Sides, touched: Sequence[Touched]) -> tuple[Registration, ...]:
         if not self.things:
@@ -1102,7 +1089,7 @@ class Recent:
         self.repository, self.changes, self.surveyed, self.declared = repository, changes, surveyed, declared
         self.tree, self.ref = RepoTree(repository.root, repository.renames), repository.base
 
-    def yardstick(self, count: int, workers: int = WORKERS) -> Yardstick:
+    def yardstick(self, count: int, workers: int = SPREAD.workers) -> Yardstick:
         jobs = [(self.repository, base, head, self.changes, self.surveyed, self.declared)
                 for base, head in History(self.tree, self.ref).merges(count)]
         if workers > 1:
@@ -1150,8 +1137,8 @@ class Report:
             touches = ", ".join(f"{n} {touch}" for touch in Touch if (n := sum(t.touch is touch for t in mine)))
             yield self.row(file, f"({touches})" if touches else "")
             if file in (FileClass.GENERATED, FileClass.BOOKKEEPING):
-                yield from (f"      {t.path}" for t in mine[:NAMED])
-                yield from ([f"      and {len(mine) - NAMED} more"] if len(mine) > NAMED else [])
+                yield from (f"      {t.path}" for t in mine[:COUPLING.named])
+                yield from ([f"      and {len(mine) - COUPLING.named} more"] if len(mine) > COUPLING.named else [])
         for count, file in ((Count.AREAS_BY_SOURCE, FileClass.SOURCE), (Count.AREAS, None)):
             yield self.row(count, ", ".join(spread.areas(file)))
         for count, file in ((Count.LANGUAGES_BY_SOURCE, FileClass.SOURCE), (Count.LANGUAGES, None)):
@@ -1171,10 +1158,10 @@ class Report:
         yield "3. WHAT EACH COST AT THE HEAD"
         for sites in self.card.sites:
             yield f"  {sites.thing}: {sites.summary}"
-            for site in sites.sites[:NAMED]:
+            for site in sites.sites[:COUPLING.named]:
                 at = "" if site.line is None else f":{site.line}"
                 yield f"    {site.path}{at}  {site.said}" + (f" ({sites.apart})" if site.apart else "")
-            yield from ([f"    and {len(sites.sites) - NAMED} more"] if len(sites.sites) > NAMED else [])
+            yield from ([f"    and {len(sites.sites) - COUPLING.named} more"] if len(sites.sites) > COUPLING.named else [])
 
     def registrations(self) -> Iterator[str]:
         m = self.measured
@@ -1215,8 +1202,8 @@ class Cli:
         ap.add_argument("--base", help="the commit the change started from (default: as change_base.py finds it)")
         ap.add_argument("--head", help="the commit the change ends at (default: the working tree)")
         ap.add_argument("--json", action="store_true", help="print the scorecard as JSON")
-        ap.add_argument("--history", type=int, default=HISTORY, metavar="N",
-                        help=f"the yardstick's recent merges into {repository.base} (default {HISTORY}; 0 leaves it "
+        ap.add_argument("--history", type=int, default=SPREAD.history, metavar="N",
+                        help=f"the yardstick's recent merges into {repository.base} (default {SPREAD.history}; 0 leaves it "
                              "out)")
         args = ap.parse_args(argv)
         tree = RepoTree(repository.root, repository.renames)

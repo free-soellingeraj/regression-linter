@@ -26,23 +26,13 @@ from regression_linter.counts.registry import Counts, Readings, Unread
 from regression_linter.floors import Frozen
 from regression_linter.readers.change_base import NoBase
 from regression_linter.readers.repo_tree import RepoTree
+from regression_linter.settings import PROFILE
 
-#: The description's section: its heading, and the start of its last line (`END`), by which a section written by
-#: any version is found.
-HEADING = "## Profile"
-END_MARK = "<!-- the profile ends here"
-END = f"{END_MARK} -->"
+END = f"{PROFILE.end_mark} -->"
 #: The rows whose functions and classes are counted.
 DECLARING = frozenset({Row.CODE, Row.TESTS})
 #: The plain print's widths: a row's name, and each number.
 WIDE, NUMBER = 52, 14
-WRITES = "write the section into every open pull request into the base branch"
-#: The trailer a commit names its model in, what a commit without one is counted as, and a change with no commit.
-TRAILER = "Co-Authored-By"
-UNNAMED = "no model named"
-NO_COMMIT = "no commit yet"
-#: What the change column says of a number only the head's tools name: it was never counted, so it has no before.
-NEW = "new in this change"
 #: What making one pull request's profile can raise: its head's tools fail, their reading does not parse, or git
 #: or gh refuses.
 UNPROFILED = (Unread, ValidationError, subprocess.CalledProcessError)
@@ -67,12 +57,12 @@ class Writers:
             head: Its last; None for the working tree, whose commits end at `HEAD`.
 
         Returns:
-            Each model and its commits, the most first; a commit naming none counts as `UNNAMED`.
+            Each model and its commits, the most first; a commit naming none counts as `PROFILE.unnamed`.
         """
         last = head or "HEAD"
-        commits = tree.trailers(base, last, TRAILER)
+        commits = tree.trailers(base, last, PROFILE.trailer)
         named = [name for values in commits for name in Writers.names(values)]
-        unnamed = [UNNAMED for values in commits if not values]
+        unnamed = [PROFILE.unnamed for values in commits if not values]
         counted = Counter([*named, *unnamed])
         writers = [Writer(name=name, commits=count) for name, count in sorted(counted.items(), key=Writers.order)]
         return tuple(writers)
@@ -127,7 +117,7 @@ class Writers:
             `Written with: A Model 1.0 (12 commits), no model named (1 commit).`; `no commit yet` for none.
         """
         if not writers:
-            return f"Written with: {NO_COMMIT}."
+            return f"Written with: {PROFILE.no_commit}."
         units = ["commit" if writer.commits == 1 else "commits" for writer in writers]
         named = [f"{writer.name} ({writer.commits} {unit})" for writer, unit in zip(writers, units)]
         return f"Written with: {', '.join(named)}."
@@ -331,13 +321,13 @@ class Shown:
             Its cells.
         """
         number = Shown.sentence(new.number)
-        return number, "", Shown.number(new.total), NEW, ""
+        return number, "", Shown.number(new.total), PROFILE.new, ""
 
 
 class Markdown:
     """The section a pull request's description carries."""
-    MADE_OF = ("What it is made of", "Files", "Lines added", "Lines removed", "Functions", "Classes")
-    COUNTS = ("Count", "Before", "After", "Change", "In the files it touches")
+    MADE_OF = PROFILE.markdown_made_of
+    COUNTS = PROFILE.markdown_counts
 
     @staticmethod
     def section(profile: Profile, branch: str) -> str:
@@ -355,7 +345,7 @@ class Markdown:
         moved = [*(Shown.moved(each) for each in profile.shown), *(Shown.new(each) for each in profile.new)]
         counts = Markdown.table(Markdown.COUNTS, moved) if moved else ["No count moved."]
         written = Writers.line(profile.written_with)
-        lines = [HEADING, "", Markdown.headline(profile, branch), "", written, "",
+        lines = [PROFILE.heading, "", Markdown.headline(profile, branch), "", written, "",
                  *Markdown.table(Markdown.MADE_OF, parts), "", *counts, *Markdown.worse(profile),
                  *Markdown.unread(profile), END]
         return "\n".join(lines)
@@ -466,7 +456,7 @@ class Description:
     @staticmethod
     def with_section(body: str, section: str) -> str:
         """Put the section in a description, in place of the one there or at its end. The one there ends at the
-        first line after its heading that starts with `END_MARK`, whatever version wrote it.
+        first line after its heading that starts with `PROFILE.end_mark`, whatever version wrote it.
 
         Args:
             body: The description.
@@ -476,8 +466,8 @@ class Description:
             The description, nothing else changed.
         """
         lines = body.split("\n")
-        start = lines.index(HEADING) if HEADING in lines else None
-        ends = [] if start is None else [at for at in range(start, len(lines)) if lines[at].startswith(END_MARK)]
+        start = lines.index(PROFILE.heading) if PROFILE.heading in lines else None
+        ends = [] if start is None else [at for at in range(start, len(lines)) if lines[at].startswith(PROFILE.end_mark)]
         if start is None or not ends:
             kept = body.rstrip("\n")
             return f"{kept}\n\n{section}\n"
@@ -640,5 +630,5 @@ class ChangeProfile:
         shown = ap.add_mutually_exclusive_group()
         shown.add_argument("--markdown", action="store_true", help="print the section a pull request carries")
         shown.add_argument("--json", action="store_true", help="print the profile as JSON")
-        ap.add_argument("--pull-requests", action="store_true", help=WRITES)
+        ap.add_argument("--pull-requests", action="store_true", help=PROFILE.writes)
         return ap

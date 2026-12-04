@@ -1,7 +1,7 @@
 """THE STRUCTURE MEASURES: code shapes counted per module.
 
 Each `Measure` is counted by one `Scan` (`SCANS`): lines in functions outside a class, duplicated lines (a window of
-`WINDOW` significant lines found again, its names renamed: `Lexer`), dataclasses, public models outside the
+`STRUCTURE.window` significant lines found again, its names renamed: `Lexer`), dataclasses, public models outside the
 application's domains file, raises of a class not in its errors file, imports below the top block or of another
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
@@ -37,22 +37,13 @@ from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 
 from pydantic import BaseModel, ConfigDict
 
-from quality.annotation_ratchet import ROUTE_VERBS
+
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
+from regression_linter.settings import ANNOTATIONS, AREAS, STRUCTURE
 
 
-#: A duplicated block is at least this many significant lines (plan §6.3, step 5) ...
-WINDOW = 6
-#: ... and at least this many tokens, so a run of one-word lines is not a copy.
-MIN_TOKENS = 30
-#: A report lists at most this many findings for one module and measure; `--show` lists all.
-SHOWN = 40
-#: How much of an expression a finding quotes.
-QUOTED = 60
-#: A duplicated block, or a repeated constant, names at most this many of the other places it occurs.
-PARTNERS = 3
 #: What a literal, or arithmetic of literals, works out to (`RepeatedConstants`), and the arithmetic, by Python's own
 #: syntax for it.
 Worked: TypeAlias = int | float | complex | str | bytes
@@ -177,99 +168,12 @@ SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": L
 
 
 
-#: The qualified names a model descends from. A first-party subclass of a model is a model.
-MODEL_ROOTS = frozenset({
-    "pydantic.BaseModel", "pydantic.main.BaseModel", "pydantic.RootModel",
-    "pydantic.root_model.RootModel", "typing.TypedDict", "typing_extensions.TypedDict",
-    "typing.NamedTuple", "typing_extensions.NamedTuple"})
-#: The decorators that make a dataclass.
-DATACLASS_DECORATORS = frozenset({"dataclasses.dataclass", "pydantic.dataclasses.dataclass"})
-#: The qualified names an enum descends from.
-ENUM_ROOTS = frozenset({"enum.Enum", "enum.StrEnum", "enum.IntEnum", "enum.Flag", "enum.IntFlag"})
-#: What marks a class body's annotated name as the class's own, not a model's field; and a type alias.
-CLASS_VARS = frozenset({"typing.ClassVar", "typing_extensions.ClassVar"})
-TYPE_ALIASES = frozenset({"typing.TypeAlias", "typing_extensions.TypeAlias"})
-#: The calls that make a type, by name: what they bind is a type, not a value.
-TYPE_MAKERS = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple", "NewType"})
-#: The classes written in lower case that a fixed value is built with; any other class is in CapWords (PEP 8).
-LOWER_CASE_TYPES = frozenset({
-    "builtins.frozenset", "builtins.set", "builtins.tuple", "builtins.list", "builtins.dict", "builtins.bytes",
-    "builtins.int", "builtins.float", "builtins.complex", "builtins.str", "builtins.bool", "builtins.range",
-    "datetime.timedelta", "datetime.date", "datetime.datetime", "datetime.time", "datetime.timezone"})
-#: The method a text template is filled with (`str.format`), and the built-in `dict`.
-FORMAT = "format"
-BUILTIN_DICT = "builtins.dict"
-#: What a TypeScript template literal opens with, and what fills a value into one.
-TEMPLATE_QUOTE = "`"
-TEMPLATE_FILL = "${"
-#: The method a dictionary is read with by key (`TextKeyReads`), and what marks its text as a request's path or address.
-GET = "get"
-PATH_MARK = "/"
-URL_MARK = "://"
-#: What a type subscripted by a string is (`Literal["a"]`, `list["Row"]`): not a dictionary read.
-TYPE_MODULES = frozenset({"typing", "typing_extensions"})
-BUILTIN_TYPES = frozenset({"builtins.list", "builtins.dict", "builtins.tuple", "builtins.set", "builtins.frozenset",
-                           "builtins.type"})
-#: In Swift and TypeScript, what a subscript's `[` follows: the end of an expression. A word after which `[` opens a
-#: list instead is no end of one.
-ENDS_AN_EXPRESSION = frozenset({")", "]", "?", "!"})
-OPENS_A_LIST_AFTER = frozenset({"return", "in", "of", "case", "yield", "await", "throw", "else", "typeof", "void",
-                                "new", "try", "as", "is", "extends", "keyof", "satisfies"})
-OPEN = "["
-CLOSE = "]"
 
-#: D5: built-in exceptions a library's protocol requires, and where.
-VALIDATOR_ERRORS = frozenset({"builtins.ValueError", "builtins.AssertionError"})
-#: D5: pydantic's own refusal AT A FIELD, raised from a validator. A `ValueError` from a model
-#: validator is reported at the model as a whole with a "Value error," prefix; this is how a
-#: validator names the argument it is about instead (`domains.ToolInput.needs_met`). Exempt only
-#: inside a pydantic validator, like the built-ins above.
-VALIDATOR_REFUSAL = "pydantic.ValidationError.from_exception_data"
-CLASS_HOOK_ERROR = "builtins.TypeError"
-ABSTRACT_ERROR = "builtins.NotImplementedError"
-#: Pydantic's validator decorators, and the wrappers a validator function is passed to.
-VALIDATOR_DECORATORS = frozenset({"field_validator", "model_validator"})
-VALIDATOR_WRAPPERS = frozenset({"AfterValidator", "BeforeValidator", "PlainValidator"})
-PYDANTIC = "pydantic"
-CLASS_HOOKS = frozenset({"__init_subclass__", "__class_getitem__"})
-METACLASS_BASES = frozenset({"builtins.type", "abc.ABCMeta", "enum.EnumMeta", "enum.EnumType"})
-ABSTRACT_DECORATOR = "abc.abstractmethod"
-BUILTIN_PREFIX = "builtins."
 BUILTIN_NAMES = frozenset(dir(builtins))
 
-#: Plan §6.3, step 5: a window with none of these is data, not code. `=` counts only as an
-#: assignment (outside any bracket), so a table of calls with keyword arguments stays data.
-LOGIC_WORDS = frozenset({"if", "for", "while", "return", "await", "raise", "try", "with", "yield",
-                         "match", "case", "else", "elif", "except", "catch"})
-LOGIC_OPERATORS = frozenset({"+=", "=>"})
-ASSIGNMENT = "="
-#: Python's soft keywords that are statements only where the AST says so.
-SOFT_KEYWORDS = frozenset({"match", "case"})
-PY_OPENERS = frozenset({"(", "[", "{"})
-PY_CLOSERS = frozenset({")", "]", "}"})
-#: TypeScript's braces open blocks as well as objects, so only these count as brackets for `=`.
-TS_OPENERS = frozenset({"(", "["})
-TS_CLOSERS = frozenset({")", "]"})
-STRING_TOKEN = "S"
-NUMBER_TOKEN = "N"
 #: Python tokens that carry no code: layout, comments, encoding.
 PY_SKIPPED = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT,
                         tokenize.DEDENT, tokenize.ENCODING, tokenize.ENDMARKER})
-TS_KEYWORDS = frozenset({
-    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
-    "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends",
-    "false", "finally", "for", "from", "function", "if", "implements", "import", "in", "infer",
-    "instanceof", "interface", "is", "keyof", "let", "namespace", "new", "null", "of",
-    "private", "protected", "public", "readonly", "return", "satisfies", "static", "super",
-    "switch", "this", "throw", "true", "try", "type", "typeof", "undefined", "unique", "var",
-    "void", "while", "with", "yield"})
-#: The tokens around a member's name: after an access, before a key's colon (or `?:`).
-TS_MEMBER_ACCESS = frozenset({".", "?."})
-TS_MEMBER_KEY = frozenset({":", "?"})
-TS_IMPORT = "import"
-TS_DYNAMIC_IMPORT_FOLLOWERS = frozenset({"(", "."})
-TS_STATEMENT_END = ";"
-TS_DATA_LINE = ("export", "const")
 
 
 class TsToken(StrEnum):
@@ -331,7 +235,7 @@ class Bindings(BaseModel):
             case ast.Name(id=name):
                 if name in self.names:
                     return self.names[name]
-                return BUILTIN_PREFIX + name if name in BUILTIN_NAMES else None
+                return STRUCTURE.builtin_prefix + name if name in BUILTIN_NAMES else None
             case ast.Attribute(value=value, attr=attr):
                 base = self.qualify(value)
                 return None if base is None else base + "." + attr
@@ -438,7 +342,7 @@ class Source(BaseModel):
     @functools.cached_property
     def route_handlers(self) -> frozenset[int]:
         """The `id`s of the FastAPI route handlers in this module: a `def` decorated
-        `<anything>.<verb>(…)` with the verb in the annotation ratchet's `ROUTE_VERBS`."""
+        `<anything>.<verb>(…)` with the verb in the annotation ratchet's `ANNOTATIONS.route_verbs`."""
         handlers = [id(fn) for fn in ast.walk(self.tree)
                     if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and Source.routed(fn)]
         return frozenset(handlers)
@@ -451,9 +355,9 @@ class Source(BaseModel):
             fn: The function.
 
         Returns:
-            Whether a decorator of it is `<anything>.<verb>(…)`, the verb one of `ROUTE_VERBS`.
+            Whether a decorator of it is `<anything>.<verb>(…)`, the verb one of `ANNOTATIONS.route_verbs`.
         """
-        verbs = [isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in ROUTE_VERBS
+        verbs = [isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in ANNOTATIONS.route_verbs
                  for d in fn.decorator_list]
         return any(verbs)
 
@@ -516,7 +420,7 @@ class Lexer(ABC):
 
     @staticmethod
     def word(row: int, text: str, is_keyword: bool) -> Token:
-        """Keep a name: an identifier, or a keyword, which is logic when it is one of `LOGIC_WORDS`.
+        """Keep a name: an identifier, or a keyword, which is logic when it is one of `STRUCTURE.logic_words`.
 
         Args:
             row: Its line.
@@ -526,13 +430,13 @@ class Lexer(ABC):
         Returns:
             The kept token.
         """
-        name, logic = not is_keyword, is_keyword and text in LOGIC_WORDS
+        name, logic = not is_keyword, is_keyword and text in STRUCTURE.logic_words
         return Token(row, text, name, logic)
 
     @staticmethod
     def operator(row: int, text: str, depth: int,
                  brackets: tuple[frozenset[str], frozenset[str]]) -> tuple[Token, int]:
-        """Keep an operator: logic when it is one of `LOGIC_OPERATORS`, or `=` outside every bracket.
+        """Keep an operator: logic when it is one of `STRUCTURE.logic_operators`, or `=` outside every bracket.
 
         Args:
             row: Its line.
@@ -548,7 +452,7 @@ class Lexer(ABC):
             depth += 1
         elif text in closers:
             depth = max(depth, 1) - 1
-        logic = text in LOGIC_OPERATORS or (text == ASSIGNMENT and depth == 0)
+        logic = text in STRUCTURE.logic_operators or (text == STRUCTURE.assignment and depth == 0)
         return Token(row, text, False, logic), depth
 
 
@@ -601,14 +505,14 @@ class PythonLexer(Lexer):
         """
         match tok.type:
             case tokenize.STRING:
-                return Token(row, STRING_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.string_token, False, False), depth
             case tokenize.NUMBER:
-                return Token(row, NUMBER_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.number_token, False, False), depth
             case tokenize.NAME:
-                is_keyword = keyword.iskeyword(tok.string) or (tok.string in SOFT_KEYWORDS and soft)
+                is_keyword = keyword.iskeyword(tok.string) or (tok.string in STRUCTURE.soft_keywords and soft)
                 return Lexer.word(row, tok.string, is_keyword), depth
             case _:
-                return Lexer.operator(row, tok.string, depth, (PY_OPENERS, PY_CLOSERS))
+                return Lexer.operator(row, tok.string, depth, (STRUCTURE.py_openers, STRUCTURE.py_closers))
 
     @staticmethod
     def _soft_keyword_rows(tree: ast.Module) -> frozenset[int]:
@@ -710,16 +614,16 @@ class TypeScriptLexer(Lexer):
         row, kind, text = statements[at]
         match kind:
             case TsToken.STRING:
-                return Token(row, STRING_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.string_token, False, False), depth
             case TsToken.NUMBER:
-                return Token(row, NUMBER_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.number_token, False, False), depth
             case TsToken.NAME:
                 before = statements[at - 1][2] if at else ""
                 after = statements[at + 1][2] if at + 1 < len(statements) else ""
-                is_keyword = text in TS_KEYWORDS and before not in TS_MEMBER_ACCESS and after not in TS_MEMBER_KEY
+                is_keyword = text in STRUCTURE.ts_keywords and before not in STRUCTURE.ts_member_access and after not in STRUCTURE.ts_member_key
                 return Lexer.word(row, text, is_keyword), depth
             case _:
-                return Lexer.operator(row, text, depth, (TS_OPENERS, TS_CLOSERS))
+                return Lexer.operator(row, text, depth, (STRUCTURE.ts_openers, STRUCTURE.ts_closers))
 
     @staticmethod
     def _statements(raw: list[tuple[int, TsToken, str]]) -> Iterator[tuple[int, TsToken, str]]:
@@ -729,22 +633,22 @@ class TypeScriptLexer(Lexer):
         for row, kind, text in raw:
             rows.setdefault(row, []).append((kind, text))
         data_rows = {row for row, toks in rows.items()
-                     if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == TS_DATA_LINE
-                     and toks[2][0] is TsToken.NAME and toks[3][1] == ASSIGNMENT
+                     if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == STRUCTURE.ts_data_line
+                     and toks[2][0] is TsToken.NAME and toks[3][1] == STRUCTURE.assignment
                      and toks[4][0] is TsToken.STRING
-                     and (len(toks) == 5 or toks[5][1] == TS_STATEMENT_END)}
+                     and (len(toks) == 5 or toks[5][1] == STRUCTURE.ts_statement_end)}
         at = 0
         while at < len(raw):
             row, kind, text = raw[at]
             starts_line = at == 0 or raw[at - 1][0] != row
             follower = raw[at + 1][2] if at + 1 < len(raw) else ""
-            if (kind is TsToken.NAME and text == TS_IMPORT and starts_line
-                    and follower not in TS_DYNAMIC_IMPORT_FOLLOWERS):
+            if (kind is TsToken.NAME and text == STRUCTURE.ts_import and starts_line
+                    and follower not in STRUCTURE.ts_dynamic_import_followers):
                 while at < len(raw) and raw[at][1] is not TsToken.STRING \
-                        and raw[at][2] != TS_STATEMENT_END:
+                        and raw[at][2] != STRUCTURE.ts_statement_end:
                     at += 1
                 at += 1
-                if at < len(raw) and raw[at][2] == TS_STATEMENT_END:
+                if at < len(raw) and raw[at][2] == STRUCTURE.ts_statement_end:
                     at += 1
                 continue
             if row not in data_rows:
@@ -856,20 +760,20 @@ class Population(BaseModel):
 
     def is_dataclass(self, source: Source, node: ast.ClassDef) -> bool:
         decorators = [d.func if isinstance(d, ast.Call) else d for d in node.decorator_list]
-        dataclass = [source.bindings.qualify(d) in DATACLASS_DECORATORS for d in decorators]
+        dataclass = [source.bindings.qualify(d) in STRUCTURE.dataclass_decorators for d in decorators]
         return any(dataclass)
 
     @functools.cached_property
     def models(self) -> frozenset[str]:
         """The qualified names of every model class: a dataclass, or a class descending from
-        `MODEL_ROOTS` through any number of first-party classes."""
+        `STRUCTURE.model_roots` through any number of first-party classes."""
         dataclasses = [q for q, (source, node) in self.classes.items() if self.is_dataclass(source, node)]
-        return self.descendants(MODEL_ROOTS, frozenset(dataclasses))
+        return self.descendants(STRUCTURE.model_roots, frozenset(dataclasses))
 
     @functools.cached_property
     def enums(self) -> frozenset[str]:
-        """The qualified names of every enum: a class descending from `ENUM_ROOTS`."""
-        return self.descendants(ENUM_ROOTS, frozenset())
+        """The qualified names of every enum: a class descending from `STRUCTURE.enum_roots`."""
+        return self.descendants(STRUCTURE.enum_roots, frozenset())
 
     def descendants(self, roots: frozenset[str], seeds: frozenset[str]) -> frozenset[str]:
         """Find every class that descends from some roots through any number of first-party classes.
@@ -942,7 +846,7 @@ class Scan(ABC):
         """
         for node in ast.walk(source.tree):
             if picked(node, source.bindings):
-                written = ast.unparse(node)[:QUOTED]
+                written = ast.unparse(node)[:STRUCTURE.quoted]
                 detail = f"`{written}`{said}"
                 yield Finding(path=source.path, line=node.lineno, measure=self.measure, detail=detail)
 
@@ -1109,7 +1013,7 @@ class ForeignRaises(ModuleScan):
             return None
         if qualified is None:
             kind = RaiseKind.UNRESOLVED
-        elif qualified.startswith(BUILTIN_PREFIX):
+        elif qualified.startswith(STRUCTURE.builtin_prefix):
             kind = RaiseKind.BUILT_IN
         elif population.is_first_party(qualified):
             kind = RaiseKind.OURS
@@ -1125,15 +1029,15 @@ class ForeignRaises(ModuleScan):
         """D5: the built-ins a library's protocol requires."""
         called = [d.func if isinstance(d, ast.Call) else d for d in fn.decorator_list]
         decorators = {source.bindings.qualify(d) for d in called}
-        if qualified in VALIDATOR_ERRORS or qualified == VALIDATOR_REFUSAL:
-            validating = [d is not None and d.split(".")[0] == PYDANTIC and d.rpartition(".")[2] in VALIDATOR_DECORATORS
+        if qualified in STRUCTURE.validator_errors or qualified == STRUCTURE.validator_refusal:
+            validating = [d is not None and d.split(".")[0] == STRUCTURE.pydantic and d.rpartition(".")[2] in STRUCTURE.validator_decorators
                           for d in decorators]
             return fn.name in validators or any(validating)
-        if qualified == CLASS_HOOK_ERROR:
-            metaclass = [] if owner is None else [source.bindings.qualify(b) in METACLASS_BASES for b in owner.bases]
-            return fn.name in CLASS_HOOKS or any(metaclass)
-        if qualified == ABSTRACT_ERROR:
-            return ABSTRACT_DECORATOR in decorators
+        if qualified == STRUCTURE.class_hook_error:
+            metaclass = [] if owner is None else [source.bindings.qualify(b) in STRUCTURE.metaclass_bases for b in owner.bases]
+            return fn.name in STRUCTURE.class_hooks or any(metaclass)
+        if qualified == STRUCTURE.abstract_error:
+            return STRUCTURE.abstract_decorator in decorators
         return False
 
     @staticmethod
@@ -1145,8 +1049,8 @@ class ForeignRaises(ModuleScan):
             if not isinstance(call, ast.Call):
                 continue
             wrapper = source.bindings.qualify(call.func)
-            if wrapper is not None and wrapper.split(".")[0] == PYDANTIC \
-                    and wrapper.rpartition(".")[2] in VALIDATOR_WRAPPERS:
+            if wrapper is not None and wrapper.split(".")[0] == STRUCTURE.pydantic \
+                    and wrapper.rpartition(".")[2] in STRUCTURE.validator_wrappers:
                 names |= {a.id for a in call.args if isinstance(a, ast.Name)}
         return frozenset(names)
 
@@ -1255,9 +1159,9 @@ class DuplicatedLines(Scan):
         """
         places: dict[bytes, list[tuple[str, int]]] = {}
         for path, lines in lexed.items():
-            starts = len(lines) - WINDOW + 1
+            starts = len(lines) - STRUCTURE.window + 1
             for start in range(starts):
-                key = self._key(lines[start:start + WINDOW], renamed)
+                key = self._key(lines[start:start + STRUCTURE.window], renamed)
                 if key is not None:
                     places.setdefault(key, []).append((path, start))
         return places
@@ -1280,9 +1184,9 @@ class DuplicatedLines(Scan):
             for path, start in found:
                 # Enough other places to name in a report; a window seen hundreds of times
                 # needs no more than that.
-                others = {(p, s) for p, s in found[:2 * PARTNERS + 1] if (p, s) != (path, start)}
+                others = {(p, s) for p, s in found[:2 * STRUCTURE.partners + 1] if (p, s) != (path, start)}
                 marked = partners.setdefault(path, {})
-                end = start + WINDOW
+                end = start + STRUCTURE.window
                 for at in range(start, end):
                     marked.setdefault(at, set()).update(others)
         return partners
@@ -1315,12 +1219,12 @@ class DuplicatedLines(Scan):
         previous: tuple[str, int] | None = None
         copies = [marked[at] for at in run]
         for p, s in sorted(set().union(*copies)):
-            if previous is None or previous[0] != p or s - previous[1] >= WINDOW:
+            if previous is None or previous[0] != p or s - previous[1] >= STRUCTURE.window:
                 places.append((p, s))
             previous = p, s
-        named = [f"{p}:{lexed[p][s].number}" for p, s in places[:PARTNERS]]
+        named = [f"{p}:{lexed[p][s].number}" for p, s in places[:STRUCTURE.partners]]
         shown = ", ".join(named)
-        more = " and elsewhere" if len(places) > PARTNERS else ""
+        more = " and elsewhere" if len(places) > STRUCTURE.partners else ""
         lines = lexed[path]
         detail = f"{len(run)} significant lines through line {lines[run[-1]].number}, also at {shown}{more}"
         return Finding(path=path, line=lines[run[0]].number, measure=self.measure, weight=len(run), detail=detail)
@@ -1330,7 +1234,7 @@ class DuplicatedLines(Scan):
         """The window's digest, or None when it is data (too few tokens, or no logic token)."""
         sizes = [len(line.tokens) for line in window]
         logic = [line.logic for line in window]
-        if sum(sizes) < MIN_TOKENS or not any(logic):
+        if sum(sizes) < STRUCTURE.min_tokens or not any(logic):
             return None
         names: dict[str, str] = {}
         parts: list[str] = []
@@ -1378,7 +1282,7 @@ class CalculationsInCalls(ModuleScan):
             for argument in (*call.args, *(keyword.value for keyword in call.keywords)):
                 kind = self.kind(argument)
                 if kind is not None:
-                    written = ast.unparse(argument)[:QUOTED]
+                    written = ast.unparse(argument)[:STRUCTURE.quoted]
                     detail = f"`{written}`: {kind.value} written inside a call"
                     yield Finding(path=source.path, line=argument.lineno, measure=self.measure, detail=detail)
 
@@ -1422,9 +1326,9 @@ class LongFunctions(ModuleScan):
     not_a_fix = ("cutting it into pieces named for their order (`_first_half`, `_step2`) rather than for what each "
                  "does, or packing statements onto fewer, longer lines")
     #: The most lines a function's body runs to before it is long.
-    MOST: ClassVar[int] = 25
+    MOST: ClassVar[int] = STRUCTURE.long_functions_most
     #: The histogram's bins, each by the most lines it holds; a last bin holds every longer function.
-    BINS: ClassVar[tuple[int, ...]] = (5, 10, 15, 25, 50, 100)
+    BINS: ClassVar[tuple[int, ...]] = STRUCTURE.long_functions_bins
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each function of a module whose body is long.
@@ -1506,9 +1410,9 @@ class UndocumentedArguments(ModuleScan):
     source = NO_SOURCE
     not_a_fix = "an `Args:` entry that only repeats the parameter's name (`row: The row.`)"
     #: The line a docstring's list of arguments begins with.
-    HEADING: ClassVar[str] = "Args:"
+    HEADING: ClassVar[str] = STRUCTURE.undocumented_arguments_heading
     #: What a method's first parameter is named: the class says what it is, so no entry is asked for it.
-    OWN: ClassVar[frozenset[str]] = frozenset({"self", "cls"})
+    OWN: ClassVar[frozenset[str]] = STRUCTURE.undocumented_arguments_own
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each function of a module whose docstring leaves an argument out.
@@ -1639,7 +1543,7 @@ class StringFormats(ModuleScan):
         for node in nodes:
             filling = None if id(node) in inner else self.filling(node)
             if filling is not None:
-                written = ast.unparse(node)[:QUOTED]
+                written = ast.unparse(node)[:STRUCTURE.quoted]
                 detail = f"`{written}`: {filling.value}"
                 yield Finding(path=source.path, line=node.lineno, measure=self.measure, detail=detail)
 
@@ -1653,8 +1557,8 @@ class StringFormats(ModuleScan):
             One finding for each, quoting it.
         """
         for row, kind, text in TypeScriptLexer._raw(source):
-            if kind is TsToken.STRING and text.startswith(TEMPLATE_QUOTE) and TEMPLATE_FILL in text:
-                written = text[:QUOTED]
+            if kind is TsToken.STRING and text.startswith(STRUCTURE.template_quote) and STRUCTURE.template_fill in text:
+                written = text[:STRUCTURE.quoted]
                 detail = f"{written}: {Filling.TEMPLATE.value}"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)
 
@@ -1671,7 +1575,7 @@ class StringFormats(ModuleScan):
         match node:
             case ast.JoinedStr() if cls.filled(node):
                 return Filling.FORMATTED
-            case ast.Call(func=ast.Attribute(attr=method)) if method == FORMAT:
+            case ast.Call(func=ast.Attribute(attr=method)) if method == STRUCTURE.format:
                 return Filling.FORMAT_METHOD
             case ast.BinOp(op=ast.Mod(), left=ast.Constant(value=str())):
                 return Filling.PERCENT
@@ -1802,7 +1706,7 @@ class ConstantsOutsideSettings(ModuleScan):
     not_a_fix = ('moving the value onto a class, an instance attribute or a function default, or into a second '
                  '"constants" module that is not the settings file')
     #: What a finding names as where a name at module level is bound; in a class, it names the class.
-    MODULE: ClassVar[str] = "the module"
+    MODULE: ClassVar[str] = STRUCTURE.constants_outside_settings_module
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each name a module binds to a fixed value.
@@ -1819,7 +1723,7 @@ class ConstantsOutsideSettings(ModuleScan):
             return
         for owner, name, value, line in self.bound(source, population):
             if self.fixed(value, source.bindings):
-                written = ast.unparse(value)[:QUOTED]
+                written = ast.unparse(value)[:STRUCTURE.quoted]
                 where = self.MODULE if owner is None else owner
                 detail = f"`{name} = {written}` in {where}"
                 yield Finding(path=source.path, line=line, measure=self.measure, detail=detail)
@@ -1884,12 +1788,12 @@ class ConstantsOutsideSettings(ModuleScan):
                 names = [target.id for target in targets if type(target) is ast.Name]
             case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation, value=ast.expr() as value):
                 marked = bindings.qualify(annotation)
-                field = is_model and marked not in CLASS_VARS
-                names = [] if field or marked in TYPE_ALIASES else [name]
+                field = is_model and marked not in STRUCTURE.class_vars
+                names = [] if field or marked in STRUCTURE.type_aliases else [name]
             case _:
                 return
         made = cls.called(value.func) if type(value) is ast.Call else None
-        if made in TYPE_MAKERS:
+        if made in STRUCTURE.type_makers:
             return
         for name in names:
             if not (name.startswith("__") and name.endswith("__")):
@@ -1950,10 +1854,10 @@ class ConstantsOutsideSettings(ModuleScan):
             bindings: What the module's names refer to.
 
         Returns:
-            Whether it is a class in CapWords (PEP 8) or one of `LOWER_CASE_TYPES`.
+            Whether it is a class in CapWords (PEP 8) or one of `STRUCTURE.lower_case_types`.
         """
         called = cls.called(func) or ""
-        return bindings.qualify(func) in LOWER_CASE_TYPES or called[:1].isupper()
+        return bindings.qualify(func) in STRUCTURE.lower_case_types or called[:1].isupper()
 
     @staticmethod
     def called(func: ast.expr) -> str | None:
@@ -2014,7 +1918,7 @@ class TextKeyedDictionaries(ModuleScan):
             case ast.Dict(keys=keys):
                 texts = [key is not None and StringFormats.text(key) for key in keys]
                 return any(texts)
-            case ast.Call(func=func, keywords=keywords) if bindings.qualify(func) == BUILTIN_DICT:
+            case ast.Call(func=func, keywords=keywords) if bindings.qualify(func) == STRUCTURE.builtin_dict:
                 named = [keyword.arg is not None for keyword in keywords]
                 return any(named)
             case _:
@@ -2038,8 +1942,8 @@ class RepeatedConstants(Scan):
     not_a_fix = ("spelling the same value differently so it no longer compares equal (`20 * 1024 * 1024` as "
                  "`20971520`, a string split in two), or deriving it by arithmetic from an unrelated constant")
     #: The smallest number, and the fewest characters of text, that do not repeat by coincidence.
-    LARGE: ClassVar[int] = 10_000
-    LONG: ClassVar[int] = 6
+    LARGE: ClassVar[int] = STRUCTURE.repeated_constants_large
+    LONG: ClassVar[int] = STRUCTURE.repeated_constants_long
 
     def run(self, population: Population) -> list[Finding]:
         """Find each declaration whose value another declaration also holds.
@@ -2069,7 +1973,7 @@ class RepeatedConstants(Scan):
         """
         for _owner, name, value, line in CONSTANTS.bound(source, population):
             if CONSTANTS.fixed(value, source.bindings) and self.telling(value):
-                written = ast.unparse(value)[:QUOTED]
+                written = ast.unparse(value)[:STRUCTURE.quoted]
                 yield self.compared(value), (source.path, line, f"`{name} = {written}`")
 
     def finding(self, place: tuple[str, int, str], places: Sequence[tuple[str, int, str]]) -> Finding:
@@ -2080,11 +1984,11 @@ class RepeatedConstants(Scan):
             places: Every declaration of its value, it among them.
 
         Returns:
-            The finding, naming at most `PARTNERS` of the others.
+            The finding, naming at most `STRUCTURE.partners` of the others.
         """
         path, line, written = place
         others = [f"{at}:{row}" for at, row, _ in places if (at, row) != (path, line)]
-        shown = ", ".join(others[:PARTNERS])
+        shown = ", ".join(others[:STRUCTURE.partners])
         detail = f"{written}: also declared at {shown}"
         return Finding(path=path, line=line, measure=self.measure, detail=detail)
 
@@ -2163,8 +2067,8 @@ class RepeatedConstants(Scan):
 class TextKeyReads(Scan):
     """One finding per value read out of a dictionary by a text key written in the code: in Python a subscript by a
     string (`raw["id"]`) and `.get("id")` or `.get("id", default)`; in Swift and TypeScript, read by the tokenizer
-    (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`ENDS_AN_EXPRESSION`, or a word
-    not in `OPENS_A_LIST_AFTER`). Not counted: a subscript by a name, a number or an enum member; a key stored
+    (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`STRUCTURE.ends_an_expression`, or a word
+    not in `STRUCTURE.opens_a_list_after`). Not counted: a subscript by a name, a number or an enum member; a key stored
     (`raw["id"] = x`) or deleted."""
     measure = Measure.TEXT_KEY_READS
     advice = ("read another company's data once into that company's class (a pydantic model in vendors/<company>.py "
@@ -2204,9 +2108,9 @@ class TextKeyReads(Scan):
         match node:
             case ast.Subscript(value=value, slice=ast.Constant(value=str()), ctx=ast.Load()):
                 typed = bindings.qualify(value) or ""
-                return typed.partition(".")[0] not in TYPE_MODULES and typed not in BUILTIN_TYPES
+                return typed.partition(".")[0] not in STRUCTURE.type_modules and typed not in STRUCTURE.builtin_types
             case ast.Call(func=ast.Attribute(attr=method), args=[ast.Constant(value=str() as key), *_]):
-                return method == GET and not key.startswith(PATH_MARK) and URL_MARK not in key
+                return method == STRUCTURE.get and not key.startswith(STRUCTURE.path_mark) and STRUCTURE.url_mark not in key
             case _:
                 return False
 
@@ -2223,8 +2127,8 @@ class TextKeyReads(Scan):
         after = [text for _, _, text in raw[4:]] + [""]
         for (_, kind, before), (row, _, opened), (_, key_kind, key), (_, _, closed), then in zip(
                 raw, raw[1:], raw[2:], raw[3:], after):
-            subscript = opened == OPEN and closed == CLOSE and key_kind is TsToken.STRING and TEMPLATE_FILL not in key
-            if subscript and then != ASSIGNMENT and self.ends_a_value(kind, before):
+            subscript = opened == STRUCTURE.open and closed == STRUCTURE.close and key_kind is TsToken.STRING and STRUCTURE.template_fill not in key
+            if subscript and then != STRUCTURE.assignment and self.ends_a_value(kind, before):
                 detail = f"`{before}[{key}]`"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)
 
@@ -2240,8 +2144,8 @@ class TextKeyReads(Scan):
             Whether it is `)`, `]`, `?` or `!`, or a name that is no word opening a list and no type: a type is in
             CapWords (`Row["id"]` is a type's field, in TypeScript).
         """
-        named = kind is TsToken.NAME and text not in OPENS_A_LIST_AFTER and not text[:1].isupper()
-        return named or text in ENDS_AN_EXPRESSION
+        named = kind is TsToken.NAME and text not in STRUCTURE.opens_a_list_after and not text[:1].isupper()
+        return named or text in STRUCTURE.ends_an_expression
 
 
 SCANS: Mapping[Measure, Scan] = Scan.registry(
@@ -2266,7 +2170,7 @@ def findings(population: Population) -> Mapping[Measure, tuple[Finding, ...]]:
 class StructureArea(Area):
     """The structure measures as a part of the regression data: one metric for each `Measure`, each file's share
     its findings' weight."""
-    name: ClassVar[str] = "structure"
+    name: ClassVar[str] = AREAS.structure
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Run every scan over a tree's files.

@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from quality.area import DEFAULT_EXCLUSION, Area, Measured, RegressionData, Settings, Tree, text
+from quality.area import Area, Exclusion, Measured, RegressionData, Settings, Tree, text
 from regression_linter.__main__ import main
 from regression_linter.data import build, write
 
@@ -156,7 +156,7 @@ def test_a_file_the_default_list_leaves_out_is_not_read(tmp_path: pathlib.Path) 
                            ("db/migrations/0001.py", True), ("web/lib/globals.d.ts", True),
                            ("app/Tests/CartTests.swift", True), ("shop/orders.py", False),
                            ("shop/testsuite.py", False)):
-        assert DEFAULT_EXCLUSION.leaves_out(path) is left_out, path
+        assert Exclusion.default().leaves_out(path) is left_out, path
 
 
 def test_an_area_cannot_see_a_file_left_out(tmp_path: pathlib.Path) -> None:

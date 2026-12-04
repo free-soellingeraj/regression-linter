@@ -16,13 +16,12 @@ import pytest
 
 from regression_linter.config import Allowance, Repository
 from regression_linter.config import TestFolders as Folders
-from regression_linter.coupling.metrics import (PYTHON_LEFT_OUT, Application, Boundary, Cli, Cost, PythonComponent,
-                                                Survey, Surveyed, SwiftComponent, Tables, TableSites,
-                                                TypeScriptComponent, UseKind)
+from regression_linter.coupling.metrics import Application, Boundary, Cli, Cost, PythonComponent, Survey, Surveyed, SwiftComponent, Tables, TableSites, TypeScriptComponent, UseKind
 from regression_linter.floors import Keeping
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import CatchAll, Checkout, ListingKind
+from regression_linter.settings import COUPLING
 
 SETUP = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
          "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=base")
@@ -53,9 +52,9 @@ class TablesName(StrEnum):
 
 
 SHOP_COMPONENT = PythonComponent(name=ComponentName.SHOP, folders=(SHOP,), import_roots=("services/shop",),
-                                 left_out=PYTHON_LEFT_OUT)
+                                 left_out=COUPLING.python_left_out)
 BILLING_COMPONENT = PythonComponent(name=ComponentName.BILLING, folders=(BILLING,), import_roots=("services/billing",),
-                                    left_out=PYTHON_LEFT_OUT)
+                                    left_out=COUPLING.python_left_out)
 GENERATED_SWIFT = f"{KIT}/Definitions/Types+Components+Schemas.swift"
 GENERATED_TS = f"{WEB_LIB}/api/types.generated.ts"
 GENERATED_PYTHON = f"{SHOP}/listed.py"
@@ -65,7 +64,7 @@ BESIDE = f"{WEB_LIB}/words/strings_beside.ts"
 SURVEYED = Surveyed(
     components=(SHOP_COMPONENT, BILLING_COMPONENT,
                 PythonComponent(name=ComponentName.TOOLS, folders=("tools",), import_roots=("tools", "."),
-                                left_out=PYTHON_LEFT_OUT),
+                                left_out=COUPLING.python_left_out),
                 TypeScriptComponent(name=ComponentName.WEB, folders=(WEB_LIB, "web/components", "web/app"), app="web",
                                     left_out=("*.test.ts", "*.test.tsx", "*.d.ts")),
                 SwiftComponent(name=ComponentName.APP, folders=(APP,)),

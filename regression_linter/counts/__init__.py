@@ -17,6 +17,7 @@ from pydantic import Field
 
 from regression_linter.config import RepoPath
 from regression_linter.floors import Frozen
+from regression_linter.settings import COUNTS
 
 #: A count's record, in its tool's own type.
 Record = TypeVar("Record")
@@ -161,7 +162,7 @@ class Count(ABC, Generic[Record]):
     #: The numbers neither better nor worse when they move; the rest are better lower.
     neutral: ClassVar[frozenset[StrEnum]] = frozenset()
     #: Whether a branch carries what the count reads.
-    carried_by_a_branch: ClassVar[bool] = True
+    carried_by_a_branch: ClassVar[bool] = COUNTS.count_carried_by_a_branch
 
     @abstractmethod
     def made(self) -> Record:

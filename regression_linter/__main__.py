@@ -14,7 +14,8 @@ import sys
 from collections.abc import Sequence
 
 from quality.area import Area, Unreadable, text
-from regression_linter.data import ALL, UnknownPart, build, parts
+from regression_linter.data import UnknownPart, build, parts
+from regression_linter.settings import DATA
 
 
 def main(argv: Sequence[str]) -> int:
@@ -30,7 +31,7 @@ def main(argv: Sequence[str]) -> int:
     ap = argparse.ArgumentParser(prog="rlint", description=(__doc__ or "").split("\n")[0])
     ap.add_argument("root", nargs="?", type=pathlib.Path,
                     help="the folder measured (default: the root of the repository the current folder is in)")
-    ap.add_argument("part", nargs="?", default=ALL, help=f"the part of the data: {', '.join(parts())} (default: all)")
+    ap.add_argument("part", nargs="?", default=DATA.all, help=f"the part of the data: {', '.join(parts())} (default: all)")
     args = ap.parse_args(argv)
     try:
         data = build(Area.root(args.root), args.part.lower())

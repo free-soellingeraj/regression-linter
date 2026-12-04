@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "regression_linter"
-version = "0.2.3"
+version = "0.2.4"
 description = "The regression linter is a CI tool that helps solve shotgun surgery and concept duplication."
 requires-python = ">=3.11"
 license = "MIT"
@@ -30,3 +30,9 @@ extend-exclude = [
     "quality/minimum_set.py",
     "quality/representation_count.py",
 ]
+
+# The one application of this repository, and the file that holds its fixed values.
+[[tool.regression-linter.structure.applications]]
+name = "regression_linter"
+root = "."
+settings = "regression_linter/settings.py"
