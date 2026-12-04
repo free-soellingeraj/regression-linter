@@ -1,24 +1,21 @@
-"""THE STRUCTURE RATCHET — the code shapes Aaron's PR 11 review rules out may only become rarer.
+"""THE STRUCTURE MEASURES: code shapes counted per module.
 
 Each `Measure` is counted by one `Scan` (`SCANS`): lines in functions outside a class, duplicated lines (a window of
 `WINDOW` significant lines found again, its names renamed: `Lexer`), dataclasses, public models outside the
-application's domains file, raises of a class not in its `errors.py`, imports below the top block or of another
+application's domains file, raises of a class not in its errors file, imports below the top block or of another
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
-settings file, and dictionaries keyed by text. Where each applies, and what it exempts, is beside its scan.
+settings file, dictionaries keyed by text, fixed values declared twice, and values read by a text key.
 
-The population is `annotation_ratchet.population()`, the node's packages, the Python of `prototypes/local`, the web
-app's TypeScript (duplicates only) and the manifest's CODE Python files. Its floor,
-`tools/ci/quality/structure_baseline.json`, may only fall, and `tools/ci/tests/test_structure_ratchet.py` holds the
-tree to it:
-
-    prototypes/server/.venv/bin/python -m tools.ci.quality.structure_ratchet [--write | --init | --show PATH]
+Made to run on any tree: where this file named its home repository's applications and allowances in tables, the
+`Population` here is handed a `Structure`, and a repository that says nothing gets one application at its root with
+no errors, domains or settings file (`Structure()`). The floor it kept, and its command line, are gone:
+`regression_linter.data` reads the findings.
 
 AST and tokens only: nothing here imports the code it measures.
 """
 from __future__ import annotations
 
-import argparse
 import ast
 import bisect
 import builtins
@@ -26,7 +23,6 @@ import functools
 import itertools
 import hashlib
 import io
-import json
 import keyword
 import operator
 import pathlib
@@ -38,15 +34,12 @@ from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Seq
 from enum import StrEnum
 from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, ConfigDict
 
-from tools.ci.quality.annotation_ratchet import ROUTE_VERBS, population
-from tools.ci.quality.minimum_set import FileKind, Manifest
-from tools.ci.root import ON_A_FALL, REPO
+from quality.annotation_ratchet import ROUTE_VERBS
+from regression_linter.metrics import NO_SOURCE, REFACTORING
+from regression_linter.readers.languages import Language
 
-BASELINE = REPO / "tools" / "ci" / "quality" / "structure_baseline.json"
-REGENERATE = "prototypes/server/.venv/bin/python -m tools.ci.quality.structure_ratchet --write"
-FALLEN = ON_A_FALL.format(command=REGENERATE)
 
 #: A duplicated block is at least this many significant lines (plan §6.3, step 5) ...
 WINDOW = 6
@@ -88,35 +81,19 @@ class Measure(StrEnum):
     TEXT_KEY_READS = "text_key_reads"
 
 
-class Application(StrEnum):
-    """An application of the repo: its own root, and its own `errors.py` and domains file. A path
-    is the first member's whose root holds it, so a root inside another's comes before it."""
-    KEYS = "keys"
-    NODE = "node"
-    SERVER = "server"
-    LOCAL = "local"
-    TOOLS = "tools"
-    WEB = "web"
-    CONNECTORS = "connectors"
-    VAULT = "vault"
-
-    @property
-    def layout(self) -> Layout:
-        return LAYOUTS[self]
-
-
-class Layout(BaseModel):
-    """Where an application lives. `errors` and `domains` are repo-relative; None means the plan
-    gives the application no such file, so FOREIGN_RAISES or LOOSE_MODELS does not apply."""
+class Application(BaseModel):
+    """Where an application lives, by paths from the repository's root. `errors` and `domains` are None when it has
+    no such file, so FOREIGN_RAISES or LOOSE_MODELS does not apply; `settings` None while it has none, so every
+    constant it holds is outside one."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    name: str
     root: str
     errors: str | None = None
     domains: str | None = None
     #: The folder its modules import from, when it is not `root`: an application that is one package
-    #: inside another's folder imports from that folder (`keys.errors`, not `errors`).
+    #: inside another's folder imports from that folder.
     imports: str | None = None
-    #: Its settings file; None while it has none, so every constant it holds is outside one.
     settings: str | None = None
 
     @property
@@ -128,206 +105,76 @@ class Layout(BaseModel):
         return self.root if self.imports is None else self.imports
 
 
-#: Plan §6.1's table. The node's domains file is `types.py` until N6 renames it.
-LAYOUTS: Mapping[Application, Layout] = {
-    # The key service (docs/plans/key-service.md §4.2): its own package in the node's folder,
-    # with its own domains and errors from its first commit.
-    Application.KEYS: Layout(root="prototypes/node/keys",
-                             errors="prototypes/node/keys/errors.py",
-                             domains="prototypes/node/keys/domains.py",
-                             imports="prototypes/node"),
-    Application.NODE: Layout(root="prototypes/node",
-                             errors="prototypes/node/node/errors.py",
-                             domains="prototypes/node/node/domains/domains.py",
-                             settings="prototypes/node/node/settings.py"),
-    # The minimum's new server (docs/plans/minimum-e2e.md §5.2, Q1): in the population
-    # through the manifest, with its own domains and errors from its first commit.
-    Application.SERVER: Layout(root="prototypes/server",
-                               errors="prototypes/server/server/errors.py",
-                               domains="prototypes/server/server/domains.py"),
-    Application.LOCAL: Layout(root="prototypes/local"),
-    Application.TOOLS: Layout(root="tools", imports="."),
-    Application.WEB: Layout(root="prototypes/matter-web"),
-    # The Python connectors the Vault bundles: in the population through the manifest. The plan
-    # gives them no domains or errors file, so LOOSE_MODELS and FOREIGN_RAISES are zero there.
-    Application.CONNECTORS: Layout(root="prototypes/connectors", settings="prototypes/connectors/_shared/settings.py"),
-    # The Vault's Swift: in the population for the text-key reads only.
-    Application.VAULT: Layout(root="prototypes/app"),
-}
-
-
-class Language(StrEnum):
-    PYTHON = "python"
-    TYPESCRIPT = "typescript"
-    SWIFT = "swift"
-
-
-#: A file's language by its suffix; anything else in the population is Python (`mb`, `load`).
-SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": Language.TYPESCRIPT,
-                                           ".swift": Language.SWIFT}
-
-
 class ModuleKind(StrEnum):
-    """Why a module may hold free functions (`FUNCTION_MODULES`)."""
+    """Why a module may hold free functions (`Structure.free_functions`)."""
     SCRIPT = "script"      # an entry point or a script: it is run, not built on
     HELPERS = "helpers"    # pure functions of values; the module is their namespace
 
 
-_NODE = "prototypes/node/"
-_ENTRY_POINT = "an entry point (plan §4)"
+class Allowed(BaseModel):
+    """One module a rule allows, and why."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
-#: The modules exempt from FREE_FUNCTION_LINES, each with its kind and its reason: plan §4's rows.
-#: Held exact: an entry for a module that is gone, or that has no free function to exempt, is
-#: red. Adding a module here is a reviewed act; the reason is what the reviewer reads.
-FUNCTION_MODULES: dict[str, tuple[ModuleKind, str]] = {
-    _NODE + "node/vectors.py": (
-        ModuleKind.SCRIPT,
-        "the vector generator: each case builds its vectors from fixed inputs, and its HPKE is "
-        "a deliberate second implementation, an oracle for crypto.py and the Swift port"),
-    _NODE + "node/grant_vectors.py": (
-        ModuleKind.SCRIPT,
-        "the grant records' vector generator (protocol revision 15), vectors.py's companion file: each "
-        "case builds its vectors from fixed inputs, with vectors.py's own helpers"),
-    _NODE + "node/org_vectors.py": (
-        ModuleKind.SCRIPT,
-        "a company member's file's vector generator (protocol revision 16), grant_vectors.py's companion "
-        "file: each case builds its vectors from fixed inputs, with the two files' own helpers"),
-    _NODE + "node/envelope_vectors.py": (
-        ModuleKind.SCRIPT,
-        "the envelope-key vector generator (protocol revision 17), vectors.py's companion file: its cases "
-        "build their vectors from vectors.py's fixed inputs and helpers"),
-    _NODE + "keys/vectors.py": (
-        ModuleKind.SCRIPT,
-        "the key service's vector generator (protocol §13), vectors.py's companion file: its cases build "
-        "their vectors from vectors.py's fixed inputs and helpers"),
-    _NODE + "node/protocol.py": (
-        ModuleKind.HELPERS, "the protocol's labels and contexts, as pure byte builders"),
-    _NODE + "node/crypto.py": (
-        ModuleKind.HELPERS, "stateless primitives over keys that are already classes"),
-    _NODE + "node/search.py": (ModuleKind.HELPERS, "a pure regex planner"),
-    _NODE + "fleet/__main__.py": (ModuleKind.SCRIPT, _ENTRY_POINT),
-    _NODE + "node/migrations/__main__.py": (ModuleKind.SCRIPT, _ENTRY_POINT),
-    "prototypes/server/server/app.py": (
-        ModuleKind.SCRIPT, "the server's composition root, `create_app` (docs/plans/minimum-e2e.md "
-                           "§7.1, rule 1)"),
-}
+    path: str
+    reason: str
 
-#: Modules exempt from DATACLASSES and LOOSE_MODELS: they cannot use pydantic.
-STDLIB_ONLY: dict[str, str] = {
-    "prototypes/local/mb": (
-        "runs on the Mac's own Python 3.9 with the standard library only, and is published byte "
-        "for byte (plan F6); its records are plain classes or NamedTuples"),
-    "prototypes/connectors/_shared/connector_events.py": (
-        "every connector imports it at module top, and each connector's `--selftest` (the CASA "
-        "read-only proof `verify-readonly.sh` greps) runs on a bare interpreter with no pydantic "
-        "(`ci-local.sh` passes `CONNECTOR_PYTHON=python3.11`), as the Vault bundles each connector's "
-        "own lock and nothing else; its records are frozen dataclasses that coerce every field to "
-        "its kept type when made (pii plan §17)"),
-}
 
-#: Modules whose public models stay beside what declares them (D3), exempt from LOOSE_MODELS.
-#: Held exact: an entry for a module that is gone, or that exempts no model, is red.
-MODEL_HOMES: dict[str, str] = {
-    _NODE + "node/domains/bases.py": (
-        "the two bases every model derives, in a file below the tables' models so that the domains file can be "
-        "built on those (ruled 2026-12-01); it declares no model of its own"),
-    _NODE + "node/domains/vendors/cargo.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/cyclonedx.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/jev.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/openai_chat.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/pypi.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/tables.py": (
-        "each table as the app holds a row of it, written whole by `tools/ci/generators/table_objects.py` from the tables' own "
-        "classes and never by hand (ruled 2026-12-01): a file a tool writes is its own, beside the domains file"),
-    _NODE + "fleet/console.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "inference/cell.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/asking_ours.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/client/proxy.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/client/vault.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/filing/question.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/filing/record.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/filing/rules.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/obligations.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/people.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/personal.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/store.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/trust.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "release/domains.py": (
-        "the release tool's own shapes (the reproducible build, the image's third-party notices): only that "
-        "package uses them, so they are declared with it and not in the storage server's domains file (2026-12-01)"),
-    _NODE + "node/tools/base.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/calendar.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/contacts.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/grants.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/matters.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/obligations.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/owner.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/reads.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/threads.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/log.py": "log events are their own family, with a typed registry (D3)",
-    _NODE + "node/models/base.py": (
-        "the forms a table states of itself (`Reach` and its three) are declared with the base that requires "
-        "them, and hold the tables' own classes and columns: the data layer, the one place beside the "
-        "repositories that may name SQLAlchemy (tests/test_repositories.py), so not the domains file "
-        "(docs/plans/one-place-per-table.md §3.1, §5)"),
-    _NODE + "node/web_owner.py": (
-        "the web-owner file's grant-table row is a shape of the file `python -m node.web_owner` "
-        "writes, declared with its generator, and public because personal.py's NOT_PERSONAL names it"),
-}
+class FreeFunctions(Allowed):
+    """One module that may hold free functions: its kind, and why."""
+    kind: ModuleKind
+
+
+class Structure(BaseModel):
+    """What the structure measures are told of a repository: its applications, a path being the first one's whose
+    root holds it (so a root inside another's comes before it); the modules that may hold free functions; the
+    modules that cannot use pydantic; the modules whose public models stay beside what declares them; and the files
+    the template and text-key counts leave out by name. With none of it, the whole tree is one application."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    applications: tuple[Application, ...] = (Application(name=".", root="."),)
+    free_functions: tuple[FreeFunctions, ...] = ()
+    stdlib_only: tuple[Allowed, ...] = ()
+    model_homes: tuple[Allowed, ...] = ()
+    unread: tuple[str, ...] = ()
+
+    def application(self, path: str) -> Application:
+        """The application a file is in: the first whose root holds it.
+
+        Args:
+            path: The file, from the repository's root.
+
+        Returns:
+            Its application.
+
+        Raises:
+            ValueError: When no application's root holds it.
+        """
+        parts = pathlib.PurePosixPath(path).parts
+        for app in self.applications:
+            root = tuple(part for part in app.root_parts if part != ".")
+            if parts[:len(root)] == root:
+                return app
+        said = f"{path} is under no application root"
+        raise ValueError(said)
+
+    @functools.cached_property
+    def kinds(self) -> Mapping[str, ModuleKind]:
+        return {allowed.path: allowed.kind for allowed in self.free_functions}
+
+    @functools.cached_property
+    def stdlib_only_paths(self) -> frozenset[str]:
+        return frozenset(allowed.path for allowed in self.stdlib_only)
+
+    @functools.cached_property
+    def model_home_paths(self) -> frozenset[str]:
+        return frozenset(allowed.path for allowed in self.model_homes)
+
+
+#: A file's language by its suffix; anything else in the population is Python.
+SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": Language.TYPESCRIPT,
+                                           ".swift": Language.SWIFT}
+
+
 
 #: What a migration directory is called; a module under its `versions/` is a SCRIPT by path.
 MIGRATION_DIRS = frozenset({"migrations", "alembic"})
@@ -358,8 +205,6 @@ BUILTIN_DICT = "builtins.dict"
 #: What a TypeScript template literal opens with, and what fills a value into one.
 TEMPLATE_QUOTE = "`"
 TEMPLATE_FILL = "${"
-#: The one web file the template count leaves out by name, as every new walk of the tree was told to (2026-12-03).
-UNREAD = "prototypes/matter-web/lib/mirror/copy.ts"
 #: The method a dictionary is read with by key (`TextKeyReads`), and what marks its text as a request's path or address.
 GET = "get"
 PATH_MARK = "/"
@@ -499,21 +344,12 @@ class Bindings(BaseModel):
 
 
 class Source(BaseModel):
-    """One module of the population, by its repo-relative path."""
+    """One module of the population, by its repo-relative path, and the application it is in."""
     model_config = ConfigDict(frozen=True)
 
     path: str
     text: str
-
-    @functools.cached_property
-    def application(self) -> Application:
-        parts = pathlib.PurePosixPath(self.path).parts
-        for app in Application:
-            root = app.layout.root_parts
-            if parts[:len(root)] == root:
-                return app
-        said = f"{self.path} is under no application root"
-        raise ValueError(said)
+    application: Application
 
     @functools.cached_property
     def language(self) -> Language:
@@ -532,7 +368,9 @@ class Source(BaseModel):
     def dotted(self) -> str:
         """The name the module imports as from its application's root (`store.mirror`,
         `node.domains.types`); a script without `.py` is its file name (`mb`)."""
-        rel = pathlib.PurePosixPath(self.path).relative_to(self.application.layout.import_root)
+        root = self.application.import_root
+        rel = pathlib.PurePosixPath(self.path)
+        rel = rel if root in (".", "") else rel.relative_to(root)
         parts = rel.with_suffix("").parts if rel.suffix == ".py" else rel.parts
         named = parts[:-1] if self.is_package else parts
         return ".".join(named)
@@ -544,14 +382,6 @@ class Source(BaseModel):
         parts = pathlib.PurePosixPath(self.path).parent.parts
         below = [part == MIGRATION_VERSIONS and MIGRATION_DIRS & set(parts[:at]) for at, part in enumerate(parts)]
         return any(below)
-
-    @functools.cached_property
-    def kind(self) -> ModuleKind | None:
-        """SCRIPT or HELPERS when the module may hold free functions, else None. A migration
-        revision (`is_revision`) is a SCRIPT."""
-        if self.path in FUNCTION_MODULES:
-            return FUNCTION_MODULES[self.path][0]
-        return ModuleKind.SCRIPT if self.is_revision else None
 
     def absolute(self, module: str | None, level: int) -> str:
         """The absolute module a `from <module> import` names, `level` dots up from here."""
@@ -836,7 +666,7 @@ class PythonLexer(Lexer):
         """Whether a class is nothing but what step 1 drops: a docstring, fields, members, constants. A closed
         set of literals, a model of fields, a bodiless exception. Its header is dropped with its body: left
         alone it was the class's one significant line, so six such classes in a row read as a copy of any
-        other six, whatever they declared (found 2026-12-01, when a file's enums were put together: the
+        other six, whatever they declared (found when a file's enums were put together: the
         owner's order of a file). What two such classes declare is compared where it can be: a closed set
         declared twice by `minimum_shape`'s ONE_WAY, which reads the members."""
         declared = [isinstance(st, (ast.Assign, ast.AnnAssign, ast.Pass))
@@ -943,58 +773,26 @@ class Population(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     sources: tuple[Source, ...]
-    #: The paths a generator writes, as the minimum's manifest names them (kind `generated`):
-    #: left out of the duplicate count, which measures written code.
+    #: The paths a generator writes: left out of the duplicate count, which measures written code.
     generated: frozenset[str] = frozenset()
+    #: What the repository says of its applications and allowances.
+    structure: Structure = Structure()
+    #: The repository's folder, which every path is written from: first-party names are found under it.
+    root: pathlib.Path = pathlib.Path(".")
 
-    @classmethod
-    def of_tree(cls) -> Population:
-        """The real tree's population (module docstring, THE POPULATION)."""
-        paths: set[pathlib.Path] = {p.resolve() for p in population()}
-        paths |= cls._node_sources() | cls._local_sources() | cls._web_sources() | cls._vault_sources()
-        manifest = Manifest.load()
-        paths |= {p.resolve() for p in manifest.absolute(".py")}
-        sources = [Source(path=p.relative_to(REPO).as_posix(), text=p.read_text(encoding="utf-8"))
-                   for p in sorted(paths)]
-        generated = [f.path for f in manifest.of_kind(FileKind.GENERATED)]
-        return cls(sources=tuple(sources), generated=frozenset(generated))
+    def kind(self, source: Source) -> ModuleKind | None:
+        """Say whether a module may hold free functions.
 
-    @staticmethod
-    def _node_sources() -> set[pathlib.Path]:
-        root = REPO / Application.NODE.layout.root
-        packages = [d for d in root.iterdir() if (d / "__init__.py").is_file() and d.name != "tests"]
-        return {p.resolve() for d in packages for p in d.rglob("*.py")
-                if not {"tests", "__pycache__"} & set(p.relative_to(root).parts)}
-
-    @staticmethod
-    def _local_sources() -> set[pathlib.Path]:
-        root = REPO / Application.LOCAL.layout.root
-        out: set[pathlib.Path] = set()
-        for p in root.rglob("*"):
-            if not p.is_file() or {"__pycache__", ".venv", "tests"} & set(p.relative_to(root).parts):
-                continue
-            with p.open("rb") as f:
-                first = f.readline()
-            if p.suffix == ".py" or (first.startswith(b"#!") and b"python" in first):
-                out.add(p.resolve())
-        return out
-
-    @staticmethod
-    def _web_sources() -> set[pathlib.Path]:
-        root = REPO / Application.WEB.layout.root
-        return {p.resolve() for top in ("app", "components", "lib")
-                for suffix in ("*.ts", "*.tsx") for p in (root / top).rglob(suffix)
-                if not p.name.endswith(".test.ts") and "node_modules" not in p.parts}
-
-    @staticmethod
-    def _vault_sources() -> set[pathlib.Path]:
-        """The Vault's Swift sources, its tests (a folder of their own) left out.
+        Args:
+            source: The module.
 
         Returns:
-            Their resolved paths.
+            SCRIPT or HELPERS as `Structure.free_functions` lists it; SCRIPT for a migration revision
+            (`Source.is_revision`); else None.
         """
-        root = REPO / Application.VAULT.layout.root / "Sources"
-        return {p.resolve() for p in root.rglob("*.swift")}
+        if source.path in self.structure.kinds:
+            return self.structure.kinds[source.path]
+        return ModuleKind.SCRIPT if source.is_revision else None
 
     @functools.cached_property
     def paths(self) -> frozenset[str]:
@@ -1035,8 +833,8 @@ class Population(BaseModel):
         and its packages (a directory holding `__init__.py`), shipped or not. Never a
         standard-library name."""
         names: set[str] = set()
-        for app in Application:
-            root = REPO / app.layout.import_root
+        for app in self.structure.applications:
+            root = self.root / app.import_root
             names |= {p.stem for p in root.glob("*.py")} | {p.parent.name for p in root.glob("*/__init__.py")}
         ours = names - sys.stdlib_module_names
         return frozenset(ours)
@@ -1050,8 +848,8 @@ class Population(BaseModel):
         if dotted in self.modules:
             return True
         rel = pathlib.Path(*dotted.split("."))
-        found = [(REPO / app.layout.import_root / rel).with_suffix(".py").is_file()
-                 or (REPO / app.layout.import_root / rel / "__init__.py").is_file() for app in Application]
+        found = [(self.root / app.import_root / rel).with_suffix(".py").is_file()
+                 or (self.root / app.import_root / rel / "__init__.py").is_file() for app in self.structure.applications]
         return any(found)
 
     @functools.cached_property
@@ -1128,9 +926,9 @@ class Population(BaseModel):
     def errors_classes(self, app: Application) -> frozenset[str] | None:
         """The qualified names of the classes in `app`'s `errors.py`; empty while the file does
         not exist yet; None when the application has none (FOREIGN_RAISES does not apply)."""
-        if app.layout.errors is None:
+        if app.errors is None:
             return None
-        source = self.by_path.get(app.layout.errors)
+        source = self.by_path.get(app.errors)
         classes = [] if source is None else [q for q, _ in source.module_classes]
         return frozenset(classes)
 
@@ -1139,7 +937,7 @@ class Scan(ABC):
     """One measure. `run` returns every finding of its measure over the population."""
     measure: ClassVar[Measure]
     advice: ClassVar[str]
-    #: Where its rule comes from: the owner's ruling, and the published work whose named idea it is, if any.
+    #: The published work its rule is drawn from (`regression_linter.metrics`), or `NO_SOURCE`.
     source: ClassVar[str]
     #: How the number falls without the code getting better: printed beside the fix.
     not_a_fix: ClassVar[str]
@@ -1195,13 +993,12 @@ class FreeFunctionLines(ModuleScan):
     advice = ("a function whose first parameter is one of our objects is that class's method "
               "(plan §3); a module of pure helpers or a script is listed in FUNCTION_MODULES "
               "with its reason")
-    source = ('the owner, 2026-11-18: "we have a scary amount of code living outside of a class" '
-              '(docs/plans/code-structure.md, "What Aaron asked for" and §2.1)')
+    source = NO_SOURCE
     not_a_fix = ("wrapping the loose functions in a class of static methods that holds no state, or listing the "
                  "module in FUNCTION_MODULES")
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        if source.kind is not None:
+        if population.kind(source) is not None:
             return
         yield from self.all_findings(source)
 
@@ -1217,13 +1014,12 @@ class FreeFunctionLines(ModuleScan):
 class Dataclasses(ModuleScan):
     measure = Measure.DATACLASSES
     advice = "a frozen pydantic model, in the application's domains file (CLAUDE.md, Code layout)"
-    source = ('the owner\'s PR 11 review, 2026-11-18: "we should be using pydantic everywhere dataclass is used" '
-              '(CLAUDE.md, "Code layout", rule 1; plan R1)')
+    source = NO_SOURCE
     not_a_fix = ("turning it into a plain class, a NamedTuple or a dict instead of a frozen pydantic model in the "
                  "domains file")
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        if source.path in STDLIB_ONLY:
+        if source.path in population.structure.stdlib_only_paths:
             return
         for node in ast.walk(source.tree):
             if isinstance(node, ast.ClassDef) and population.is_dataclass(source, node):
@@ -1235,16 +1031,14 @@ class LooseModels(ModuleScan):
     measure = Measure.LOOSE_MODELS
     advice = ("a public model lives in the application's domains file (D3); a group of settings, in its settings "
               "file, which holds its groups")
-    source = ('the owner\'s PR 11 review, 2026-11-18: "All of these should be defined and moved to a centralized file '
-              'called domains.py" (CLAUDE.md, "Code layout", rule 2; plan R2); and 2026-12-03, of the settings: "we '
-              'need to have pydantic objects to sub-namespace the settings"')
+    source = NO_SOURCE
     not_a_fix = ("renaming the model private (`_Name`), listing its module in MODEL_HOMES, or moving a model that is "
                  "not a group of settings into the settings file")
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        layout = source.application.layout
+        layout, allowed = source.application, population.structure
         if layout.domains is None or source.path in (layout.domains, layout.settings) \
-                or source.path in STDLIB_ONLY or source.path in MODEL_HOMES:
+                or source.path in allowed.stdlib_only_paths or source.path in allowed.model_home_paths:
             return
         yield from self.all_findings(source, population)
 
@@ -1282,8 +1076,7 @@ class RaiseKind(StrEnum):
 class ForeignRaises(ModuleScan):
     measure = Measure.FOREIGN_RAISES
     advice = "raise a class from the application's errors.py (R3); D5 lists the exemptions"
-    source = ('the owner\'s PR 11 review, 2026-11-18: "I want all these error messages centralized in errors.py" '
-              '(CLAUDE.md, "Code layout", rule 3; plan R3)')
+    source = NO_SOURCE
     not_a_fix = ("an errors.py class that only renames the built-in error it replaces, or raising it again from an "
                  "`except … as` name")
 
@@ -1378,8 +1171,7 @@ class LateImports(ModuleScan):
     measure = Measure.LATE_IMPORTS
     advice = ("every import in the module's top block (R4); a late import that keeps a box "
               "bootable is replaced by an injected factory")
-    source = ('the owner\'s PR 11 review, 2026-11-18: "I want all imports at the top" (plan '
-              'docs/plans/code-structure.md, R4; CLAUDE.md, "Code layout", rule 4)')
+    source = NO_SOURCE
     not_a_fix = "loading the module inside the function with `importlib.import_module` instead of an import statement"
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
@@ -1410,8 +1202,7 @@ class LateImports(ModuleScan):
 class ImportForm(ModuleScan):
     measure = Measure.IMPORT_FORM
     advice = "import our own names as `from <module> import <function or class>`, unaliased (R4)"
-    source = ('the owner\'s PR 11 review, 2026-11-18: "I want them in the format `from <approot module path> import '
-              '<function or class>`" (plan docs/plans/code-structure.md, R4; CLAUDE.md, "Code layout", rule 4)')
+    source = NO_SOURCE
     not_a_fix = ("reaching the module through `importlib` or `sys.modules`, or renaming the name where it is "
                  "defined only so the import needs no `as`")
 
@@ -1445,8 +1236,7 @@ class DuplicatedLines(Scan):
     measure = Measure.DUPLICATED_LINES
     advice = ("the block is written once and called; a family behind one interface (CLAUDE.md, "
               "'When N things do one job'). The finding names where the other copy is")
-    source = ('Fowler, "Refactoring: Improving the Design of Existing Code" (1999), the smell "Duplicated Code"; the '
-              'owner, 2026-11-18: "I am concerned about code duplication" (plan, "What Aaron asked for" and §2.2)')
+    source = REFACTORING
     not_a_fix = ("reordering, reflowing or splitting a copy into pieces under six lines so its lines stop matching "
                  "while both copies stay")
 
@@ -1587,8 +1377,7 @@ class Calculation(StrEnum):
 class CalculationsInCalls(ModuleScan):
     measure = Measure.CALCULATIONS_IN_CALLS
     advice = "work it out on the line before the call, under a name, and pass the name"
-    source = ('the owner, 2026-12-02: "Basically any kind of inline calculations, we don\'t want to be doing those '
-              'inside method calls"; the fix is the refactoring "Introduce Explaining Variable" (Fowler, 1999)')
+    source = NO_SOURCE
     not_a_fix = ("moving the calculation into a one-use helper, a lambda, or a variable whose name says nothing "
                  "(`tmp`, `value`)")
 
@@ -1647,8 +1436,7 @@ class LongFunctions(ModuleScan):
     measure = Measure.LONG_FUNCTIONS
     advice = ("break it into the steps it does, each a method with a name and its own words, and leave "
               "the list of them")
-    source = ('Fowler, "Refactoring" (1999), the smell "Long Method"; the owner, 2026-12-02: "the number of functions '
-              'we have that are longer than 25 lines"')
+    source = REFACTORING
     not_a_fix = ("cutting it into pieces named for their order (`_first_half`, `_step2`) rather than for what each "
                  "does, or packing statements onto fewer, longer lines")
     #: The most lines a function's body runs to before it is long.
@@ -1735,8 +1523,7 @@ class UndocumentedArguments(ModuleScan):
     measure = Measure.UNDOCUMENTED_ARGUMENTS
     advice = ("say what each argument is in the docstring: one sentence, a blank line, then `Args:` with an "
               "entry for every parameter but `self` and `cls`")
-    source = ('the owner, 2026-12-02: "can we start having docstrings with the arguments and definitions for each '
-              'one"')
+    source = NO_SOURCE
     not_a_fix = "an `Args:` entry that only repeats the parameter's name (`row: The row.`)"
     #: The line a docstring's list of arguments begins with.
     HEADING: ClassVar[str] = "Args:"
@@ -1843,8 +1630,7 @@ class StringFormats(ModuleScan):
     measure = Measure.STRING_FORMATS
     advice = ('a log line\'s values are keyword fields on the logger (CLAUDE.md, "How to log"); an error\'s words '
               'live in its exception class in errors.py (CLAUDE.md, "Code layout", rule 3)')
-    source = ('the owner, 2026-12-03: "we should count the number of formats (f-strings and other bullshit '
-              'filling)"')
+    source = NO_SOURCE
     not_a_fix = ('swapping one way of filling for another: a + for an f-string, "".join, or str() then '
                  'concatenation')
 
@@ -1858,7 +1644,7 @@ class StringFormats(ModuleScan):
             The findings, Python's first.
         """
         written = [s for s in population.sources if s.language is Language.TYPESCRIPT
-                   and s.path != UNREAD and s.path not in population.generated]
+                   and s.path not in population.structure.unread and s.path not in population.generated]
         templates = [f for s in written for f in self.templates(s)]
         return [*super().run(population), *templates]
 
@@ -2038,9 +1824,7 @@ class ConstantsOutsideSettings(ModuleScan):
       a test: outside the population, as for every measure here."""
     measure = Measure.CONSTANTS_OUTSIDE_SETTINGS
     advice = "name it in the application's settings file and import it"
-    source = ('the owner, 2026-12-03: "the number of constants in files not centralized in settings, even if '
-              'they\'re declared within the namespace of a class"; and 2026-12-02, of the connectors\' fixed values: '
-              '"these should be in the centralized settings.py file" (prototypes/connectors/_shared/settings.py)')
+    source = NO_SOURCE
     not_a_fix = ('moving the value onto a class, an instance attribute or a function default, or into a second '
                  '"constants" module that is not the settings file')
     #: What a finding names as where a name at module level is bound; in a class, it names the class.
@@ -2056,7 +1840,7 @@ class ConstantsOutsideSettings(ModuleScan):
         Returns:
             One finding for each, quoting it and saying where it is bound.
         """
-        own = source.path == source.application.layout.settings
+        own = source.path == source.application.settings
         if own or source.is_revision or source.path in population.generated:
             return
         for owner, name, value, line in self.bound(source, population):
@@ -2226,9 +2010,7 @@ class TextKeyedDictionaries(ModuleScan):
     measure = Measure.TEXT_KEYED_DICTIONARIES
     advice = ("a frozen pydantic model in the application's domains.py, or the typed keyword arguments the callee "
               "takes")
-    source = ('the owner, 2026-12-03: "also anytime a dictionary is created with a string key e.g. `named = '
-              '{"account": account} if account else {}`"; CLAUDE.md, "Clean as you go", rule 3: "Typed objects, not '
-              'dictionaries. … No `dict[str, Any]`, no `**{...}` kwargs, no inline `extra={...}` log dicts"')
+    source = NO_SOURCE
     not_a_fix = "`dict(account=account)`, filling an empty `{}` key by key, or lifting the key's text into a constant"
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
@@ -2281,8 +2063,7 @@ class RepeatedConstants(Scan):
     measure = Measure.REPEATED_CONSTANTS
     advice = ("declare it once, in the application's settings file, and import it; a value more than one application "
               "needs is written from one definition, never typed again")
-    source = ('the owner, 2026-12-03: "can we add a ci test for the number of times a constant is declared in the '
-              'codebase?", after "shouldn\'t each default be set in one place?"')
+    source = NO_SOURCE
     not_a_fix = ("spelling the same value differently so it no longer compares equal (`20 * 1024 * 1024` as "
                  "`20971520`, a string split in two), or deriving it by arithmetic from an unrelated constant")
     #: The smallest number, and the fewest characters of text, that do not repeat by coincidence.
@@ -2420,8 +2201,7 @@ class TextKeyReads(Scan):
     advice = ("read another company's data once into that company's class (a pydantic model in vendors/<company>.py "
               "or the client's file; a Decodable struct in Swift; a parsed type in TypeScript) and use it by "
               "attribute after that")
-    source = ('the owner, 2026-12-03, on pull request 82, of `let msgID = raw["id"] as? String ?? ""`: "raw["id"] '
-              'this is a codesmell we should be counting in ci quality"')
+    source = NO_SOURCE
     not_a_fix = "a helper function that takes the key, getattr, a key built from parts, or a constant holding its text"
 
     def run(self, population: Population) -> list[Finding]:
@@ -2433,7 +2213,7 @@ class TextKeyReads(Scan):
         Returns:
             The findings, Python's first.
         """
-        read = [s for s in population.sources if s.path not in population.generated and s.path != UNREAD]
+        read = [s for s in population.sources if s.path not in population.generated and s.path not in population.structure.unread]
         python = [s for s in read if s.language is Language.PYTHON and not s.is_revision]
         quoted = [f for s in python for f in self.quoted(s, self.reads_by_text, "")]
         tokens = [f for s in read if s.language is not Language.PYTHON for f in self.tokens(s)]
@@ -2501,211 +2281,14 @@ SCANS: Mapping[Measure, Scan] = Scan.registry(
     CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads())
 
 
-class Floor(RootModel[dict[str, dict[Measure, int]]]):
-    """The baseline: `{path: {measure: count}}`, only modules and measures above zero, sorted.
-    An unknown measure in the file fails here, at the boundary."""
 
-    @classmethod
-    def load(cls, path: pathlib.Path = BASELINE) -> Floor:
-        return cls.model_validate_json(path.read_text(encoding="utf-8"))
+def findings(population: Population) -> Mapping[Measure, tuple[Finding, ...]]:
+    """Run every scan over a population.
 
-    def dump(self, path: pathlib.Path = BASELINE) -> None:
-        data = {p: {m.value: n for m, n in sorted(c.items())}
-                for p, c in sorted(self.root.items())}
-        text = json.dumps(data, indent=1) + "\n"
-        path.write_text(text, encoding="utf-8")
+    Args:
+        population: The modules read.
 
-
-class Verdict(BaseModel):
-    """A scan judged against the floor. Empty lists everywhere means green."""
-    model_config = ConfigDict(frozen=True)
-
-    rose: list[str] = Field(default_factory=list)          # "path measure"
-    fell: list[str] = Field(default_factory=list)          # "path measure"
-    stale: list[str] = Field(default_factory=list)         # floor entries for gone modules
-    exemptions: list[str] = Field(default_factory=list)    # exemption entries out of step
-
-    @property
-    def raises(self) -> bool:
-        return bool(self.rose)
-
-    @property
-    def ok(self) -> bool:
-        return not (self.rose or self.fell or self.stale or self.exemptions)
-
-
-class Ratchet(BaseModel):
-    """The scans over one population, and their judgement against a floor."""
-    model_config = ConfigDict(frozen=True)
-
-    population: Population
-
-    @classmethod
-    def of_tree(cls) -> Ratchet:
-        return cls(population=Population.of_tree())
-
-    @functools.cached_property
-    def findings(self) -> Mapping[Measure, tuple[Finding, ...]]:
-        return {m: tuple(scan.run(self.population)) for m, scan in SCANS.items()}
-
-    @functools.cached_property
-    def counts(self) -> Floor:
-        """The tree's numbers, in the floor's shape."""
-        out: dict[str, dict[Measure, int]] = {}
-        for measure, found in self.findings.items():
-            for f in found:
-                per = out.setdefault(f.path, {})
-                per[measure] = per.get(measure, 0) + f.weight
-        ordered = {p: dict(sorted(c.items())) for p, c in sorted(out.items())}
-        return Floor(ordered)
-
-    def exemption_problems(self) -> list[str]:
-        """Every exemption entry out of step with the tree: its module gone, or nothing to exempt."""
-        problems: list[str] = []
-        listed = [*((p, "FUNCTION_MODULES") for p in FUNCTION_MODULES),
-                  *((p, "STDLIB_ONLY") for p in STDLIB_ONLY),
-                  *((p, "MODEL_HOMES") for p in MODEL_HOMES)]
-        problems += [f"STALE exemption: {table} names {path}, which is not in the population; delete the entry"
-                     for path, table in listed if path not in self.population.paths]
-        for path in FUNCTION_MODULES:
-            source = self.population.by_path.get(path)
-            if source is not None and not any(FREE_FUNCTIONS.all_findings(source)):
-                idle = f"IDLE exemption: FUNCTION_MODULES names {path}, which has no free function; delete the entry"
-                problems.append(idle)
-        for path in MODEL_HOMES:
-            source = self.population.by_path.get(path)
-            if source is not None and not any(LOOSE.all_findings(source, self.population)):
-                idle = f"IDLE exemption: MODEL_HOMES names {path}, which has no public model; delete the entry"
-                problems.append(idle)
-        return problems
-
-    def compare(self, floor: Floor) -> tuple[Verdict, str]:
-        """Judge the tree against `floor`. Returns the verdict and a report naming every offender
-        and what to do about it."""
-        named = set(self.counts.root) | set(floor.root)
-        rose: list[str] = []
-        fell: list[str] = []
-        stale: list[str] = []
-        lines: list[str] = []
-        for path in sorted(named):
-            if path not in self.population.paths:
-                gone = f"STALE floor entry {path}: the module is no longer in the population; regenerate: {REGENERATE}"
-                stale.append(path)
-                lines.append(gone)
-                continue
-            for measure in Measure:
-                lines += self._judged(path, measure, floor, rose, fell)
-        exemptions = self.exemption_problems()
-        lines += exemptions
-        verdict = Verdict(rose=rose, fell=fell, stale=stale, exemptions=exemptions)
-        return verdict, "\n".join(lines)
-
-    def _judged(self, path: str, measure: Measure, floor: Floor, rose: list[str], fell: list[str]) -> list[str]:
-        """Judge one measure of one module against its floor.
-
-        Args:
-            path: The module.
-            measure: The measure.
-            floor: The floor.
-            rose: The rises found so far, added to when this one rose.
-            fell: The falls found so far, added to when this one fell.
-
-        Returns:
-            What the report says of it: a rise, with the findings in the module; a fall; nothing when it held.
-        """
-        n = self.counts.root.get(path, {}).get(measure, 0)
-        had = floor.root.get(path, {}).get(measure, 0)
-        label = f"{path} {measure}"
-        if n > had:
-            rose.append(label)
-            unnamed = " (a module the floor does not name starts at zero)" if path not in floor.root else ""
-            scan = SCANS[measure]
-            return [f"ROSE {label}: {n}, floor {had}{unnamed}. The fix: {scan.advice}. Not a fix: {scan.not_a_fix}.",
-                    *self._shown(path, measure)]
-        if n < had:
-            fell.append(label)
-            return [f"FELL {label}: {had} -> {n}. {FALLEN}"]
-        return []
-
-    def _shown(self, path: str, measure: Measure) -> list[str]:
-        mine = [f for f in self.findings[measure] if f.path == path]
-        found = sorted(mine, key=Finding.position)
-        out = [f"    {f.describe()}" for f in found[:SHOWN]]
-        if len(found) > SHOWN:
-            more = len(found) - SHOWN
-            rest = f"    … and {more} more: python -m tools.ci.quality.structure_ratchet --show {path}"
-            out.append(rest)
-        return out
-
-    def write(self, path: pathlib.Path = BASELINE) -> tuple[bool, str]:
-        """Lower the floor to the tree. Refuses, writing nothing, if any number would go up."""
-        if not path.exists():
-            return False, f"{path} is absent; --write only lowers an existing floor (see --init)"
-        verdict, report = self.compare(Floor.load(path))
-        if verdict.raises:
-            return False, ("REFUSED: regenerating would raise the floor. Fix the code instead.\n"
-                           + report)
-        self.counts.dump(path)
-        return True, report or "the floor already matches the tree"
-
-    def init(self, path: pathlib.Path = BASELINE) -> tuple[bool, str]:
-        """Create the floor from the tree, only when there is none."""
-        if path.exists():
-            return False, f"{path} exists; use --write, which can only lower it"
-        self.counts.dump(path)
-        return True, f"wrote {path}"
-
-    def summary(self) -> Iterator[str]:
-        per_app: dict[Application, int] = {}
-        for s in self.population.sources:
-            per_app[s.application] = per_app.get(s.application, 0) + 1
-        modules = [f"{a}={n}" for a, n in sorted(per_app.items())]
-        weights = {m: [f.weight for f in found] for m, found in self.findings.items()}
-        measures = [f"{m}={sum(found)}" for m, found in weights.items()]
-        exact = [f.weight for f in DUPLICATES.duplicates(self.population, renamed=False)]
-        lengths = [f"{name}={count}" for name, count in LongFunctions.histogram(self.population).items()]
-        yield "modules " + " ".join(modules)
-        yield " ".join(measures)
-        yield f"duplicated_lines exact (names kept, not gated)={sum(exact)}"
-        yield "function lengths (lines of body, docstring left out) " + " ".join(lengths)
-
-    def show(self, path: str) -> Iterator[str]:
-        for measure, found in self.findings.items():
-            mine = [f for f in found if f.path == path]
-            for f in sorted(mine, key=Finding.position):
-                yield f"[{measure}] {f.describe()}"
-
-
-class Cli:
-    """`python -m tools.ci.quality.structure_ratchet [--write | --init | --show PATH]`."""
-
-    @staticmethod
-    def main(argv: Sequence[str]) -> int:
-        ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-        g = ap.add_mutually_exclusive_group()
-        g.add_argument("--write", action="store_true",
-                       help="lower the floor to the tree; refuses any raise")
-        g.add_argument("--init", action="store_true", help="create the floor when it is absent")
-        g.add_argument("--show", metavar="PATH", help="every finding in one module")
-        args = ap.parse_args(argv)
-        ratchet = Ratchet.of_tree()
-        if args.write or args.init:
-            ok, message = ratchet.write() if args.write else ratchet.init()
-            print(message)
-            return 0 if ok else 1
-        if args.show:
-            print(*ratchet.show(args.show), sep="\n")
-            return 0
-        print(*ratchet.summary(), sep="\n")
-        if not BASELINE.exists():
-            absent = f"no floor at {BASELINE}; create it with --init"
-            print(absent)
-            return 1
-        verdict, report = ratchet.compare(Floor.load())
-        if report:
-            print(report)
-        return 0 if verdict.ok else 1
-
-
-if __name__ == "__main__":
-    sys.exit(Cli.main(sys.argv[1:]))
+    Returns:
+        Each measure's findings.
+    """
+    return {measure: tuple(scan.run(population)) for measure, scan in SCANS.items()}

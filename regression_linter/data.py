@@ -34,13 +34,13 @@ from typing import assert_never
 
 from pydantic import Field
 
+from quality import annotation_ratchet, dictionary_arguments, regex_ratchet, stdlib_logger_ratchet
+from quality.structure_ratchet import SCANS, Application, Population, Source, Structure, findings
+from quality.type_variables import Source as TypedSource
+from quality.type_variables import TypeVariables
 from regression_linter.coupling.metrics import (PYTHON_LEFT_OUT, Component, Numbers, PythonComponent, Survey,
                                                 Surveyed, SwiftComponent, TypeScriptComponent)
 from regression_linter.floors import Frozen
-from regression_linter.measures import annotations, dictionaries, loggers, regexes
-from regression_linter.measures.structure import SCANS, Application, Population, Source, Structure, findings
-from regression_linter.measures.type_variables import Source as TypedSource
-from regression_linter.measures.type_variables import TypeVariables
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Checkout
@@ -332,7 +332,7 @@ class Metrics:
         functions: dict[str, int] = {}
         unannotated: dict[str, int] = {}
         for path, tree in walk.trees.items():
-            signatures = annotations.scan_tree(tree, path)
+            signatures = annotation_ratchet.scan_tree(tree, path)
             functions[path] = len(signatures)
             unannotated[path] = sum(not signature.full for signature in signatures)
         return [Metrics.measured(f"{Part.ANNOTATIONS}.functions", functions, NOT_JUDGED),
@@ -348,7 +348,7 @@ class Metrics:
         Returns:
             The metric.
         """
-        calling = {path: int(loggers.calls_get_logger(tree)) for path, tree in walk.trees.items()}
+        calling = {path: int(stdlib_logger_ratchet.calls_get_logger(tree)) for path, tree in walk.trees.items()}
         return [Metrics.measured(f"{Part.LOGGERS}.stdlib_getlogger", calling, FACTS["loggers.stdlib_getlogger"])]
 
     @staticmethod
@@ -361,7 +361,7 @@ class Metrics:
         Returns:
             The metric.
         """
-        sites = {path: len(regexes.scan_tree(tree, path)) for path, tree in walk.trees.items()}
+        sites = {path: len(regex_ratchet.scan_tree(tree, path)) for path, tree in walk.trees.items()}
         return [Metrics.measured(f"{Part.REGEXES}.sites", sites, FACTS["regexes.sites"])]
 
     @staticmethod
@@ -374,14 +374,14 @@ class Metrics:
         Returns:
             The metrics: no shape (judged), keyed by text and keyed by an id (context).
         """
-        taken: dict[dictionaries.Kind, Counter[str]] = defaultdict(Counter)
+        taken: dict[dictionary_arguments.Kind, Counter[str]] = defaultdict(Counter)
         for path, tree in walk.trees.items():
-            for each in dictionaries.read(tree, path):
+            for each in dictionary_arguments.read(tree, path):
                 taken[each.kind][each.path] += 1
-        return [Metrics.measured(f"{Part.DICTIONARIES}.no_shape", taken[dictionaries.Kind.NO_SHAPE],
+        return [Metrics.measured(f"{Part.DICTIONARIES}.no_shape", taken[dictionary_arguments.Kind.NO_SHAPE],
                                  FACTS["dictionaries.no_shape"]),
-                Metrics.measured(f"{Part.DICTIONARIES}.by_text", taken[dictionaries.Kind.BY_TEXT], NOT_JUDGED),
-                Metrics.measured(f"{Part.DICTIONARIES}.by_key", taken[dictionaries.Kind.BY_KEY], NOT_JUDGED)]
+                Metrics.measured(f"{Part.DICTIONARIES}.by_text", taken[dictionary_arguments.Kind.BY_TEXT], NOT_JUDGED),
+                Metrics.measured(f"{Part.DICTIONARIES}.by_key", taken[dictionary_arguments.Kind.BY_KEY], NOT_JUDGED)]
 
     @staticmethod
     def type_variables(walk: Walk) -> list[Measured]:

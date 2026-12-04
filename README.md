@@ -76,5 +76,7 @@ None are needed. A repository may say more in its `pyproject.toml`:
 
 ## `quality/`
 
-`quality/` is the original tooling, as it runs in the repository it was written for, with that repository's records.
-It is kept as it is; the measures in `regression_linter/measures/` are its scanning code, made to run on any tree.
+`quality/` is the original tooling, from the repository it was written for, with that repository's records. Six of
+its tools are changed to run on any tree, and `rlint` runs them from there: `structure_ratchet.py`,
+`annotation_ratchet.py`, `dictionary_arguments.py`, `stdlib_logger_ratchet.py`, `regex_ratchet.py` and
+`type_variables.py`. The rest are kept as they are, and nothing imports them yet.
