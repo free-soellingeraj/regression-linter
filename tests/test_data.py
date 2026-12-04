@@ -11,7 +11,8 @@ import sys
 
 import pytest
 
-from quality.area import DEFAULT_EXCLUSION, Area, Measured, RegressionData, Settings, Tree, text
+from quality.area import Area, Measured, RegressionData, Tree, text
+from quality.table import BadSettings, Exclusion, Settings
 from regression_linter.__main__ import main
 from regression_linter.data import build, write
 
@@ -156,7 +157,7 @@ def test_a_file_the_default_list_leaves_out_is_not_read(tmp_path: pathlib.Path) 
                            ("db/migrations/0001.py", True), ("web/lib/globals.d.ts", True),
                            ("app/Tests/CartTests.swift", True), ("shop/orders.py", False),
                            ("shop/testsuite.py", False)):
-        assert DEFAULT_EXCLUSION.leaves_out(path) is left_out, path
+        assert Exclusion.default().leaves_out(path) is left_out, path
 
 
 def test_an_area_cannot_see_a_file_left_out(tmp_path: pathlib.Path) -> None:
@@ -307,3 +308,12 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
     assert main([str(tmp_path / "missing")]) == 2
     (tmp_path / "plain").mkdir()
     assert main([str(tmp_path / "plain")]) == 2
+
+
+def test_a_setting_the_table_does_not_declare_is_refused_naming_the_ones_it_does(
+        tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = repository(tmp_path / "repo", 'exclud = ["web/"]')
+    with pytest.raises(BadSettings, match="no setting exclud; the settings are components, exclude, extend-exclude, "
+                                          "structure"):
+        Settings.of(root)
+    assert main([str(root)]) == 2 and "no setting exclud" in capsys.readouterr().err

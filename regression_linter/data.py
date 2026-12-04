@@ -18,37 +18,19 @@ from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar
 
-from pydantic import TypeAdapter
-
-from quality.area import Area, Measured, RegressionData, Settings, Tree, text
+from quality.area import Area, Measured, RegressionData, Tree, text
+from quality.table import ComponentSetting, Settings
 from regression_linter.coupling.metrics import (Component, Numbers, PythonComponent, Survey, Surveyed, SwiftComponent,
                                                 TypeScriptComponent)
-from regression_linter.floors import Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Checkout
 
 #: The part that is every area.
 ALL = "all"
-#: The key of `[tool.regression-linter]` that names the coupling components.
-COMPONENTS = "components"
 
 
 class UnknownPart(ValueError):
     """A part no area is named."""
-
-
-class ComponentSetting(Frozen):
-    """One component the coupling numbers are read for: its name, its language, the folders that hold it, and for
-    Python the folders its imports are found under, for TypeScript the folder `@/` stands for."""
-    name: str
-    language: Language
-    folders: tuple[str, ...]
-    import_roots: tuple[str, ...] = ()
-    app: str = ""
-
-
-#: The components as a repository's table writes them.
-SETTINGS: TypeAdapter[tuple[ComponentSetting, ...]] = TypeAdapter(tuple[ComponentSetting, ...])
 
 
 class Read(Checkout):
@@ -80,7 +62,7 @@ class CouplingArea(Area):
         Returns:
             Each number of each component whose folders hold a file read.
         """
-        given = SETTINGS.validate_python(tree.settings.table.get(COMPONENTS, ()))
+        given = tree.settings.components
         if not given:
             return []
         names = StrEnum("Components", [(each.name, each.name) for each in given])
@@ -143,7 +125,7 @@ def build(root: pathlib.Path, part: str = ALL, settings: Settings | None = None)
         raise UnknownPart(f"no part {part!r}; the parts are {', '.join(parts())}")
     tree = Tree(root, settings)
     chosen = list(areas.values()) if part == ALL else [areas[part]]
-    found = sorted((each for area in chosen for each in area.measure(tree)), key=lambda each: each.name)
+    found = sorted((each for area in chosen for each in area.measure(tree)), key=Measured.named)
     return RegressionData(scope=tree.scope, part=part, files=len(tree.paths), unparsed=tree.unparsed,
                           metrics=tuple(found))
 

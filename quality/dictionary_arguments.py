@@ -39,8 +39,6 @@ DICTIONARIES = frozenset({"dict", "Dict", "Mapping", "MutableMapping", "OrderedD
 #: What a value is when it says no shape of ours: text, numbers, anything at all, and containers of them.
 LOOSE = frozenset({"Any", "object", "str", "int", "float", "bool", "bytes", "None", "list", "List", "tuple",
                    "Tuple", "set", "frozenset", "Sequence", "Iterable", *DICTIONARIES})
-#: The type a text key is written as.
-TEXT = "str"
 
 
 class Kind(StrEnum):
@@ -144,7 +142,8 @@ class Annotation:
         """
         match dictionary:
             case ast.Subscript(slice=ast.Tuple(elts=[key, value])):
-                if cls.name(key) != TEXT:
+                # The type a text key is written as.
+                if cls.name(key) != "str":
                     return Kind.BY_KEY
                 return Kind.NO_SHAPE if cls.names(value) <= LOOSE else Kind.BY_TEXT
             case _:

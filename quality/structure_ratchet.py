@@ -39,6 +39,7 @@ from pydantic import BaseModel, ConfigDict
 
 from quality.annotation_ratchet import ROUTE_VERBS
 from quality.area import Area, Measured, Tree
+from quality.table import Application, ModuleKind, Structure
 from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
 
@@ -83,94 +84,6 @@ class Measure(StrEnum):
     TEXT_KEY_READS = "text_key_reads"
 
 
-class Application(BaseModel):
-    """Where an application lives, by paths from the repository's root. `errors` and `domains` are None when it has
-    no such file, so FOREIGN_RAISES or LOOSE_MODELS does not apply; `settings` None while it has none, so every
-    constant it holds is outside one."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    name: str
-    root: str
-    errors: str | None = None
-    domains: str | None = None
-    #: The folder its modules import from, when it is not `root`: an application that is one package
-    #: inside another's folder imports from that folder.
-    imports: str | None = None
-    settings: str | None = None
-
-    @property
-    def root_parts(self) -> tuple[str, ...]:
-        return pathlib.PurePosixPath(self.root).parts
-
-    @property
-    def import_root(self) -> str:
-        return self.root if self.imports is None else self.imports
-
-
-class ModuleKind(StrEnum):
-    """Why a module may hold free functions (`Structure.free_functions`)."""
-    SCRIPT = "script"      # an entry point or a script: it is run, not built on
-    HELPERS = "helpers"    # pure functions of values; the module is their namespace
-
-
-class Allowed(BaseModel):
-    """One module a rule allows, and why."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    path: str
-    reason: str
-
-
-class FreeFunctions(Allowed):
-    """One module that may hold free functions: its kind, and why."""
-    kind: ModuleKind
-
-
-class Structure(BaseModel):
-    """What the structure measures are told of a repository: its applications, a path being the first one's whose
-    root holds it (so a root inside another's comes before it); the modules that may hold free functions; the
-    modules that cannot use pydantic; the modules whose public models stay beside what declares them. With none of
-    it, the whole tree is one application. What is left out is the reader's to say (`quality.area`), never this."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    applications: tuple[Application, ...] = (Application(name=".", root="."),)
-    free_functions: tuple[FreeFunctions, ...] = ()
-    stdlib_only: tuple[Allowed, ...] = ()
-    model_homes: tuple[Allowed, ...] = ()
-
-    def application(self, path: str) -> Application:
-        """The application a file is in: the first whose root holds it.
-
-        Args:
-            path: The file, from the repository's root.
-
-        Returns:
-            Its application.
-
-        Raises:
-            ValueError: When no application's root holds it.
-        """
-        parts = pathlib.PurePosixPath(path).parts
-        for app in self.applications:
-            root = tuple(part for part in app.root_parts if part != ".")
-            if parts[:len(root)] == root:
-                return app
-        said = f"{path} is under no application root"
-        raise ValueError(said)
-
-    @functools.cached_property
-    def kinds(self) -> Mapping[str, ModuleKind]:
-        return {allowed.path: allowed.kind for allowed in self.free_functions}
-
-    @functools.cached_property
-    def stdlib_only_paths(self) -> frozenset[str]:
-        return frozenset(allowed.path for allowed in self.stdlib_only)
-
-    @functools.cached_property
-    def model_home_paths(self) -> frozenset[str]:
-        return frozenset(allowed.path for allowed in self.model_homes)
-
-
 #: A file's language by its suffix; anything else in the population is Python.
 SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": Language.TYPESCRIPT,
                                            ".swift": Language.SWIFT}
@@ -196,16 +109,8 @@ LOWER_CASE_TYPES = frozenset({
     "builtins.frozenset", "builtins.set", "builtins.tuple", "builtins.list", "builtins.dict", "builtins.bytes",
     "builtins.int", "builtins.float", "builtins.complex", "builtins.str", "builtins.bool", "builtins.range",
     "datetime.timedelta", "datetime.date", "datetime.datetime", "datetime.time", "datetime.timezone"})
-#: The method a text template is filled with (`str.format`), and the built-in `dict`.
-FORMAT = "format"
-BUILTIN_DICT = "builtins.dict"
-#: What a TypeScript template literal opens with, and what fills a value into one.
-TEMPLATE_QUOTE = "`"
+#: What fills a value into a TypeScript template literal.
 TEMPLATE_FILL = "${"
-#: The method a dictionary is read with by key (`TextKeyReads`), and what marks its text as a request's path or address.
-GET = "get"
-PATH_MARK = "/"
-URL_MARK = "://"
 #: What a type subscripted by a string is (`Literal["a"]`, `list["Row"]`): not a dictionary read.
 TYPE_MODULES = frozenset({"typing", "typing_extensions"})
 BUILTIN_TYPES = frozenset({"builtins.list", "builtins.dict", "builtins.tuple", "builtins.set", "builtins.frozenset",
@@ -215,25 +120,15 @@ BUILTIN_TYPES = frozenset({"builtins.list", "builtins.dict", "builtins.tuple", "
 ENDS_AN_EXPRESSION = frozenset({")", "]", "?", "!"})
 OPENS_A_LIST_AFTER = frozenset({"return", "in", "of", "case", "yield", "await", "throw", "else", "typeof", "void",
                                 "new", "try", "as", "is", "extends", "keyof", "satisfies"})
-OPEN = "["
-CLOSE = "]"
 
 #: D5: built-in exceptions a library's protocol requires, and where.
 VALIDATOR_ERRORS = frozenset({"builtins.ValueError", "builtins.AssertionError"})
-#: D5: pydantic's own refusal AT A FIELD, raised from a validator. A `ValueError` from a model
-#: validator is reported at the model as a whole with a "Value error," prefix; this is how a
-#: validator names the argument it is about instead (`domains.ToolInput.needs_met`). Exempt only
-#: inside a pydantic validator, like the built-ins above.
-VALIDATOR_REFUSAL = "pydantic.ValidationError.from_exception_data"
-CLASS_HOOK_ERROR = "builtins.TypeError"
-ABSTRACT_ERROR = "builtins.NotImplementedError"
 #: Pydantic's validator decorators, and the wrappers a validator function is passed to.
 VALIDATOR_DECORATORS = frozenset({"field_validator", "model_validator"})
 VALIDATOR_WRAPPERS = frozenset({"AfterValidator", "BeforeValidator", "PlainValidator"})
 PYDANTIC = "pydantic"
 CLASS_HOOKS = frozenset({"__init_subclass__", "__class_getitem__"})
 METACLASS_BASES = frozenset({"builtins.type", "abc.ABCMeta", "enum.EnumMeta", "enum.EnumType"})
-ABSTRACT_DECORATOR = "abc.abstractmethod"
 BUILTIN_PREFIX = "builtins."
 BUILTIN_NAMES = frozenset(dir(builtins))
 
@@ -266,7 +161,6 @@ TS_KEYWORDS = frozenset({
 #: The tokens around a member's name: after an access, before a key's colon (or `?:`).
 TS_MEMBER_ACCESS = frozenset({".", "?."})
 TS_MEMBER_KEY = frozenset({":", "?"})
-TS_IMPORT = "import"
 TS_DYNAMIC_IMPORT_FOLLOWERS = frozenset({"(", "."})
 TS_STATEMENT_END = ";"
 TS_DATA_LINE = ("export", "const")
@@ -738,7 +632,7 @@ class TypeScriptLexer(Lexer):
             row, kind, text = raw[at]
             starts_line = at == 0 or raw[at - 1][0] != row
             follower = raw[at + 1][2] if at + 1 < len(raw) else ""
-            if (kind is TsToken.NAME and text == TS_IMPORT and starts_line
+            if (kind is TsToken.NAME and text == "import" and starts_line
                     and follower not in TS_DYNAMIC_IMPORT_FOLLOWERS):
                 while at < len(raw) and raw[at][1] is not TsToken.STRING \
                         and raw[at][2] != TS_STATEMENT_END:
@@ -1125,15 +1019,19 @@ class ForeignRaises(ModuleScan):
         """D5: the built-ins a library's protocol requires."""
         called = [d.func if isinstance(d, ast.Call) else d for d in fn.decorator_list]
         decorators = {source.bindings.qualify(d) for d in called}
-        if qualified in VALIDATOR_ERRORS or qualified == VALIDATOR_REFUSAL:
+        # D5: pydantic's own refusal AT A FIELD, raised from a validator. A `ValueError` from a model
+        # validator is reported at the model as a whole with a "Value error," prefix; this is how a
+        # validator names the argument it is about instead (`domains.ToolInput.needs_met`). Exempt only
+        # inside a pydantic validator, like the built-ins above.
+        if qualified in VALIDATOR_ERRORS or qualified == "pydantic.ValidationError.from_exception_data":
             validating = [d is not None and d.split(".")[0] == PYDANTIC and d.rpartition(".")[2] in VALIDATOR_DECORATORS
                           for d in decorators]
             return fn.name in validators or any(validating)
-        if qualified == CLASS_HOOK_ERROR:
+        if qualified == "builtins.TypeError":
             metaclass = [] if owner is None else [source.bindings.qualify(b) in METACLASS_BASES for b in owner.bases]
             return fn.name in CLASS_HOOKS or any(metaclass)
-        if qualified == ABSTRACT_ERROR:
-            return ABSTRACT_DECORATOR in decorators
+        if qualified == "builtins.NotImplementedError":
+            return "abc.abstractmethod" in decorators
         return False
 
     @staticmethod
@@ -1505,8 +1403,6 @@ class UndocumentedArguments(ModuleScan):
               "entry for every parameter but `self` and `cls`")
     source = NO_SOURCE
     not_a_fix = "an `Args:` entry that only repeats the parameter's name (`row: The row.`)"
-    #: The line a docstring's list of arguments begins with.
-    HEADING: ClassVar[str] = "Args:"
     #: What a method's first parameter is named: the class says what it is, so no entry is asked for it.
     OWN: ClassVar[frozenset[str]] = frozenset({"self", "cls"})
 
@@ -1578,7 +1474,8 @@ class UndocumentedArguments(ModuleScan):
             where there is no docstring or no such section.
         """
         lines = (ast.get_docstring(function) or "").splitlines()
-        headings = [at for at, line in enumerate(lines) if line.strip() == cls.HEADING]
+        # The line a docstring's list of arguments begins with.
+        headings = [at for at, line in enumerate(lines) if line.strip() == "Args:"]
         if not headings:
             return frozenset()
         section = list(itertools.takewhile(str.strip, lines[headings[0] + 1:]))
@@ -1653,7 +1550,8 @@ class StringFormats(ModuleScan):
             One finding for each, quoting it.
         """
         for row, kind, text in TypeScriptLexer._raw(source):
-            if kind is TsToken.STRING and text.startswith(TEMPLATE_QUOTE) and TEMPLATE_FILL in text:
+            # a template literal that fills in a value
+            if kind is TsToken.STRING and text.startswith("`") and TEMPLATE_FILL in text:
                 written = text[:QUOTED]
                 detail = f"{written}: {Filling.TEMPLATE.value}"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)
@@ -1671,7 +1569,8 @@ class StringFormats(ModuleScan):
         match node:
             case ast.JoinedStr() if cls.filled(node):
                 return Filling.FORMATTED
-            case ast.Call(func=ast.Attribute(attr=method)) if method == FORMAT:
+            # `str.format` fills a text template
+            case ast.Call(func=ast.Attribute(attr=method)) if method == "format":
                 return Filling.FORMAT_METHOD
             case ast.BinOp(op=ast.Mod(), left=ast.Constant(value=str())):
                 return Filling.PERCENT
@@ -1801,8 +1700,6 @@ class ConstantsOutsideSettings(ModuleScan):
     source = NO_SOURCE
     not_a_fix = ('moving the value onto a class, an instance attribute or a function default, or into a second '
                  '"constants" module that is not the settings file')
-    #: What a finding names as where a name at module level is bound; in a class, it names the class.
-    MODULE: ClassVar[str] = "the module"
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each name a module binds to a fixed value.
@@ -1820,7 +1717,8 @@ class ConstantsOutsideSettings(ModuleScan):
         for owner, name, value, line in self.bound(source, population):
             if self.fixed(value, source.bindings):
                 written = ast.unparse(value)[:QUOTED]
-                where = self.MODULE if owner is None else owner
+                # What a finding names as where a name at module level is bound; in a class, it names the class.
+                where = "the module" if owner is None else owner
                 detail = f"`{name} = {written}` in {where}"
                 yield Finding(path=source.path, line=line, measure=self.measure, detail=detail)
 
@@ -2014,7 +1912,7 @@ class TextKeyedDictionaries(ModuleScan):
             case ast.Dict(keys=keys):
                 texts = [key is not None and StringFormats.text(key) for key in keys]
                 return any(texts)
-            case ast.Call(func=func, keywords=keywords) if bindings.qualify(func) == BUILTIN_DICT:
+            case ast.Call(func=func, keywords=keywords) if bindings.qualify(func) == "builtins.dict":
                 named = [keyword.arg is not None for keyword in keywords]
                 return any(named)
             case _:
@@ -2206,7 +2104,8 @@ class TextKeyReads(Scan):
                 typed = bindings.qualify(value) or ""
                 return typed.partition(".")[0] not in TYPE_MODULES and typed not in BUILTIN_TYPES
             case ast.Call(func=ast.Attribute(attr=method), args=[ast.Constant(value=str() as key), *_]):
-                return method == GET and not key.startswith(PATH_MARK) and URL_MARK not in key
+                # a dictionary read by a text key, not a request's path or address
+                return method == "get" and not key.startswith("/") and "://" not in key
             case _:
                 return False
 
@@ -2223,7 +2122,7 @@ class TextKeyReads(Scan):
         after = [text for _, _, text in raw[4:]] + [""]
         for (_, kind, before), (row, _, opened), (_, key_kind, key), (_, _, closed), then in zip(
                 raw, raw[1:], raw[2:], raw[3:], after):
-            subscript = opened == OPEN and closed == CLOSE and key_kind is TsToken.STRING and TEMPLATE_FILL not in key
+            subscript = opened == "[" and closed == "]" and key_kind is TsToken.STRING and TEMPLATE_FILL not in key
             if subscript and then != ASSIGNMENT and self.ends_a_value(kind, before):
                 detail = f"`{before}[{key}]`"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)
@@ -2309,9 +2208,8 @@ class StructureArea(Area):
         Returns:
             The structure.
         """
-        held = tree.settings.table.get(StructureArea.name)
-        if held is not None:
-            given = Structure.model_validate(held)
+        given = tree.settings.structure
+        if given is not None:
             whole = any(app.root in (".", "") for app in given.applications)
             last = () if whole else (Application(name=".", root="."),)
             return given.model_copy(update={"applications": (*given.applications, *last)})
