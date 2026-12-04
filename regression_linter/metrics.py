@@ -40,6 +40,8 @@ ENTERPRISE_PATTERNS = ('Fowler, with Rice, Foemmel, Hieatt, Mee and Stafford, "P
 PRAGMATIC_PROGRAMMER = ('Thomas and Hunt, "The Pragmatic Programmer", 20th Anniversary Edition (2019; first '
                         'published 1999), Topic 9, "DRY—The Evils of Duplication": every piece of a system\'s '
                         "knowledge has one authoritative, unambiguous representation, database schemas included")
+REFACTORING_TO_PATTERNS = ('Kerievsky, "Refactoring to Patterns" (2004), chapter 4, "Code Smells": the smell '
+                           "Solution Sprawl")
 
 
 class Better(StrEnum):
@@ -57,6 +59,7 @@ class Antipattern(StrEnum):
     RIPPLE_EFFECT = "ripple effect"            # RIPPLE_EFFECT_ANALYSIS
     DATA_CLUMPS = "data clumps"                # REFACTORING
     DUPLICATION = "duplication"                # PRAGMATIC_PROGRAMMER, its topic "DRY—The Evils of Duplication"
+    SOLUTION_SPRAWL = "solution sprawl"        # REFACTORING_TO_PATTERNS, one of its chapter's smells
 
 
 #: The work that names each antipattern. It is independent of a metric's `source`, the work its measure is drawn
@@ -68,6 +71,7 @@ NAMED_BY: Mapping[Antipattern, str] = MappingProxyType({
     Antipattern.RIPPLE_EFFECT: RIPPLE_EFFECT_ANALYSIS,
     Antipattern.DATA_CLUMPS: REFACTORING,
     Antipattern.DUPLICATION: PRAGMATIC_PROGRAMMER,
+    Antipattern.SOLUTION_SPRAWL: REFACTORING_TO_PATTERNS,
 })
 
 
