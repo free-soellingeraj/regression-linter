@@ -3,14 +3,8 @@ reads, grouped by what reads them. A value one place reads is written in that pl
 
 Each group is a frozen model with a default for each field, and one instance of it, read by name
 (`from regression_linter.settings import STRUCTURE`, then `STRUCTURE.window`). What a repository may change is
-what is left out (`[tool.regression-linter]` `exclude` and `extend-exclude`, over the default list); the rest are
-the tool's own.
-
-A LANGUAGE HAS ONE GROUP: `PYTHON`, `TYPESCRIPT`, `SWIFT`, each a `LanguageSettings`. What is one language's is in
-its group and nowhere else: the suffixes of its files, what its tests are called, what of it is left out, and the
-words its readers look for. `regression_linter.readers.languages` pairs each `Language` with its group, and the
-code that is no one language's (the tree's reader, the default exclusion, what a source file is) reads every
-group through that pairing. Another language is another group there.
+what is left out (`[tool.regression-linter]` `exclude` and `extend-exclude`, over `READING.exclude_default`); the
+rest are the tool's own.
 """
 from __future__ import annotations
 
@@ -40,6 +34,14 @@ class CouplingSettings(SettingsGroup):
     """The coupling gate."""
     #: How many of a cause's dependencies or files are named before the rest are counted.
     named: int = 12
+    #: What a Python component leaves out: its tests and their helpers, and its migrations.
+    python_left_out: tuple[str, ...] = ("*/tests/*", "*/test_*.py", "*/conftest.py", "*/migrations/*")
+    #: Where Apple's Swift OpenAPI generator puts each closed set: the OpenAPI document's
+    #: `components.schemas`, as `Components.Schemas.<Set>`.
+    swift_sets: tuple[str, ...] = ("Components", "Schemas")
+    #: Where openapi-typescript puts each closed set: the same document's `components.schemas`, so the
+    #: set's own type is `components['schemas']['<Set>']`.
+    typescript_sets: str = "schemas"
     #: How many tables and how many closed sets `--sites` names, the most sites first.
     shown_sites: int = 10
 
@@ -49,6 +51,17 @@ class DictionariesSettings(SettingsGroup):
     #: The names a dictionary type is written under.
     dictionaries: frozenset[str] = frozenset({"dict", "Dict", "Mapping", "MutableMapping", "OrderedDict", "defaultdict",
         "MappingProxyType"})
+
+
+class MadeOfSettings(SettingsGroup):
+    """What a change is made of."""
+    #: Swift's words for a function (only `func` is followed by a name) and a type; after `class`, the words that make
+    #: it a modifier.
+    swift_functions: frozenset[str] = frozenset({"func", "init", "deinit", "subscript"})
+    swift_types: frozenset[str] = frozenset({"class", "struct", "enum", "actor", "extension", "protocol"})
+    #: TypeScript's words for a type; before a parameter list, the words that make it no function's; the words that bind
+    #: a name; and the words no function's head holds.
+    ts_types: frozenset[str] = frozenset({"class", "interface", "enum"})
 
 
 class ProfileSettings(SettingsGroup):
@@ -62,11 +75,12 @@ class ProfileSettings(SettingsGroup):
 
 class ReadingSettings(SettingsGroup):
     """How a tree is read, and what every area leaves out."""
-    #: What the numbers leave out by default that is no one language's, as ruff's `exclude` is: folders of tests, and
-    #: migrations. Each language adds its own (`LanguageSettings.excluded`), and the files `.gitattributes` marks
-    #: generated are left out too. A repository's `exclude` replaces all of it; its `extend-exclude` adds to it. What
-    #: git ignores is never read: the tree is the files git tracks.
-    exclude_default: tuple[str, ...] = ("tests/", "test/", "testing/", "migrations/")
+    #: What the numbers leave out by default, as ruff's `exclude` is: tests and their helpers, migrations, type
+    #: declaration files; and, where `exclude_generated` holds, the files `.gitattributes` marks generated. A
+    #: repository's `exclude` replaces both; its `extend-exclude` adds to them. What git ignores is never read: the tree
+    #: is the files git tracks.
+    exclude_default: tuple[str, ...] = ("tests/", "test/", "__tests__/", "Tests/", "testing/", "test_*.py", "*_test.py",
+        "conftest.py", "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "*Tests.swift", "migrations/", "*.d.ts")
 
 
 class RegexesSettings(SettingsGroup):
@@ -95,18 +109,38 @@ class RepresentationsSettings(SettingsGroup):
 
 
 class SourcesSettings(SettingsGroup):
-    """What a source file is, besides the code and the tests of each language (`LanguageSettings`)."""
-    #: Code by suffix, in no language the linter reads. Prose (`.md`, `.txt`) and configuration (`.json`, `.toml`,
-    #: `.yaml`, `.hcl`, `.conf`) are not source.
-    source_rule_suffixes: frozenset[str] = frozenset({".cjs", ".mts", ".sh", ".tf", ".tftpl", ".sql", ".css", ".html",
-        ".mako"})
-    #: A test in any language, as patterns (`quality.table.Exclusion`): a file in a folder of tests, or named so.
-    source_rule_tests: tuple[str, ...] = ("tests/", "test_*", "*_test.sh", "*.test.mjs")
+    """What a source file is."""
+    #: Code by suffix. Prose (`.md`, `.txt`) and configuration (`.json`, `.toml`, `.yaml`,
+    #: `.hcl`, `.conf`) are not source.
+    source_rule_suffixes: frozenset[str] = frozenset({".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".mts", ".swift",
+        ".sh", ".tf", ".tftpl", ".sql", ".css", ".html", ".mako"})
+    #: A file in a directory of one of these names is a test.
+    source_rule_test_dirs: frozenset[str] = frozenset({"tests", "Tests", "__tests__"})
+    #: A file whose name starts or ends so is a test.
+    source_rule_test_prefixes: tuple[str, ...] = ("test_",)
+    source_rule_test_endings: tuple[str, ...] = ("_test.py", "_test.sh", ".test.ts", ".test.tsx", ".test.mjs",
+        ".spec.ts", "Tests.swift")
+    source_rule_test_names: frozenset[str] = frozenset({"conftest.py"})
 
 
 class SourceGraphSettings(SettingsGroup):
     """The readers of source files."""
+    #: The web's one path alias (`tsconfig.json` `paths`), and what it stands for.
+    ts_alias: str = "@/"
     quotes: str = "\"'`"
+    swift_block_string: str = '"""'
+    #: The words that may stand before a Swift declaration's keyword, besides its attributes.
+    swift_modifiers: frozenset[str] = frozenset({"public", "package", "internal", "open", "private", "fileprivate",
+        "final", "nonisolated", "static", "lazy", "dynamic", "override", "mutating", "nonmutating", "indirect",
+        "convenience", "required", "weak", "unowned", "optional"})
+    #: How many tokens a `for` loop's pattern, or a closure's signature before its `in`, is read over.
+    swift_signature_reach: int = 64
+    #: The keywords that open a TypeScript top-level statement: where one declaration's text ends at the
+    #: latest, when it has no semicolon.
+    ts_statements: frozenset[str] = frozenset({"export", "import", "type", "const", "let", "var", "function",
+        "interface", "class", "enum", "declare", "async"})
+    #: The TypeScript declarations whose text can hold a closed set's members.
+    ts_holding: frozenset[str] = frozenset({"type", "const", "let", "var", "enum"})
     #: How many texts `Comments.strip_c` keeps its answer for: every TypeScript and Swift file of two
     #: trees (a change's base and its head), each read with its strings and without.
     stripped_kept: int = 2048
@@ -117,6 +151,9 @@ class SourceGraphSettings(SettingsGroup):
     subscript_after: frozenset[str] = frozenset({")", "]", "?", "!", "."})
     #: The marks a subject of a comparison is written with, between its words (`self.kind`, `a?.b`).
     subject_marks: frozenset[str] = frozenset({".", "?", "!"})
+    #: The functions a Python catch-all raises through by name (`CatchAll.LOUD`): `typing.assert_never`. A
+    #: `raise` statement is read from the syntax tree; any other function that raises is not known.
+    python_raising: frozenset[str] = frozenset({"assert_never"})
     #: The words that leave a Swift or TypeScript arm other than by raising: one anywhere in an arm makes
     #: it silent, even inside a closure or a loop of its own.
     escaping: frozenset[str] = frozenset({"return", "break", "continue", "fallthrough"})
@@ -127,6 +164,8 @@ class SpreadSettings(SettingsGroup):
     #: How many recent merges the yardstick reads, and how many processes read them.
     history: int = 200
     workers: int = 4
+    #: The Swift keyword a set is declared again with.
+    swift_enum: str = "enum"
     #: How long a Swift or TypeScript place's line may be, shown as its name.
     shown_line: int = 72
 
@@ -168,6 +207,7 @@ class StructureSettings(SettingsGroup):
     assignment: str = "="
     string_token: str = "S"
     number_token: str = "N"
+    ts_statement_end: str = ";"
     #: The most lines a function's body runs to before it is long.
     long_functions_most: int = 25
     #: The histogram's bins, each by the most lines it holds; a last bin holds every longer function.
@@ -177,118 +217,12 @@ class StructureSettings(SettingsGroup):
     repeated_constants_long: int = 6
 
 
-class LanguageSettings(SettingsGroup):
-    """One language the linter reads: what every language says of itself, and all that the code which is no one
-    language's reads of it. A language's own group adds the words and choices only its own readers read."""
-    #: The files measured as the language, by suffix.
-    suffixes: tuple[str, ...]
-    #: The other suffixes its code is written under: read as the language where a change is read, never measured.
-    also_code: tuple[str, ...] = ()
-    #: What its test runner calls a test, as patterns of the file's name. None, and every file of the language under
-    #: a folder a repository names as its tests is one.
-    tests: tuple[str, ...] = ()
-    #: Its other tests, their helpers and their folders, as patterns.
-    also_tests: tuple[str, ...] = ()
-    #: Its other files left out by default.
-    left_out: tuple[str, ...] = ()
-
-    @property
-    def code(self) -> tuple[str, ...]:
-        """Every suffix its code is written under."""
-        return (*self.suffixes, *self.also_code)
-
-    @property
-    def every_test(self) -> tuple[str, ...]:
-        """Every pattern a test of it, or a test's helper, is named by."""
-        return (*self.tests, *self.also_tests)
-
-    @property
-    def excluded(self) -> tuple[str, ...]:
-        """What of it the numbers leave out by default: its tests and their helpers, and `left_out`."""
-        return (*self.every_test, *self.left_out)
-
-
-class PythonSettings(LanguageSettings):
-    """Python: read through its syntax tree (`ast`)."""
-    #: The suffix of a module's file.
-    module: str = ".py"
-    suffixes: tuple[str, ...] = (module,)
-    tests: tuple[str, ...] = ("test_*.py",)
-    also_tests: tuple[str, ...] = ("*_test.py", "conftest.py")
-    #: The file that makes a folder a package.
-    package: str = "__init__.py"
-    #: What a component of it leaves out, as patterns of the whole path: its tests and their helpers, and its
-    #: migrations.
-    component_left_out: tuple[str, ...] = ("*/tests/*", "*/test_*.py", "*/conftest.py", "*/migrations/*")
-    #: The functions a catch-all raises through by name (`CatchAll.LOUD`): `typing.assert_never`. A `raise` statement
-    #: is read from the syntax tree; any other function that raises is not known.
-    raising: frozenset[str] = frozenset({"assert_never"})
-
-
-class SwiftSettings(LanguageSettings):
-    """Swift: read through its tokens."""
-    suffixes: tuple[str, ...] = (".swift",)
-    also_tests: tuple[str, ...] = ("Tests/", "*Tests.swift")
-    #: Its words for a function (only `func` is followed by a name) and for a type.
-    functions: frozenset[str] = frozenset({"func", "init", "deinit", "subscript"})
-    types: frozenset[str] = frozenset({"class", "struct", "enum", "actor", "extension", "protocol"})
-    #: The words that may stand before a declaration's keyword, besides its attributes.
-    modifiers: frozenset[str] = frozenset({"public", "package", "internal", "open", "private", "fileprivate", "final",
-        "nonisolated", "static", "lazy", "dynamic", "override", "mutating", "nonmutating", "indirect", "convenience",
-        "required", "weak", "unowned", "optional"})
-    #: What opens and closes a string of several lines.
-    block_string: str = '"""'
-    #: How many tokens a `for` loop's pattern, or a closure's signature before its `in`, is read over.
-    signature_reach: int = 64
-    #: The keyword a closed set is declared again with (`enum Label: String { … }`).
-    set_keyword: str = "enum"
-    #: Where Apple's Swift OpenAPI generator puts each closed set: the OpenAPI document's `components.schemas`, as
-    #: `Components.Schemas.<Set>`.
-    generated_sets: tuple[str, ...] = ("Components", "Schemas")
-
-
-class TypeScriptSettings(LanguageSettings):
-    """TypeScript: read through its tokens."""
-    suffixes: tuple[str, ...] = (".ts", ".tsx")
-    also_code: tuple[str, ...] = (".js", ".mjs")
-    tests: tuple[str, ...] = ("*.test.ts", "*.test.tsx")
-    also_tests: tuple[str, ...] = ("__tests__/", "*.spec.ts", "*.spec.tsx")
-    #: Its type declaration files.
-    left_out: tuple[str, ...] = ("*.d.ts",)
-    #: The other suffixes an import's specifier may leave off: tried after `suffixes` and before `also_code`,
-    #: TypeScript's own order.
-    also_resolved: tuple[str, ...] = (".d.ts", ".mts")
-    #: The web's one path alias (`tsconfig.json` `paths`), and what it stands for.
-    alias: str = "@/"
-    #: Its words for a type.
-    types: frozenset[str] = frozenset({"class", "interface", "enum"})
-    #: The keywords that open a top-level statement: where one declaration's text ends at the latest, when it has no
-    #: semicolon.
-    statements: frozenset[str] = frozenset({"export", "import", "type", "const", "let", "var", "function", "interface",
-        "class", "enum", "declare", "async"})
-    statement_end: str = ";"
-    #: The declarations whose text can hold a closed set's members.
-    holding: frozenset[str] = frozenset({"type", "const", "let", "var", "enum"})
-    #: Its reserved and contextual keywords. One is a name where it is a member's: after an access, or before a
-    #: key's colon.
-    keywords: frozenset[str] = frozenset({
-        "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue", "debugger",
-        "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "from",
-        "function", "if", "implements", "import", "in", "infer", "instanceof", "interface", "is", "keyof", "let",
-        "namespace", "new", "null", "of", "private", "protected", "public", "readonly", "return", "satisfies", "static",
-        "super", "switch", "this", "throw", "true", "try", "type", "typeof", "undefined", "unique", "var", "void",
-        "while", "with", "yield"})
-    #: Where openapi-typescript puts each closed set: the OpenAPI document's `components.schemas`, so the set's own
-    #: type is `components['schemas']['<Set>']`.
-    generated_sets: str = "schemas"
-
-
 ANNOTATIONS = AnnotationsSettings()
 CHANGE_FILES = ChangeFilesSettings()
 COUPLING = CouplingSettings()
 DICTIONARIES = DictionariesSettings()
+MADE_OF = MadeOfSettings()
 PROFILE = ProfileSettings()
-PYTHON = PythonSettings()
 READING = ReadingSettings()
 REGEXES = RegexesSettings()
 REPRESENTATIONS = RepresentationsSettings()
@@ -296,5 +230,3 @@ SOURCES = SourcesSettings()
 SOURCE_GRAPH = SourceGraphSettings()
 SPREAD = SpreadSettings()
 STRUCTURE = StructureSettings()
-SWIFT = SwiftSettings()
-TYPESCRIPT = TypeScriptSettings()

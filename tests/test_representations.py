@@ -24,7 +24,7 @@ from regression_linter.floors import Keeping
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import Checkout, PythonReader, SwiftReader, Tokens, TypeScriptReader
-from regression_linter.settings import PYTHON, REPRESENTATIONS
+from regression_linter.settings import COUPLING, REPRESENTATIONS
 
 SETUP = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
          "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=base")
@@ -51,7 +51,7 @@ APPLICATION = Application(folder=SHOP, import_root="services/shop", sets=f"{SHOP
                                         repositories=f"{SHOP}/repositories"))
 SURVEYED = Surveyed(
     components=(PythonComponent(name=Part.SHOP, folders=(SHOP,), import_roots=("services/shop",),
-                                left_out=PYTHON.component_left_out),
+                                left_out=COUPLING.python_left_out),
                 TypeScriptComponent(name=Part.WEB, folders=("web/lib",), app="web"),
                 SwiftComponent(name=Part.APP, folders=(APP,))),
     applications=(APPLICATION,),

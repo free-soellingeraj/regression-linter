@@ -28,7 +28,7 @@ from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import (Checkout, ListingKind, PythonReader, SwiftReader,
                                                     TypeScriptReader)
-from regression_linter.settings import PYTHON
+from regression_linter.settings import COUPLING
 
 SETUP = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
          "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=base")
@@ -56,7 +56,7 @@ class Part(StrEnum):
 
 
 SHOP_COMPONENT = PythonComponent(name=Part.SHOP, folders=(SHOP,), import_roots=("services/shop",),
-                                 left_out=PYTHON.component_left_out)
+                                 left_out=COUPLING.python_left_out)
 APPLICATION = Application(folder=SHOP, import_root="services/shop", sets=SETS,
                           tables=Tables(name=Part.SHOP_TABLES, models=f"{SHOP}/models",
                                         repositories=f"{SHOP}/repositories"))

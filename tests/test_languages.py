@@ -1,75 +1,9 @@
-"""Each language's config; its code and tests by path, read from it; a made-up language read from its config alone;
-and the paths a Python test names in its strings."""
+"""Each language's code and tests by path, and the paths a Python test names in its strings."""
 from __future__ import annotations
-
-import pathlib
-import subprocess
 
 import pytest
 
-from quality.area import Tree
-from quality.structure_ratchet import LEXERS
-from quality.table import Exclusion
-from regression_linter.changes.made_of import BRACED
-from regression_linter.changes.spread import READINGS
-from regression_linter.coupling.metrics import COMPONENTS
-from regression_linter.readers.languages import CONFIGS, Language, Named
-from regression_linter.settings import READING, LanguageSettings
-
-
-def test_every_language_has_a_config_of_its_own_and_no_suffix_is_measured_as_two() -> None:
-    assert set(CONFIGS) == set(Language)
-    assert len({id(config) for config in CONFIGS.values()}) == len(Language)
-    measured = [suffix for language in Language for suffix in language.config.suffixes]
-    assert len(measured) == len(set(measured))
-
-
-@pytest.mark.parametrize("path, measured, written_in", [
-    ("shop/orders.py", Language.PYTHON, Language.PYTHON),
-    ("web/lib/cart.tsx", Language.TYPESCRIPT, Language.TYPESCRIPT),
-    ("web/lib/globals.d.ts", Language.TYPESCRIPT, Language.TYPESCRIPT),
-    ("app/Sources/Cart.swift", Language.SWIFT, Language.SWIFT),
-    pytest.param("web/build.mjs", None, Language.TYPESCRIPT, id="code of a language that the tree does not measure"),
-    ("app/Cart.kt", None, None),
-    ("README.md", None, None),
-])
-def test_a_files_language_is_the_one_whose_config_names_its_suffix(path: str, measured: Language | None,
-                                                                   written_in: Language | None) -> None:
-    assert (Language.measured(path), Language.of(path)) == (measured, written_in)
-
-
-def test_the_default_exclusion_is_the_general_list_and_each_languages_own() -> None:
-    patterns = Exclusion.default().patterns
-    own = [pattern for language in Language for pattern in language.config.excluded]
-    assert patterns == (*READING.exclude_default, *own) and len(patterns) == len(set(patterns))
-    assert set(patterns) == {"tests/", "test/", "testing/", "migrations/", "test_*.py", "*_test.py", "conftest.py",
-                             "__tests__/", "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "*.d.ts", "Tests/",
-                             "*Tests.swift"}
-
-
-def test_a_language_is_read_from_its_config_alone(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A made-up config, of Kotlin, put in Swift's place: the tree's reader, the default exclusion and the answers by
-    path follow it, with no word of Kotlin anywhere else."""
-    kotlin = LanguageSettings(suffixes=(".kt",), also_code=(".kts",), tests=("*Test.kt",),
-                              also_tests=("kotlinTest/",), left_out=("*.gen.kt",))
-    monkeypatch.setitem(CONFIGS, Language.SWIFT, kotlin)
-    for path in ("app/Cart.kt", "app/CartTest.kt", "app/kotlinTest/Fake.kt", "app/Api.gen.kt", "app/Cart.swift",
-                 "build.gradle.kts"):
-        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / path).write_text("val x = 1\n", encoding="utf-8")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
-    assert Tree(tmp_path).paths == ("app/Cart.kt",)
-    assert Language.measured("app/Cart.kt") is Language.SWIFT and Language.measured("app/Cart.swift") is None
-    assert Language.of("build.gradle.kts") is Language.SWIFT
-    in_tests = [path for path in ("t/CartTest.kt", "t/Fake.kt", "t/CartTest.kts") if Language.SWIFT.is_test(path)]
-    assert in_tests == ["t/CartTest.kt"]
-
-
-def test_each_reader_of_a_languages_syntax_is_kept_by_its_language() -> None:
-    for readers in (LEXERS, COMPONENTS, BRACED, READINGS):
-        assert readers and all(reader.language is language for language, reader in readers.items())
-    assert set(COMPONENTS) == set(Language)
+from regression_linter.readers.languages import Language, Named
 
 
 @pytest.mark.parametrize("language, path, code, test", [

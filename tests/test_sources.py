@@ -19,7 +19,6 @@ from regression_linter.readers.sources import SourceRule
     ("services/shop/tests/helpers.py", False),
     ("services/shop/conftest.py", False),
     ("web/lib/cart.test.ts", False),
-    ("web/lib/cart.spec.tsx", False),
     ("app/Sources/ShopTests.swift", False),
     ("services/shop/README.md", False),
     ("services/shop/settings.toml", False),

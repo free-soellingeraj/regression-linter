@@ -1,35 +1,36 @@
 """WHAT A SOURCE FILE IS: code, by its suffix or its name, or a script by its shebang; never a test, prose or
-configuration. The suffixes of each language's code and the names of its tests are its config's
-(`regression_linter.readers.languages`); those of code and tests in no language the linter reads are conventions, the
-package's own (`SOURCES`)."""
+configuration. The suffixes of code and the names of tests are conventions, the package's own."""
 from __future__ import annotations
 
 import pathlib
 
-from quality.table import Exclusion
 from regression_linter.config import RepoPath
-from regression_linter.readers.languages import Language
 from regression_linter.settings import SOURCES
 
 
 class SourceRule:
     """What a source file is: code, by suffix or name, or a script by its
     shebang; never a test, prose or configuration."""
-    #: Code by suffix: each language's, and the code in no language the linter reads. Prose (`.md`, `.txt`) and
-    #: configuration (`.json`, `.toml`, `.yaml`, `.hcl`, `.conf`) are not source.
-    SUFFIXES = SOURCES.source_rule_suffixes | {suffix for language in Language for suffix in language.config.code}
+    #: Code by suffix. Prose (`.md`, `.txt`) and configuration (`.json`, `.toml`, `.yaml`,
+    #: `.hcl`, `.conf`) are not source.
+    SUFFIXES = SOURCES.source_rule_suffixes
     #: A Dockerfile, by its name or as `<name>.Dockerfile`.
     DOCKERFILE = "Dockerfile"
-    #: A test, as patterns (`Exclusion.matches`): a test in any language, and each language's own and their helpers.
-    TESTS = (*SOURCES.source_rule_tests,
-             *(pattern for language in Language for pattern in language.config.every_test))
+    #: A file in a directory of one of these names is a test.
+    TEST_DIRS = SOURCES.source_rule_test_dirs
+    #: A file whose name starts or ends so is a test.
+    TEST_PREFIXES = SOURCES.source_rule_test_prefixes
+    TEST_ENDINGS = SOURCES.source_rule_test_endings
+    TEST_NAMES = SOURCES.source_rule_test_names
     SHEBANG = b"#!"
 
     def __init__(self, root: pathlib.Path) -> None:
         self.root = root
 
     def is_test(self, path: RepoPath) -> bool:
-        return any(Exclusion.matches(pattern, path) for pattern in self.TESTS)
+        p = pathlib.PurePosixPath(path)
+        return (bool(self.TEST_DIRS & set(p.parts[:-1])) or p.name in self.TEST_NAMES
+                or p.name.startswith(self.TEST_PREFIXES) or p.name.endswith(self.TEST_ENDINGS))
 
     def is_code(self, path: RepoPath) -> bool:
         p = pathlib.PurePosixPath(path)

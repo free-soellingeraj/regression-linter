@@ -120,7 +120,7 @@ from typing import ClassVar
 from regression_linter.changes.files import NamedToday
 from regression_linter.changes.spread import Declared
 from regression_linter.config import Alias, Changes, Duplication, Repository
-from regression_linter.coupling.metrics import Surveyed
+from regression_linter.coupling.metrics import PythonComponent, Surveyed, SwiftComponent, TypeScriptComponent
 from regression_linter.floors import Answer, Finding, Floor, Frozen, Keeping, Kept, Standing
 from regression_linter.metrics import NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Antipattern, Better, Metric
 from regression_linter.readers.languages import Language
@@ -129,8 +129,11 @@ from regression_linter.readers.source_graph import (Binding, Checkout, ListingRe
                                                     SwiftListings, SwiftReader, SwiftWord, Token, TypeScriptListings,
                                                     TypeScriptReader)
 from regression_linter.readers.sources import SourceRule
-from regression_linter.settings import REPRESENTATIONS, SWIFT
+from regression_linter.settings import REPRESENTATIONS, SOURCE_GRAPH
 
+#: Each language's files, by their suffixes, as the coupling gate reads them.
+SUFFIXES: Mapping[Language, tuple[str, ...]] = {
+    component.language: component.suffixes for component in (PythonComponent, TypeScriptComponent, SwiftComponent)}
 #: The mark Swift and TypeScript write after a name to read it as present (`a!.b`), and the one before a `.` that
 #: reads past an absent value (`a?.b`).
 FORCED, CHAINED = "!", "?"
@@ -163,7 +166,7 @@ SWIFT_STORING = frozenset({Keyword.STRUCT, Keyword.CLASS})
 #: The Swift words that declare a property.
 SWIFT_PROPERTY = frozenset({SwiftWord.LET, SwiftWord.VAR})
 #: The Swift words that can follow `class` where it declares no type (`class func`, `class var`).
-SWIFT_NOT_A_NAME = SWIFT.modifiers | {"func", "var", "let", "subscript", "init", "deinit", "typealias"}
+SWIFT_NOT_A_NAME = SOURCE_GRAPH.swift_modifiers | {"func", "var", "let", "subscript", "init", "deinit", "typealias"}
 #: The Swift words that make a `var`'s braces observers of a stored value, not a getter.
 SWIFT_OBSERVERS = frozenset({Keyword.WILL_SET, Keyword.DID_SET})
 
@@ -1621,9 +1624,9 @@ class Census:
     def paths(self) -> Mapping[Language, tuple[Path, ...]]:
         """Each language's files under the repository's roots (`Changes.roots`), but those never opened."""
         found: dict[Language, tuple[Path, ...]] = {}
-        for language in Language:
+        for language, suffixes in SUFFIXES.items():
             kept = [p for p in self.checkout.files if p.split("/")[0] in self.changes.roots
-                    and p.endswith(language.config.suffixes) and self.surveyed.opened(p)]
+                    and p.endswith(suffixes) and self.surveyed.opened(p)]
             found[language] = tuple(kept)
         return found
 

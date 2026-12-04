@@ -117,7 +117,7 @@ from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import (Checkout, Lexeme, Listing, ListingKind, Path, PythonReader,
                                                     SwiftListings, SwiftReader, Token, TypeScriptListings,
                                                     TypeScriptReader)
-from regression_linter.settings import COUPLING, SPREAD, SWIFT, TYPESCRIPT
+from regression_linter.settings import COUPLING, SOURCE_GRAPH, SPREAD
 
 #: A JSON document, as data foreign to this program: parsed, then walked by its shape (`JsonRegistrations`).
 JSON: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
@@ -752,8 +752,8 @@ class SwiftReading(Reading):
     """A Swift file: its strings blanked, a case's name as written (`post`, `Carrier.post`), and each
     enum's cases with their raw values."""
     language: ClassVar[Language] = Language.SWIFT
-    declaring: ClassVar[frozenset[str]] = frozenset({SWIFT.set_keyword})
-    shown: ClassVar[str] = SWIFT.set_keyword
+    declaring: ClassVar[frozenset[str]] = frozenset({SPREAD.swift_enum})
+    shown: ClassVar[str] = SPREAD.swift_enum
 
     def read(self, path: Path, text: str) -> Read:
         swift = SwiftReader({path: text})
@@ -772,7 +772,7 @@ class TypeScriptReading(Reading):
     """A TypeScript file: its strings kept, a value as its string or its key, and each type's or constant's
     literals."""
     language: ClassVar[Language] = Language.TYPESCRIPT
-    declaring: ClassVar[frozenset[str]] = TYPESCRIPT.holding
+    declaring: ClassVar[frozenset[str]] = SOURCE_GRAPH.ts_holding
     shown: ClassVar[str] = "type"
 
     def read(self, path: Path, text: str) -> Read:
@@ -786,10 +786,6 @@ class TypeScriptReading(Reading):
 
     def bare(self, written: str) -> str:
         return written
-
-
-#: How each language other than Python is read for places. A language with none here has no registrations read.
-READINGS: Mapping[Language, Reading] = {reading.language: reading for reading in (SwiftReading(), TypeScriptReading())}
 
 
 class TokenSide:
@@ -875,15 +871,20 @@ class Registrations:
         return tuple(sorted(found, key=Registration.order))
 
     def in_file(self, language: Language | None, path: Path, before: str, after: str) -> list[Registration]:
-        """One file's registrations, read by its language's reader: Python's from its syntax tree, any other
-        language's by its `Reading` (`READINGS`), none for a language without one; a JSON data file, which is in no
-        language, by `JsonRegistrations`."""
-        if language is None:
-            return list(JsonRegistrations(self.things, path, before, after).found())
-        if language is Language.PYTHON:
-            return list(PythonRegistrations(self.things, path, before, after).found())
-        reading = READINGS.get(language)
-        return [] if reading is None else list(TokenRegistrations(self.things, reading, path, before, after).found())
+        """One file's registrations, read by its language's reader; a JSON data file, which is in none, by
+        `JsonRegistrations`."""
+        match language:
+            case Language.PYTHON:
+                found = PythonRegistrations(self.things, path, before, after).found()
+            case Language.SWIFT:
+                found = TokenRegistrations(self.things, SwiftReading(), path, before, after).found()
+            case Language.TYPESCRIPT:
+                found = TokenRegistrations(self.things, TypeScriptReading(), path, before, after).found()
+            case None:
+                found = JsonRegistrations(self.things, path, before, after).found()
+            case _:
+                assert_never(language)
+        return list(found)
 
 
 class JsonRegistrations:
