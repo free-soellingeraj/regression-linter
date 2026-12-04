@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "regression_linter"
-version = "0.2.2"
+version = "0.2.3"
 description = "The regression linter is a CI tool that helps solve shotgun surgery and concept duplication."
 requires-python = ">=3.11"
 license = "MIT"
@@ -19,7 +19,7 @@ include = ["regression_linter*", "quality*"]
 # The linter's own settings for this repository: the files of `quality/` not yet folded into the package, each of
 # which the package holds a second copy of, are not measured, so that no line is counted as its own duplicate.
 [tool.regression-linter]
-exclude = [
+extend-exclude = [
     "quality/change_profile.py",
     "quality/change_spread.py",
     "quality/counts/__init__.py",

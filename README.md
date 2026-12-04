@@ -22,6 +22,9 @@ not parse, go to standard error. The parts are `all` (the default), `structure`,
 `loggers`, `regexes`, `type_variables` and `coupling`, in any case. `python -m regression_linter` takes the same
 arguments. It gates nothing: the exit code is 0 when the data was built.
 
+Each part is one file of `quality/` with the same small interface (`quality/area.py`), and runs alone too:
+`python -m quality.structure_ratchet [ROOT]` prints what `rlint ROOT structure` prints.
+
 What the file is called and where it is kept are the caller's to say. This repository's workflow
 (`.github/workflows/quality.yml`) names its files in its own `env:` and compares a pull request with its base:
 
@@ -33,8 +36,10 @@ and then puts `diff -u "$BASE_DATA_FILE" "$DATA_FILE"` in the job's summary and 
 
 ## The data
 
-The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out tests (by the
-usual names and folders) and files `.gitattributes` marks `linguist-generated`. Each metric in the data has a
+The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out, by default,
+tests and their helpers, migrations, type declaration files (`*.d.ts`) and files `.gitattributes` marks
+`linguist-generated`: one list, which every part obeys (`exclude` replaces it, `extend-exclude` adds to it, as in
+ruff). Each metric in the data has a
 name, its total, its share in each file that holds any, and, where it is declared, what it is evidence of, the work
 it is drawn from, how to drive it down, and what is no fix. By the first word of their names:
 
@@ -59,7 +64,8 @@ caller's choice.
 None are needed. A repository may say more in its `pyproject.toml`:
 
     [tool.regression-linter]
-    exclude = ["vendor/", "web/lib/strings.ts"]      # files and folders left out
+    extend-exclude = ["vendor/", "web/lib/strings.ts"]   # left out besides the defaults
+    # exclude = [...]                                    # in place of the defaults
 
     [[tool.regression-linter.components]]            # adds the coupling numbers
     name = "shop"

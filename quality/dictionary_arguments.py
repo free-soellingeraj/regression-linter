@@ -17,10 +17,21 @@ Made to run on any tree, it is handed a parsed module; its record and command li
 from __future__ import annotations
 
 import ast
+import sys
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from enum import StrEnum
+from typing import ClassVar
 
+from quality.area import Area, Measured, Tree
 from regression_linter.floors import Frozen
+from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
+
+#: What the count of parameters typed as a dictionary with no shape says of itself.
+NO_SHAPE = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+    advice="say the shape: a model with named, typed fields in place of the dictionary",
+    not_a_fix="a type alias for the same dictionary, or `Mapping[str, Any]` in place of `dict`")
 
 #: The names a dictionary type is written under.
 DICTIONARIES = frozenset({"dict", "Dict", "Mapping", "MutableMapping", "OrderedDict", "defaultdict",
@@ -159,3 +170,29 @@ def read(tree: ast.Module, path: str) -> Iterator[Taken]:
             if parameter.annotation is not None and found is not None:
                 yield Taken(path=path, line=function.lineno, function=function.name, parameter=parameter.arg,
                             annotation=ast.unparse(parameter.annotation), kind=Annotation.kind(found))
+
+
+class DictionariesArea(Area):
+    """The parameters of each Python module typed as a dictionary, by kind."""
+    name: ClassVar[str] = "dictionaries"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Count each module's parameters typed as a dictionary, by kind.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The metrics: no shape (judged), keyed by text and keyed by an id (context).
+        """
+        taken: dict[Kind, Counter[str]] = defaultdict(Counter)
+        for path, parsed in tree.trees.items():
+            for each in read(parsed, path):
+                taken[each.kind][each.path] += 1
+        return [Area.measured(f"{self.name}.no_shape", taken[Kind.NO_SHAPE], NO_SHAPE),
+                Area.measured(f"{self.name}.by_text", taken[Kind.BY_TEXT], NOT_JUDGED),
+                Area.measured(f"{self.name}.by_key", taken[Kind.BY_KEY], NOT_JUDGED)]
+
+
+if __name__ == "__main__":
+    sys.exit(DictionariesArea().main(sys.argv[1:]))

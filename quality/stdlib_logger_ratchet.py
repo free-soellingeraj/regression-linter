@@ -8,6 +8,17 @@ handed a parsed module; the baseline it kept and its command line are gone.
 from __future__ import annotations
 
 import ast
+import sys
+from typing import ClassVar
+
+from quality.area import Area, Measured, Tree
+from regression_linter.metrics import NO_SOURCE, Better, Metric
+
+#: What the count of modules calling the standard library's logger says of itself.
+GETLOGGER = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+    advice="log through the repository's one structured logger: an event name and keyword fields",
+    not_a_fix="reaching the standard library's logger under another name")
 
 
 def calls_get_logger(tree: ast.Module) -> bool:
@@ -34,3 +45,24 @@ def calls_get_logger(tree: ast.Module) -> bool:
         if isinstance(f, ast.Name) and f.id in names:
             return True
     return False
+
+
+class LoggersArea(Area):
+    """The Python modules that call the standard library's `logging.getLogger`."""
+    name: ClassVar[str] = "loggers"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Find each module that calls it.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The metric: one for each such module.
+        """
+        calling = {path: int(calls_get_logger(parsed)) for path, parsed in tree.trees.items()}
+        return [Area.measured(f"{self.name}.stdlib_getlogger", calling, GETLOGGER)]
+
+
+if __name__ == "__main__":
+    sys.exit(LoggersArea().main(sys.argv[1:]))

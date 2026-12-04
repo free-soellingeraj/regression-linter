@@ -1,16 +1,22 @@
-"""The regression data of a tree, its file, and the command: on a made-up shop's repository, built in a scratch
-folder, with no settings and with some; the file's text the same across runs and whatever order things were found
-in; and the command's exit codes."""
+"""The regression data of a tree, its file, the areas and the command: on a made-up shop's repository, built in a
+scratch folder, with no settings and with some; the file's text the same across runs and whatever order things were
+found in; every area on the one interface, alone as in `rlint`; and the command's exit codes."""
 from __future__ import annotations
 
+import inspect
 import json
 import pathlib
 import subprocess
+import sys
 
 import pytest
 
+from quality.area import DEFAULT_EXCLUSION, Area, Measured, RegressionData, Settings, Tree, text
 from regression_linter.__main__ import main
-from regression_linter.data import Measured, Metrics, Part, RegressionData, Settings, Tests, build, text, write
+from regression_linter.data import build, write
+
+#: This repository's root, where `python -m quality.<area>` finds the package.
+PROJECT = pathlib.Path(__file__).resolve().parents[1]
 
 ORDERS = '''"""Orders."""
 import logging
@@ -66,12 +72,18 @@ GENERATED = '''def made(a, b):
 '''
 
 
+#: The shop's files the default list leaves out, each of which calls the standard library's logger.
+LEFT_OUT = {"shop/tests/test_orders.py": TEST, "shop/schema.py": GENERATED,
+            "shop/migrations/first.py": "import logging\n\nlog = logging.getLogger(__name__)\n",
+            "web/lib/globals.d.ts": "declare const shop: { name: string };\n"}
+
+
 def repository(root: pathlib.Path, *settings: str) -> pathlib.Path:
-    """A made-up shop's repository: two Python modules and a package marker, a TypeScript file, a test and a
-    generated file, the last two left out of the data; `settings` are lines of its `pyproject.toml`'s table."""
+    """A made-up shop's repository: two Python modules and a package marker, a TypeScript file, and four files the
+    default list leaves out (a test, a migration, a type declaration file and a generated file); `settings` are
+    lines of its `pyproject.toml`'s table."""
     files = {"shop/__init__.py": "", "shop/orders.py": ORDERS, "shop/prices.py": PRICES, "web/lib/cart.ts": CART,
-             "shop/tests/test_orders.py": TEST, "shop/schema.py": GENERATED,
-             ".gitattributes": "shop/schema.py linguist-generated\n"}
+             **LEFT_OUT, ".gitattributes": "shop/schema.py linguist-generated\n"}
     if settings:
         files["pyproject.toml"] = "\n".join(["[tool.regression-linter]", *settings, ""])
     for path, body in files.items():
@@ -134,12 +146,32 @@ def test_the_data_of_a_tree_with_no_settings_holds_every_metric(tmp_path: pathli
     assert not [each for each in data.metrics if each.name.startswith("coupling.")]
 
 
-def test_tests_and_generated_files_are_left_out(tmp_path: pathlib.Path) -> None:
-    data = build(repository(tmp_path))
-    held = {path for each in data.metrics for path in each.files}
+def test_a_file_the_default_list_leaves_out_is_not_read(tmp_path: pathlib.Path) -> None:
+    root = repository(tmp_path)
+    tree = Tree(root)
+    assert tree.paths == ("shop/__init__.py", "shop/orders.py", "shop/prices.py", "web/lib/cart.ts")
+    held = {path for each in build(root).metrics for path in each.files}
     assert held <= {"shop/orders.py", "shop/prices.py", "web/lib/cart.ts"}
-    assert Tests.holds("shop/tests/test_orders.py") and Tests.holds("web/lib/cart.test.ts")
-    assert not Tests.holds("shop/orders.py")
+    for path, left_out in (("shop/tests/test_orders.py", True), ("web/lib/cart.test.ts", True),
+                           ("db/migrations/0001.py", True), ("web/lib/globals.d.ts", True),
+                           ("app/Tests/CartTests.swift", True), ("shop/orders.py", False),
+                           ("shop/testsuite.py", False)):
+        assert DEFAULT_EXCLUSION.leaves_out(path) is left_out, path
+
+
+def test_an_area_cannot_see_a_file_left_out(tmp_path: pathlib.Path) -> None:
+    """The migration calls the standard library's logger, as `shop/orders.py` does: left out, it is not counted;
+    with `exclude = []`, which replaces the default list, it is, and so are the test and the generated file."""
+    assert totals(build(repository(tmp_path / "default"), "loggers")) == {"loggers.stdlib_getlogger": 1}
+    replaced = build(repository(tmp_path / "replaced", "exclude = []"), "loggers")
+    assert totals(replaced) == {"loggers.stdlib_getlogger": 2}
+    assert replaced.files == 8, "the four left out by default, and the four read"
+
+
+def test_extend_exclude_adds_to_the_default_list(tmp_path: pathlib.Path) -> None:
+    root = repository(tmp_path, 'extend-exclude = ["shop/prices.py"]')
+    assert Tree(root).paths == ("shop/__init__.py", "shop/orders.py", "web/lib/cart.ts")
+    assert Settings.of(root).extend_exclude == ("shop/prices.py",) and Settings.of(root).exclude is None
 
 
 def test_a_folder_scopes_the_data_to_the_files_under_it(tmp_path: pathlib.Path) -> None:
@@ -151,7 +183,7 @@ def test_a_folder_scopes_the_data_to_the_files_under_it(tmp_path: pathlib.Path) 
 
 def test_settings_in_pyproject_leave_files_out_and_add_the_coupling_numbers(tmp_path: pathlib.Path) -> None:
     """With an errors file said for the shop (and none there yet), every raise in it is of an error not in it."""
-    repository(tmp_path, 'exclude = ["web/"]',
+    repository(tmp_path, 'extend-exclude = ["web/"]',
                'components = [{name = "shop", language = "python", folders = ["shop"], import_roots = ["."]}]',
                'structure = {applications = [{name = "shop", root = "shop", imports = ".", '
                'errors = "shop/errors.py"}]}')
@@ -161,7 +193,7 @@ def test_settings_in_pyproject_leave_files_out_and_add_the_coupling_numbers(tmp_
     assert totals(data)["structure.foreign_raises"] == 1
     coupling = {name: total for name, total in totals(data).items() if name.startswith("coupling.")}
     assert coupling["coupling.shop.files"] == 3 and coupling["coupling.shop.dependencies"] == 0
-    assert Settings.of(tmp_path).exclude == ("web/",)
+    assert Settings.of(tmp_path).extend_exclude == ("web/",)
 
 
 def test_a_file_that_does_not_parse_is_named_and_read_by_no_metric(tmp_path: pathlib.Path) -> None:
@@ -199,16 +231,41 @@ def test_write_writes_the_text_to_exactly_the_file_named_and_building_writes_not
 def test_one_part_computes_its_own_metrics_and_no_other(tmp_path: pathlib.Path,
                                                          monkeypatch: pytest.MonkeyPatch) -> None:
     root = repository(tmp_path)
-    for other in ("structure", "annotations", "dictionaries", "loggers", "type_variables", "coupling"):
-        monkeypatch.setattr(Metrics, other, staticmethod(refused))
-    data = build(root, Part.REGEXES)
-    assert data.part is Part.REGEXES and [each.name for each in data.metrics] == ["regexes.sites"]
+    for name, area in Area.registry().items():
+        if name != "regexes":
+            monkeypatch.setattr(type(area), "measure", refused)
+    data = build(root, "regexes")
+    assert data.part == "regexes" and [each.name for each in data.metrics] == ["regexes.sites"]
     assert totals(data) == {"regexes.sites": 1}
 
 
-def refused(walk: object) -> list[Measured]:
+def refused(area: Area, tree: Tree) -> list[Measured]:
     """A part that must not be computed."""
     raise AssertionError("a part that was not asked for was computed")
+
+
+def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> None:
+    """Derived from the registry, itself derived from the classes in `quality/`: each area extends `Area`, has a
+    name of its own, measures, and runs by the one shared `main`."""
+    areas = Area.registry()
+    assert set(areas) == {"annotations", "coupling", "dictionaries", "loggers", "regexes", "structure",
+                          "type_variables"}
+    for name, area in areas.items():
+        kind = type(area)
+        assert isinstance(area, Area) and kind.name == name and not inspect.isabstract(kind), name
+        assert "measure" in vars(kind) and "main" not in vars(kind), name
+
+
+def test_each_area_runs_alone_as_rlint_runs_it(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """`python -m <the area's module> ROOT` prints what `rlint ROOT <its part>` prints."""
+    root = repository(tmp_path / "repo", 'components = [{name = "shop", language = "python", folders = ["shop"]}]')
+    for name, area in Area.registry().items():
+        assert main([str(root), name]) == 0
+        by_rlint = capsys.readouterr().out
+        alone = subprocess.run([sys.executable, "-m", type(area).__module__, str(root)], capture_output=True,
+                               text=True, check=True, cwd=PROJECT)
+        assert alone.stdout == by_rlint and json.loads(alone.stdout)["metrics"], name
+        assert alone.stderr == f"{name}: 4 files read under ., part {name}\n"
 
 
 def test_the_command_prints_exactly_the_json(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -242,8 +299,8 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
     root = repository(tmp_path / "repo")
     assert main([str(root), "speed"]) == 2
     printed = capsys.readouterr()
-    assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, structure, annotations, "
-                                                 "dictionaries, loggers, regexes, type_variables, coupling\n")
+    assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, annotations, coupling, "
+                                                 "dictionaries, loggers, regexes, structure, type_variables\n")
     with pytest.raises(SystemExit) as refused_flag:
         main([str(root), "--json"])
     assert refused_flag.value.code == 2

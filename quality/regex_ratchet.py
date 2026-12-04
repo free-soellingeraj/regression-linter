@@ -17,7 +17,18 @@ from __future__ import annotations
 import ast
 import dataclasses
 import hashlib
+import sys
+from typing import ClassVar
 
+from quality.area import Area, Measured, Tree
+from regression_linter.metrics import NO_SOURCE, Better, Metric
+
+#: What the count of regex sites says of itself.
+SITES = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+    advice="parse a defined format with its parser, and judge what a person meant with something that reads "
+           "meaning; keep a pattern only where the format is the pattern",
+    not_a_fix="building the pattern at run time, or matching by hand with string methods")
 
 #: The `re`/`regex` functions that take a pattern. `escape` authors nothing; `purge` takes none.
 RE_FUNCS: frozenset[str] = frozenset(
@@ -200,3 +211,24 @@ def scan_tree(tree: ast.Module, path: str) -> list[Site]:
         out.append(Site(path=path, line=line, qualname=qual, func=func, pattern=text,
                         dynamic=dynamic, via=via, key=key))
     return out
+
+
+class RegexesArea(Area):
+    """The calls of each Python module that hand a pattern to a regex engine."""
+    name: ClassVar[str] = "regexes"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Count each module's regex sites.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The metric.
+        """
+        sites = {path: len(scan_tree(parsed, path)) for path, parsed in tree.trees.items()}
+        return [Area.measured(f"{self.name}.sites", sites, SITES)]
+
+
+if __name__ == "__main__":
+    sys.exit(RegexesArea().main(sys.argv[1:]))

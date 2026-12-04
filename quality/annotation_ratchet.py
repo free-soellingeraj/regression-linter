@@ -16,7 +16,17 @@ from __future__ import annotations
 
 import ast
 import dataclasses
+import sys
+from typing import ClassVar
 
+from quality.area import Area, Measured, Tree
+from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
+
+#: What the count of functions not fully annotated says of itself.
+UNANNOTATED = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+    advice="annotate every parameter and the return, `-> None` included; a route handler's return is exempt",
+    not_a_fix="an annotation of `Any` or `object` where the type is known")
 #: Decorator attributes that make a function a FastAPI HTTP route, whose return annotation
 #: FastAPI reads as the response model. Websocket routes are deliberately absent.
 ROUTE_VERBS: frozenset[str] = frozenset(
@@ -113,3 +123,30 @@ def scan_tree(tree: ast.Module, path: str) -> list[Signature]:
 def scan_source(source: str, path: str) -> list[Signature]:
     """Every `def` in one module's source, in source order. Raises SyntaxError loudly."""
     return scan_tree(ast.parse(source, filename=path), path)
+
+
+class AnnotationsArea(Area):
+    """Each Python module's functions, and those not fully annotated."""
+    name: ClassVar[str] = "annotations"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Count each module's functions, and those not fully annotated.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The two metrics.
+        """
+        functions: dict[str, int] = {}
+        unannotated: dict[str, int] = {}
+        for path, parsed in tree.trees.items():
+            signatures = scan_tree(parsed, path)
+            functions[path] = len(signatures)
+            unannotated[path] = sum(not signature.full for signature in signatures)
+        return [Area.measured(f"{self.name}.functions", functions, NOT_JUDGED),
+                Area.measured(f"{self.name}.unannotated", unannotated, UNANNOTATED)]
+
+
+if __name__ == "__main__":
+    sys.exit(AnnotationsArea().main(sys.argv[1:]))

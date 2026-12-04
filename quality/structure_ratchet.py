@@ -30,6 +30,7 @@ import re
 import sys
 import tokenize
 from abc import ABC, abstractmethod
+from collections import Counter
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple, TypeAlias, assert_never
@@ -37,7 +38,8 @@ from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 from pydantic import BaseModel, ConfigDict
 
 from quality.annotation_ratchet import ROUTE_VERBS
-from regression_linter.metrics import NO_SOURCE, REFACTORING
+from quality.area import Area, Measured, Tree
+from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
 
 
@@ -127,15 +129,14 @@ class FreeFunctions(Allowed):
 class Structure(BaseModel):
     """What the structure measures are told of a repository: its applications, a path being the first one's whose
     root holds it (so a root inside another's comes before it); the modules that may hold free functions; the
-    modules that cannot use pydantic; the modules whose public models stay beside what declares them; and the files
-    the template and text-key counts leave out by name. With none of it, the whole tree is one application."""
+    modules that cannot use pydantic; the modules whose public models stay beside what declares them. With none of
+    it, the whole tree is one application. What is left out is the reader's to say (`quality.area`), never this."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     applications: tuple[Application, ...] = (Application(name=".", root="."),)
     free_functions: tuple[FreeFunctions, ...] = ()
     stdlib_only: tuple[Allowed, ...] = ()
     model_homes: tuple[Allowed, ...] = ()
-    unread: tuple[str, ...] = ()
 
     def application(self, path: str) -> Application:
         """The application a file is in: the first whose root holds it.
@@ -175,10 +176,6 @@ SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": L
                                            ".swift": Language.SWIFT}
 
 
-
-#: What a migration directory is called; a module under its `versions/` is a SCRIPT by path.
-MIGRATION_DIRS = frozenset({"migrations", "alembic"})
-MIGRATION_VERSIONS = "versions"
 
 #: The qualified names a model descends from. A first-party subclass of a model is a model.
 MODEL_ROOTS = frozenset({
@@ -374,14 +371,6 @@ class Source(BaseModel):
         parts = rel.with_suffix("").parts if rel.suffix == ".py" else rel.parts
         named = parts[:-1] if self.is_package else parts
         return ".".join(named)
-
-    @functools.cached_property
-    def is_revision(self) -> bool:
-        """Whether the module is a migration revision: in a `versions/` directory anywhere below a
-        `migrations/` or `alembic/` one."""
-        parts = pathlib.PurePosixPath(self.path).parent.parts
-        below = [part == MIGRATION_VERSIONS and MIGRATION_DIRS & set(parts[:at]) for at, part in enumerate(parts)]
-        return any(below)
 
     def absolute(self, module: str | None, level: int) -> str:
         """The absolute module a `from <module> import` names, `level` dots up from here."""
@@ -773,8 +762,6 @@ class Population(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     sources: tuple[Source, ...]
-    #: The paths a generator writes: left out of the duplicate count, which measures written code.
-    generated: frozenset[str] = frozenset()
     #: What the repository says of its applications and allowances.
     structure: Structure = Structure()
     #: The repository's folder, which every path is written from: first-party names are found under it.
@@ -787,12 +774,9 @@ class Population(BaseModel):
             source: The module.
 
         Returns:
-            SCRIPT or HELPERS as `Structure.free_functions` lists it; SCRIPT for a migration revision
-            (`Source.is_revision`); else None.
+            SCRIPT or HELPERS as `Structure.free_functions` lists it; else None.
         """
-        if source.path in self.structure.kinds:
-            return self.structure.kinds[source.path]
-        return ModuleKind.SCRIPT if source.is_revision else None
+        return self.structure.kinds.get(source.path)
 
     @functools.cached_property
     def paths(self) -> frozenset[str]:
@@ -1248,9 +1232,7 @@ class DuplicatedLines(Scan):
         is the gated count; without it, names are kept (the exact count, D9)."""
         out: list[Finding] = []
         for lexed in population.lexed.values():
-            written = {path: lines for path, lines in lexed.items()
-                       if not (population.by_path[path].is_revision or path in population.generated)}
-            out += self._findings(written, renamed)
+            out += self._findings(lexed, renamed)
         return out
 
     def _findings(self, lexed: Mapping[str, list[SignificantLine]],
@@ -1449,7 +1431,7 @@ class LongFunctions(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each function over `MOST` lines, saying how many.
@@ -1466,13 +1448,11 @@ class LongFunctions(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
-            Each function with how many lines its body runs to; none for a migration revision or a generated file.
+            Each function with how many lines its body runs to.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         for node in ast.walk(source.tree):
             match node:
                 case ast.FunctionDef() | ast.AsyncFunctionDef():
@@ -1535,13 +1515,11 @@ class UndocumentedArguments(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each such function, naming the arguments with no entry.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         methods = self.methods(source.tree)
         for node in ast.walk(source.tree):
             match node:
@@ -1625,8 +1603,7 @@ class StringFormats(ModuleScan):
     Not counted:
       text with nothing filled in, a docstring, an annotation: nothing is filled;
       `"".join(…)` and logging's own `%s` arguments: no format of the syntax;
-      a `%` with a name on its left: the syntax cannot tell it from a remainder;
-      a migration revision and a generated file: their generator's output."""
+      a `%` with a name on its left: the syntax cannot tell it from a remainder."""
     measure = Measure.STRING_FORMATS
     advice = ('a log line\'s values are keyword fields on the logger (CLAUDE.md, "How to log"); an error\'s words '
               'live in its exception class in errors.py (CLAUDE.md, "Code layout", rule 3)')
@@ -1643,8 +1620,7 @@ class StringFormats(ModuleScan):
         Returns:
             The findings, Python's first.
         """
-        written = [s for s in population.sources if s.language is Language.TYPESCRIPT
-                   and s.path not in population.structure.unread and s.path not in population.generated]
+        written = [s for s in population.sources if s.language is Language.TYPESCRIPT]
         templates = [f for s in written for f in self.templates(s)]
         return [*super().run(population), *templates]
 
@@ -1653,13 +1629,11 @@ class StringFormats(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each, quoting it and naming how it fills.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         nodes = list(ast.walk(source.tree))
         inner = self.inner(nodes)
         for node in nodes:
@@ -1815,7 +1789,7 @@ class StringFormats(ModuleScan):
 class ConstantsOutsideSettings(ModuleScan):
     """One finding per name bound to a fixed value (`fixed`) at module level or directly in a class body, in a file
     that is not its application's settings file. Not counted:
-      the settings file, a migration revision and a generated file: their generator's output;
+      the settings file: it is where a fixed value belongs;
       an enum's members: every name its body binds is one;
       a model's field default: a name annotated, not ClassVar, in a pydantic model, a dataclass or a NamedTuple;
       a dunder name, `__all__` among them: Python's own;
@@ -1835,13 +1809,13 @@ class ConstantsOutsideSettings(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated, which classes are models and which enums.
+            population: Every module read, which says which classes are models and which enums.
 
         Returns:
             One finding for each, quoting it and saying where it is bound.
         """
         own = source.path == source.application.settings
-        if own or source.is_revision or source.path in population.generated:
+        if own:
             return
         for owner, name, value, line in self.bound(source, population):
             if self.fixed(value, source.bindings):
@@ -2005,8 +1979,7 @@ class TextKeyedDictionaries(ModuleScan):
       a dictionary whose keys are all enum members, ids or other names: an enum-keyed registry is allowed (CLAUDE.md,
       "Clean as you go", rule 3);
       an empty `{}`, a set and a comprehension: no key written as text;
-      a text key read or stored by subscript (`row["id"]`) or written in an annotation: no dictionary is made;
-      a migration revision and a generated file: their generator's output."""
+      a text key read or stored by subscript (`row["id"]`) or written in an annotation: no dictionary is made."""
     measure = Measure.TEXT_KEYED_DICTIONARIES
     advice = ("a frozen pydantic model in the application's domains.py, or the typed keyword arguments the callee "
               "takes")
@@ -2018,13 +1991,11 @@ class TextKeyedDictionaries(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each, quoting it.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         yield from self.quoted(source, self.keyed_by_text, ": a dictionary keyed by text")
 
     @staticmethod
@@ -2059,7 +2030,7 @@ class RepeatedConstants(Scan):
     is compared by what it works out to (`20 * 1024 * 1024` is `20971520`); any other value by its syntax as written,
     so a class built from literals by its call, a collection by its contents in their order. Not counted:
       a value holding no number of `LARGE` or more and no text of `LONG` characters or more: it repeats by coincidence;
-      a migration revision and a generated file: their generator's output; Swift and TypeScript: not read here."""
+      Swift and TypeScript: not read here."""
     measure = Measure.REPEATED_CONSTANTS
     advice = ("declare it once, in the application's settings file, and import it; a value more than one application "
               "needs is written from one definition, never typed again")
@@ -2091,13 +2062,11 @@ class RepeatedConstants(Scan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated, which classes are models and which enums.
+            population: Every module read, which says which classes are models and which enums.
 
         Returns:
             Each one's value as compared, and its place: path, line and how it is written.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         for _owner, name, value, line in CONSTANTS.bound(source, population):
             if CONSTANTS.fixed(value, source.bindings) and self.telling(value):
                 written = ast.unparse(value)[:QUOTED]
@@ -2196,7 +2165,7 @@ class TextKeyReads(Scan):
     string (`raw["id"]`) and `.get("id")` or `.get("id", default)`; in Swift and TypeScript, read by the tokenizer
     (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`ENDS_AN_EXPRESSION`, or a word
     not in `OPENS_A_LIST_AFTER`). Not counted: a subscript by a name, a number or an enum member; a key stored
-    (`raw["id"] = x`) or deleted; a migration revision and a generated file; the one file left out by name (`UNREAD`)."""
+    (`raw["id"] = x`) or deleted."""
     measure = Measure.TEXT_KEY_READS
     advice = ("read another company's data once into that company's class (a pydantic model in vendors/<company>.py "
               "or the client's file; a Decodable struct in Swift; a parsed type in TypeScript) and use it by "
@@ -2213,8 +2182,8 @@ class TextKeyReads(Scan):
         Returns:
             The findings, Python's first.
         """
-        read = [s for s in population.sources if s.path not in population.generated and s.path not in population.structure.unread]
-        python = [s for s in read if s.language is Language.PYTHON and not s.is_revision]
+        read = population.sources
+        python = [s for s in read if s.language is Language.PYTHON]
         quoted = [f for s in python for f in self.quoted(s, self.reads_by_text, "")]
         tokens = [f for s in read if s.language is not Language.PYTHON for f in self.tokens(s)]
         return [*quoted, *tokens]
@@ -2292,3 +2261,63 @@ def findings(population: Population) -> Mapping[Measure, tuple[Finding, ...]]:
         Each measure's findings.
     """
     return {measure: tuple(scan.run(population)) for measure, scan in SCANS.items()}
+
+
+class StructureArea(Area):
+    """The structure measures as a part of the regression data: one metric for each `Measure`, each file's share
+    its findings' weight."""
+    name: ClassVar[str] = "structure"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Run every scan over a tree's files.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            One metric for each measure.
+        """
+        told = StructureArea.structure(tree)
+        sources = []
+        for path in tree.paths:
+            if path in tree.unparsed:
+                continue
+            source = Source(path=path, text=tree.texts[path], application=told.application(path))
+            if path in tree.trees:
+                source.__dict__["tree"] = tree.trees[path]
+            sources.append(source)
+        population = Population(sources=tuple(sources), structure=told, root=tree.root)
+        found = findings(population)
+        out = []
+        for measure, scan in SCANS.items():
+            shares: Counter[str] = Counter()
+            for finding in found[measure]:
+                shares[finding.path] += finding.weight
+            metric = Metric(antipattern=None, source=scan.source, better=Better.LOWER, advice=scan.advice,
+                            not_a_fix=scan.not_a_fix)
+            out.append(Area.measured(f"{self.name}.{measure}", shares, metric))
+        return out
+
+    @staticmethod
+    def structure(tree: Tree) -> Structure:
+        """What the measures are told: the repository's `structure` setting, or one application for each folder its
+        packages import from, and one at the root for every other file.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The structure.
+        """
+        held = tree.settings.table.get(StructureArea.name)
+        if held is not None:
+            given = Structure.model_validate(held)
+            whole = any(app.root in (".", "") for app in given.applications)
+            last = () if whole else (Application(name=".", root="."),)
+            return given.model_copy(update={"applications": (*given.applications, *last)})
+        found = [Application(name=root, root=root) for root in tree.import_roots()]
+        return Structure(applications=(*found, Application(name=".", root=".")))
+
+
+if __name__ == "__main__":
+    sys.exit(StructureArea().main(sys.argv[1:]))

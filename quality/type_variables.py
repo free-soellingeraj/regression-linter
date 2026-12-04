@@ -20,9 +20,20 @@ from __future__ import annotations
 
 import ast
 import operator
+import sys
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple
+
+from quality.area import Area, Measured, Tree
+from regression_linter.metrics import NO_SOURCE, Better, Metric
+
+#: What the count of type variables that tie nothing says of itself.
+TIE_NOTHING = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+    advice="write the type it stands for (its bound, or `object`) where it is used, and delete it",
+    not_a_fix="a second use of the variable in a signature that ties nothing it did not already")
 
 
 
@@ -183,3 +194,26 @@ class TypeVariables:
         """How many earn their place each way: what a check that reads nothing would show as zeros."""
         return {way: sum(1 for each in self.all() if way in each.earns) for way in Earns}
 
+
+
+class TypeVariablesArea(Area):
+    """The type variables that tie nothing together, read from every Python module at once."""
+    name: ClassVar[str] = "type_variables"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Find each type variable that ties nothing.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The metric, each file's share the number it declares.
+        """
+        typed = TypeVariables([Source(path=path, text=tree.texts[path], tree=parsed)
+                               for path, parsed in tree.trees.items()])
+        faults = Counter(fault.path for fault in typed.faults())
+        return [Area.measured(f"{self.name}.tie_nothing", faults, TIE_NOTHING)]
+
+
+if __name__ == "__main__":
+    sys.exit(TypeVariablesArea().main(sys.argv[1:]))
