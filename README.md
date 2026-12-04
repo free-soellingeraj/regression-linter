@@ -34,6 +34,14 @@ What the file is called and where it is kept are the caller's to say. This repos
 
 and then puts `diff -u "$BASE_DATA_FILE" "$DATA_FILE"` in the job's summary and keeps both files as an artifact.
 
+This repository keeps its own data in the repository as well, as `regression-data.json` at its root: whoever reads a
+checkout, a person or a coding assistant, has every number and what each says of itself in front of them, and a
+pull request shows what it moved under Files changed. After a change, write the file again and commit it:
+
+    rlint . > regression-data.json
+
+The workflow fails a tree whose file is not the data that tree makes.
+
 ## The data
 
 The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out, by default,

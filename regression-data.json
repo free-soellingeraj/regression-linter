@@ -1,0 +1,548 @@
+{
+ "files": 55,
+ "metrics": [
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 9,
+    "quality/area.py": 13,
+    "quality/audit_verdict.py": 4,
+    "quality/column_audit.py": 91,
+    "quality/counts/annotations.py": 3,
+    "quality/counts/coupling.py": 4,
+    "quality/counts/dictionaries.py": 3,
+    "quality/counts/loggers.py": 3,
+    "quality/counts/outside.py": 3,
+    "quality/counts/regexes.py": 3,
+    "quality/counts/representations.py": 4,
+    "quality/counts/shape.py": 3,
+    "quality/counts/structure.py": 3,
+    "quality/dictionary_arguments.py": 7,
+    "quality/minimum_shape.py": 62,
+    "quality/models_layout.py": 24,
+    "quality/node_image_check.py": 32,
+    "quality/pii_pipe.py": 186,
+    "quality/pin_guard.py": 9,
+    "quality/public_docs_ready.py": 2,
+    "quality/regex_ratchet.py": 11,
+    "quality/stdlib_logger_ratchet.py": 2,
+    "quality/stored_members.py": 80,
+    "quality/structure_ratchet.py": 121,
+    "quality/table.py": 12,
+    "quality/type_variables.py": 13,
+    "quality/vault_protocol.py": 14,
+    "quality/ways_in.py": 26,
+    "regression_linter/__main__.py": 2,
+    "regression_linter/changes/files.py": 22,
+    "regression_linter/changes/made_of.py": 41,
+    "regression_linter/changes/profile.py": 32,
+    "regression_linter/changes/spread.py": 102,
+    "regression_linter/config.py": 1,
+    "regression_linter/counts/__init__.py": 16,
+    "regression_linter/counts/registry.py": 9,
+    "regression_linter/coupling/metrics.py": 160,
+    "regression_linter/data.py": 7,
+    "regression_linter/duplication/representations.py": 119,
+    "regression_linter/floors.py": 18,
+    "regression_linter/pin.py": 4,
+    "regression_linter/readers/change_base.py": 5,
+    "regression_linter/readers/languages.py": 8,
+    "regression_linter/readers/repo_tree.py": 36,
+    "regression_linter/readers/source_graph.py": 129,
+    "regression_linter/readers/sources.py": 5,
+    "regression_linter/settings.py": 3
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "annotations.functions",
+   "total": 1466
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 4,
+    "quality/pin_guard.py": 9
+   },
+   "metric": {
+    "advice": "annotate every parameter and the return, `-> None` included; a route handler's return is exempt",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "an annotation of `Any` or `object` where the type is known",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "annotations.unannotated",
+   "total": 13
+  },
+  {
+   "files": {
+    "quality/minimum_shape.py": 1,
+    "quality/node_image_check.py": 1,
+    "quality/pii_pipe.py": 9,
+    "quality/stored_members.py": 2,
+    "quality/structure_ratchet.py": 3,
+    "regression_linter/coupling/metrics.py": 12,
+    "regression_linter/duplication/representations.py": 4,
+    "regression_linter/readers/source_graph.py": 5
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "dictionaries.by_key",
+   "total": 37
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 9,
+    "quality/pii_pipe.py": 9,
+    "quality/regex_ratchet.py": 2,
+    "quality/stored_members.py": 2,
+    "quality/structure_ratchet.py": 4,
+    "regression_linter/duplication/representations.py": 6,
+    "regression_linter/readers/repo_tree.py": 1,
+    "regression_linter/readers/source_graph.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "dictionaries.by_text",
+   "total": 34
+  },
+  {
+   "files": {
+    "quality/area.py": 1,
+    "quality/column_audit.py": 1,
+    "quality/node_image_check.py": 2,
+    "quality/pii_pipe.py": 2,
+    "regression_linter/data.py": 1
+   },
+   "metric": {
+    "advice": "say the shape: a model with named, typed fields in place of the dictionary",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "a type alias for the same dictionary, or `Mapping[str, Any]` in place of `dict`",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "dictionaries.no_shape",
+   "total": 7
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "log through the repository's one structured logger: an event name and keyword fields",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "reaching the standard library's logger under another name",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "loggers.stdlib_getlogger",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 3,
+    "quality/pin_guard.py": 3,
+    "quality/structure_ratchet.py": 1,
+    "quality/ways_in.py": 1,
+    "regression_linter/pin.py": 1
+   },
+   "metric": {
+    "advice": "parse a defined format with its parser, and judge what a person meant with something that reads meaning; keep a pattern only where the format is the pattern",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "building the pattern at run time, or matching by hand with string methods",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "regexes.sites",
+   "total": 9
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 10,
+    "quality/area.py": 13,
+    "quality/audit_verdict.py": 12,
+    "quality/column_audit.py": 61,
+    "quality/dictionary_arguments.py": 4,
+    "quality/minimum_shape.py": 57,
+    "quality/models_layout.py": 13,
+    "quality/node_image_check.py": 23,
+    "quality/pii_pipe.py": 196,
+    "quality/pin_guard.py": 5,
+    "quality/public_docs_ready.py": 3,
+    "quality/regex_ratchet.py": 5,
+    "quality/stdlib_logger_ratchet.py": 1,
+    "quality/stored_members.py": 46,
+    "quality/structure_ratchet.py": 2,
+    "quality/table.py": 8,
+    "quality/type_variables.py": 17,
+    "quality/vault_protocol.py": 13,
+    "quality/ways_in.py": 14,
+    "regression_linter/__main__.py": 2,
+    "regression_linter/changes/files.py": 14,
+    "regression_linter/changes/spread.py": 63,
+    "regression_linter/counts/__init__.py": 1,
+    "regression_linter/counts/registry.py": 1,
+    "regression_linter/coupling/metrics.py": 121,
+    "regression_linter/data.py": 5,
+    "regression_linter/floors.py": 11,
+    "regression_linter/pin.py": 3,
+    "regression_linter/readers/change_base.py": 3,
+    "regression_linter/readers/languages.py": 2,
+    "regression_linter/readers/repo_tree.py": 23,
+    "regression_linter/readers/source_graph.py": 122,
+    "regression_linter/readers/sources.py": 2
+   },
+   "metric": {
+    "advice": "work it out on the line before the call, under a name, and pass the name",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "moving the calculation into a one-use helper, a lambda, or a variable whose name says nothing (`tmp`, `value`)",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.calculations_in_calls",
+   "total": 876
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 1,
+    "quality/column_audit.py": 16,
+    "quality/counts/annotations.py": 1,
+    "quality/counts/outside.py": 1,
+    "quality/counts/regexes.py": 1,
+    "quality/counts/representations.py": 1,
+    "quality/dictionary_arguments.py": 1,
+    "quality/minimum_shape.py": 33,
+    "quality/models_layout.py": 4,
+    "quality/node_image_check.py": 15,
+    "quality/pii_pipe.py": 120,
+    "quality/pin_guard.py": 2,
+    "quality/public_docs_ready.py": 2,
+    "quality/regex_ratchet.py": 1,
+    "quality/stdlib_logger_ratchet.py": 1,
+    "quality/stored_members.py": 7,
+    "quality/structure_ratchet.py": 36,
+    "quality/table.py": 8,
+    "quality/type_variables.py": 2,
+    "quality/vault_protocol.py": 12,
+    "quality/ways_in.py": 7,
+    "regression_linter/changes/profile.py": 3,
+    "regression_linter/changes/spread.py": 4,
+    "regression_linter/counts/__init__.py": 1,
+    "regression_linter/coupling/metrics.py": 18,
+    "regression_linter/data.py": 1,
+    "regression_linter/floors.py": 1,
+    "regression_linter/metrics.py": 9,
+    "regression_linter/readers/repo_tree.py": 1,
+    "regression_linter/readers/source_graph.py": 4,
+    "regression_linter/readers/sources.py": 2
+   },
+   "metric": {
+    "advice": "name it in the application's settings file and import it",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "moving the value onto a class, an instance attribute or a function default, or into a second \"constants\" module that is not the settings file",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.constants_outside_settings",
+   "total": 316
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 1,
+    "quality/public_docs_ready.py": 1,
+    "quality/regex_ratchet.py": 1
+   },
+   "metric": {
+    "advice": "a frozen pydantic model, in the application's domains file (CLAUDE.md, Code layout)",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "turning it into a plain class, a NamedTuple or a dict instead of a frozen pydantic model in the domains file",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.dataclasses",
+   "total": 3
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "the block is written once and called; a family behind one interface (CLAUDE.md, 'When N things do one job'). The finding names where the other copy is",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "reordering, reflowing or splitting a copy into pieces under six lines so its lines stop matching while both copies stay",
+    "source": "Fowler and Beck, in Fowler, \"Refactoring: Improving the Design of Existing Code\", 2nd edition (2018), the catalogue of smells"
+   },
+   "name": "structure.duplicated_lines",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "raise a class from the application's errors.py (R3); D5 lists the exemptions",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "an errors.py class that only renames the built-in error it replaces, or raising it again from an `except … as` name",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.foreign_raises",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 58,
+    "quality/area.py": 12,
+    "quality/audit_verdict.py": 119,
+    "quality/dictionary_arguments.py": 17,
+    "quality/pin_guard.py": 186,
+    "quality/public_docs_ready.py": 21,
+    "quality/regex_ratchet.py": 108,
+    "quality/stdlib_logger_ratchet.py": 24,
+    "quality/structure_ratchet.py": 10,
+    "regression_linter/__main__.py": 27,
+    "regression_linter/data.py": 38
+   },
+   "metric": {
+    "advice": "a function whose first parameter is one of our objects is that class's method (plan §3); a module of pure helpers or a script is listed in FUNCTION_MODULES with its reason",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "wrapping the loose functions in a class of static methods that holds no state, or listing the module in FUNCTION_MODULES",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.free_function_lines",
+   "total": 620
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "import our own names as `from <module> import <function or class>`, unaliased (R4)",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "reaching the module through `importlib` or `sys.modules`, or renaming the name where it is defined only so the import needs no `as`",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.import_form",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/pin_guard.py": 1
+   },
+   "metric": {
+    "advice": "every import in the module's top block (R4); a late import that keeps a box bootable is replaced by an injected factory",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "loading the module inside the function with `importlib.import_module` instead of an import statement",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.late_imports",
+   "total": 1
+  },
+  {
+   "files": {
+    "quality/area.py": 1,
+    "quality/audit_verdict.py": 1,
+    "quality/column_audit.py": 5,
+    "quality/minimum_shape.py": 1,
+    "quality/node_image_check.py": 1,
+    "quality/pii_pipe.py": 7,
+    "quality/pin_guard.py": 2,
+    "quality/regex_ratchet.py": 1,
+    "quality/stored_members.py": 2,
+    "quality/vault_protocol.py": 1,
+    "regression_linter/coupling/metrics.py": 1,
+    "regression_linter/readers/source_graph.py": 2
+   },
+   "metric": {
+    "advice": "break it into the steps it does, each a method with a name and its own words, and leave the list of them",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "cutting it into pieces named for their order (`_first_half`, `_step2`) rather than for what each does, or packing statements onto fewer, longer lines",
+    "source": "Fowler and Beck, in Fowler, \"Refactoring: Improving the Design of Existing Code\", 2nd edition (2018), the catalogue of smells"
+   },
+   "name": "structure.long_functions",
+   "total": 25
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "a public model lives in the application's domains file (D3); a group of settings, in its settings file, which holds its groups",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "renaming the model private (`_Name`), listing its module in MODEL_HOMES, or moving a model that is not a group of settings into the settings file",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.loose_models",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/minimum_shape.py": 2,
+    "quality/node_image_check.py": 2,
+    "quality/pii_pipe.py": 16,
+    "quality/table.py": 6,
+    "quality/ways_in.py": 1,
+    "regression_linter/changes/spread.py": 3,
+    "regression_linter/coupling/metrics.py": 5,
+    "regression_linter/settings.py": 1
+   },
+   "metric": {
+    "advice": "declare it once, in the application's settings file, and import it; a value more than one application needs is written from one definition, never typed again",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "spelling the same value differently so it no longer compares equal (`20 * 1024 * 1024` as `20971520`, a string split in two), or deriving it by arithmetic from an unrelated constant",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.repeated_constants",
+   "total": 36
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 7,
+    "quality/area.py": 11,
+    "quality/audit_verdict.py": 12,
+    "quality/column_audit.py": 24,
+    "quality/dictionary_arguments.py": 4,
+    "quality/minimum_shape.py": 42,
+    "quality/models_layout.py": 6,
+    "quality/node_image_check.py": 37,
+    "quality/pii_pipe.py": 83,
+    "quality/pin_guard.py": 7,
+    "quality/public_docs_ready.py": 2,
+    "quality/regex_ratchet.py": 17,
+    "quality/stdlib_logger_ratchet.py": 1,
+    "quality/stored_members.py": 47,
+    "quality/structure_ratchet.py": 34,
+    "quality/table.py": 3,
+    "quality/type_variables.py": 2,
+    "quality/vault_protocol.py": 18,
+    "quality/ways_in.py": 9,
+    "regression_linter/__main__.py": 2,
+    "regression_linter/changes/files.py": 2,
+    "regression_linter/changes/made_of.py": 1,
+    "regression_linter/changes/profile.py": 23,
+    "regression_linter/changes/spread.py": 46,
+    "regression_linter/counts/registry.py": 1,
+    "regression_linter/coupling/metrics.py": 76,
+    "regression_linter/data.py": 3,
+    "regression_linter/duplication/representations.py": 46,
+    "regression_linter/floors.py": 8,
+    "regression_linter/pin.py": 3,
+    "regression_linter/readers/change_base.py": 2,
+    "regression_linter/readers/languages.py": 1,
+    "regression_linter/readers/repo_tree.py": 16,
+    "regression_linter/readers/source_graph.py": 6,
+    "regression_linter/readers/sources.py": 1
+   },
+   "metric": {
+    "advice": "a log line's values are keyword fields on the logger (CLAUDE.md, \"How to log\"); an error's words live in its exception class in errors.py (CLAUDE.md, \"Code layout\", rule 3)",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "swapping one way of filling for another: a + for an f-string, \"\".join, or str() then concatenation",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.string_formats",
+   "total": 603
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 11,
+    "quality/column_audit.py": 1,
+    "quality/node_image_check.py": 15,
+    "quality/ways_in.py": 6
+   },
+   "metric": {
+    "advice": "read another company's data once into that company's class (a pydantic model in vendors/<company>.py or the client's file; a Decodable struct in Swift; a parsed type in TypeScript) and use it by attribute after that",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "a helper function that takes the key, getattr, a key built from parts, or a constant holding its text",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.text_key_reads",
+   "total": 33
+  },
+  {
+   "files": {
+    "quality/area.py": 1,
+    "quality/column_audit.py": 3,
+    "quality/node_image_check.py": 8,
+    "quality/pii_pipe.py": 10,
+    "quality/stored_members.py": 5,
+    "quality/structure_ratchet.py": 1,
+    "quality/table.py": 1,
+    "quality/ways_in.py": 1,
+    "regression_linter/coupling/metrics.py": 11,
+    "regression_linter/duplication/representations.py": 1
+   },
+   "metric": {
+    "advice": "a frozen pydantic model in the application's domains.py, or the typed keyword arguments the callee takes",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "`dict(account=account)`, filling an empty `{}` key by key, or lifting the key's text into a constant",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.text_keyed_dictionaries",
+   "total": 42
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 5,
+    "quality/audit_verdict.py": 4,
+    "quality/column_audit.py": 69,
+    "quality/minimum_shape.py": 48,
+    "quality/models_layout.py": 24,
+    "quality/node_image_check.py": 20,
+    "quality/pii_pipe.py": 123,
+    "quality/pin_guard.py": 9,
+    "quality/public_docs_ready.py": 2,
+    "quality/regex_ratchet.py": 8,
+    "quality/stored_members.py": 62,
+    "quality/structure_ratchet.py": 43,
+    "quality/type_variables.py": 7,
+    "quality/vault_protocol.py": 12,
+    "quality/ways_in.py": 20,
+    "regression_linter/changes/files.py": 18,
+    "regression_linter/changes/spread.py": 73,
+    "regression_linter/coupling/metrics.py": 105,
+    "regression_linter/data.py": 1,
+    "regression_linter/readers/change_base.py": 3,
+    "regression_linter/readers/languages.py": 4,
+    "regression_linter/readers/repo_tree.py": 29,
+    "regression_linter/readers/source_graph.py": 118,
+    "regression_linter/readers/sources.py": 5
+   },
+   "metric": {
+    "advice": "say what each argument is in the docstring: one sentence, a blank line, then `Args:` with an entry for every parameter but `self` and `cls`",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "an `Args:` entry that only repeats the parameter's name (`row: The row.`)",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "structure.undocumented_arguments",
+   "total": 812
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "write the type it stands for (its bound, or `object`) where it is used, and delete it",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "a second use of the variable in a signature that ties nothing it did not already",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "type_variables.tie_nothing",
+   "total": 0
+  }
+ ],
+ "part": "all",
+ "scope": ".",
+ "unparsed": []
+}
