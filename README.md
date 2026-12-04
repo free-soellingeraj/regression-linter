@@ -10,43 +10,49 @@ The package is installed from this repository by commit; it is not on PyPI. It n
 
 ## Use
 
-Run it in a repository, as you would run `ruff check` or `flake8`:
+One command, `rlint [ROOT] [PART]`, run in a repository as you would run `ruff check` or `flake8`:
 
-    regression-linter                      # the repository the current folder is in
-    regression-linter services/shop        # only the files under one folder
-    regression-linter --json               # the whole of the data, as JSON
-    regression-linter --write              # also save it as JSON files in regression/ at the repository's root
-    regression-linter --write out          # ... or in another folder
+    rlint                    # the whole repository the current folder is in, every part
+    rlint src                # only the files under one folder
+    rlint . structure        # one part of the data, and only that part is computed
+    rlint > data.json        # keep it in a file of your choosing
 
-`python -m regression_linter` is the same command. It gates nothing: it prints the numbers, and exits 0.
+It prints the data as JSON on standard output and nothing else there; how many files it read, and any it could
+not parse, go to standard error. The parts are `all` (the default), `structure`, `annotations`, `dictionaries`,
+`loggers`, `regexes`, `type_variables` and `coupling`, in any case. `python -m regression_linter` takes the same
+arguments. It gates nothing: the exit code is 0 when the data was built.
+
+What the file is called and where it is kept are the caller's to say. This repository's workflow
+(`.github/workflows/quality.yml`) names its files in its own `env:` and compares a pull request with its base:
+
+    rlint . > "$DATA_FILE"
+    git worktree add --detach "$BASE_TREE" "${{ github.event.pull_request.base.sha }}"
+    rlint "$BASE_TREE" > "$BASE_DATA_FILE"
+
+and then puts `diff -u "$BASE_DATA_FILE" "$DATA_FILE"` in the job's summary and keeps both files as an artifact.
 
 ## The data
 
 The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out tests (by the
 usual names and folders) and files `.gitattributes` marks `linguist-generated`. Each metric in the data has a
 name, its total, its share in each file that holds any, and, where it is declared, what it is evidence of, the work
-it is drawn from, how to drive it down, and what is no fix. The families:
+it is drawn from, how to drive it down, and what is no fix. By the first word of their names:
 
-| File | What it counts |
+| Metrics | What they count |
 |---|---|
-| `structure.json` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, dictionaries keyed by text, values read by a text key, dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
-| `annotations.json` | functions, and those not fully annotated |
-| `dictionaries.json` | parameters typed as a dictionary: with no shape, keyed by text, keyed by an id |
-| `regexes.json` | calls that hand a pattern to a regex engine |
-| `loggers.json` | modules that call the standard library's `logging.getLogger` |
-| `type_variables.json` | type variables that tie nothing together |
-| `coupling.json` | with settings: each component's propagation cost, cycles, reach and fan-in and fan-out |
-| `files.json` | the folder read, how many files, and any Python file that did not parse |
+| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, dictionaries keyed by text, values read by a text key, dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
+| `annotations.*` | functions, and those not fully annotated |
+| `dictionaries.*` | parameters typed as a dictionary: with no shape, keyed by text, keyed by an id |
+| `regexes.*` | calls that hand a pattern to a regex engine |
+| `loggers.*` | modules that call the standard library's `logging.getLogger` |
+| `type_variables.*` | type variables that tie nothing together |
+| `coupling.*` | with settings: each component's propagation cost, cycles, reach, and fan-in and fan-out |
 
-From Python, `regression_linter.data.build(path)` returns the data and writes nothing, and
-`regression_linter.data.write(data, folder)` saves the files. The two are separate: saving is the caller's choice.
+The data also says the folder read, how many files it read, and any Python file that did not parse.
 
-## Keep the files in the repository
-
-Commit `regression/` and run `regression-linter --write` before each commit. Then every pull request's diff shows
-which numbers it moved, file by file. To compare two trees without committing anything, save each to its own folder
-and run `git diff --no-index first/ second/`. This repository does both: `.github/workflows/quality.yml` runs the
-tests and fails a pull request whose `regression/` is not what its tree makes.
+From Python, `regression_linter.data.build(root, part)` returns the data and writes nothing, and
+`regression_linter.data.write(data, path)` writes its JSON to the file named. The two are separate: writing is the
+caller's choice.
 
 ## Settings
 
@@ -55,7 +61,7 @@ None are needed. A repository may say more in its `pyproject.toml`:
     [tool.regression-linter]
     exclude = ["vendor/", "web/lib/strings.ts"]      # files and folders left out
 
-    [[tool.regression-linter.components]]            # adds coupling.json
+    [[tool.regression-linter.components]]            # adds the coupling numbers
     name = "shop"
     language = "python"
     folders = ["services/shop/shop"]

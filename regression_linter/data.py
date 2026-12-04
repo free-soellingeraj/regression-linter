@@ -1,12 +1,12 @@
-"""THE REGRESSION DATA OF A TREE, and the file it is kept in.
+"""THE REGRESSION DATA OF A TREE, and its text.
 
 Two functions, kept apart:
 
   * `build(path)` reads a repository's tracked source once and returns every metric the package can compute on it,
     as one value (`RegressionData`). It writes nothing.
-  * `write(data, folder)` saves that value as JSON files made to be compared (`Files`): one for each family of
-    metrics, keys sorted, one value to a line, no time, no absolute path, no commit. Kept in the repository, they
-    make every pull request's diff show the numbers it moved.
+  * `write(data, path)` writes that value as one JSON text (`text`) to exactly the path its caller gives: keys
+    sorted, one value to a line, no time, no absolute path, no commit. What the file is called and where it is kept
+    are the caller's to say; two such files, of two trees, are compared with `diff`.
 
 WHAT IS READ. The files git tracks under `path` (the whole repository when `path` is its root), that are Python,
 TypeScript or Swift: one `git ls-files`, then each file read once and each Python file parsed once, every metric
@@ -22,14 +22,15 @@ not give is absent from the data, never an error.
 from __future__ import annotations
 
 import ast
-import enum
 import fnmatch
 import json
 import pathlib
 import subprocess
 import tomllib
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from enum import StrEnum
+from typing import assert_never
 
 from pydantic import Field
 
@@ -131,10 +132,23 @@ class Measured(Frozen):
     metric: Metric | None = None
 
 
+class Part(StrEnum):
+    """A part of the data: each family of metrics, named by the first word of its metrics' names, or all of them."""
+    ALL = "all"
+    STRUCTURE = "structure"
+    ANNOTATIONS = "annotations"
+    DICTIONARIES = "dictionaries"
+    LOGGERS = "loggers"
+    REGEXES = "regexes"
+    TYPE_VARIABLES = "type_variables"
+    COUPLING = "coupling"
+
+
 class RegressionData(Frozen):
-    """Every metric of one tree: the folder read (from the repository's root), how many files were read, the
-    Python files that did not parse, and the metrics, by name."""
+    """The metrics of one tree: the folder read (from the repository's root), the part computed, how many files
+    were read, the Python files that did not parse, and the metrics, by name."""
     scope: str
+    part: Part
     files: int
     unparsed: tuple[str, ...]
     metrics: tuple[Measured, ...]
@@ -257,7 +271,7 @@ class Walk:
 
 
 class Metrics:
-    """Each tool's metrics of one walk."""
+    """Each part's metrics of one walk: every part reads the same walk, and computes only its own."""
 
     @staticmethod
     def measured(name: str, shares: Mapping[str, int | float], metric: Metric | None) -> Measured:
@@ -302,13 +316,12 @@ class Metrics:
                 shares[finding.path] += finding.weight
             metric = Metric(antipattern=None, source=scan.source, better=Better.LOWER, advice=scan.advice,
                             not_a_fix=scan.not_a_fix)
-            out.append(Metrics.measured(f"structure.{measure}", shares, metric))
+            out.append(Metrics.measured(f"{Part.STRUCTURE}.{measure}", shares, metric))
         return out
 
     @staticmethod
-    def python(walk: Walk) -> list[Measured]:
-        """The measures read from each parsed Python module alone: annotations, the standard library's logger,
-        regex sites and dictionary arguments; and the type variables, read from all of them at once.
+    def annotations(walk: Walk) -> list[Measured]:
+        """Each Python module's functions, and those not fully annotated.
 
         Args:
             walk: The tree read.
@@ -318,31 +331,72 @@ class Metrics:
         """
         functions: dict[str, int] = {}
         unannotated: dict[str, int] = {}
-        logging: dict[str, int] = {}
-        patterns: dict[str, int] = {}
-        taken: dict[dictionaries.Kind, Counter[str]] = defaultdict(Counter)
         for path, tree in walk.trees.items():
             signatures = annotations.scan_tree(tree, path)
             functions[path] = len(signatures)
             unannotated[path] = sum(not signature.full for signature in signatures)
-            logging[path] = int(loggers.calls_get_logger(tree))
-            patterns[path] = len(regexes.scan_tree(tree, path))
+        return [Metrics.measured(f"{Part.ANNOTATIONS}.functions", functions, NOT_JUDGED),
+                Metrics.measured(f"{Part.ANNOTATIONS}.unannotated", unannotated, FACTS["annotations.unannotated"])]
+
+    @staticmethod
+    def loggers(walk: Walk) -> list[Measured]:
+        """The Python modules that call the standard library's `logging.getLogger`.
+
+        Args:
+            walk: The tree read.
+
+        Returns:
+            The metric.
+        """
+        calling = {path: int(loggers.calls_get_logger(tree)) for path, tree in walk.trees.items()}
+        return [Metrics.measured(f"{Part.LOGGERS}.stdlib_getlogger", calling, FACTS["loggers.stdlib_getlogger"])]
+
+    @staticmethod
+    def regexes(walk: Walk) -> list[Measured]:
+        """The calls of each Python module that hand a pattern to a regex engine.
+
+        Args:
+            walk: The tree read.
+
+        Returns:
+            The metric.
+        """
+        sites = {path: len(regexes.scan_tree(tree, path)) for path, tree in walk.trees.items()}
+        return [Metrics.measured(f"{Part.REGEXES}.sites", sites, FACTS["regexes.sites"])]
+
+    @staticmethod
+    def dictionaries(walk: Walk) -> list[Measured]:
+        """The parameters of each Python module typed as a dictionary, by kind.
+
+        Args:
+            walk: The tree read.
+
+        Returns:
+            The metrics: no shape (judged), keyed by text and keyed by an id (context).
+        """
+        taken: dict[dictionaries.Kind, Counter[str]] = defaultdict(Counter)
+        for path, tree in walk.trees.items():
             for each in dictionaries.read(tree, path):
                 taken[each.kind][each.path] += 1
+        return [Metrics.measured(f"{Part.DICTIONARIES}.no_shape", taken[dictionaries.Kind.NO_SHAPE],
+                                 FACTS["dictionaries.no_shape"]),
+                Metrics.measured(f"{Part.DICTIONARIES}.by_text", taken[dictionaries.Kind.BY_TEXT], NOT_JUDGED),
+                Metrics.measured(f"{Part.DICTIONARIES}.by_key", taken[dictionaries.Kind.BY_KEY], NOT_JUDGED)]
+
+    @staticmethod
+    def type_variables(walk: Walk) -> list[Measured]:
+        """The type variables that tie nothing together, read from every Python module at once.
+
+        Args:
+            walk: The tree read.
+
+        Returns:
+            The metric.
+        """
         typed = TypeVariables([TypedSource(path=path, text=walk.texts[path], tree=tree)
                                for path, tree in walk.trees.items()])
         faults = Counter(fault.path for fault in typed.faults())
-        return [
-            Metrics.measured("annotations.functions", functions, NOT_JUDGED),
-            Metrics.measured("annotations.unannotated", unannotated, FACTS["annotations.unannotated"]),
-            Metrics.measured("loggers.stdlib_getlogger", logging, FACTS["loggers.stdlib_getlogger"]),
-            Metrics.measured("regexes.sites", patterns, FACTS["regexes.sites"]),
-            Metrics.measured("dictionaries.no_shape", taken[dictionaries.Kind.NO_SHAPE],
-                             FACTS["dictionaries.no_shape"]),
-            Metrics.measured("dictionaries.by_text", taken[dictionaries.Kind.BY_TEXT], NOT_JUDGED),
-            Metrics.measured("dictionaries.by_key", taken[dictionaries.Kind.BY_KEY], NOT_JUDGED),
-            Metrics.measured("type_variables.tie_nothing", faults, FACTS["type_variables.tie_nothing"]),
-        ]
+        return [Metrics.measured(f"{Part.TYPE_VARIABLES}.tie_nothing", faults, FACTS["type_variables.tie_nothing"])]
 
     @staticmethod
     def coupling(walk: Walk) -> list[Measured]:
@@ -357,19 +411,19 @@ class Metrics:
         given = walk.settings.components
         if not given:
             return []
-        names = enum.StrEnum("Components", [(each.name, each.name) for each in given])
+        names = StrEnum("Components", [(each.name, each.name) for each in given])
         components = [Metrics.component(each, names(each.name)) for each in given]
         survey = Survey(Read(walk.texts), Surveyed(components=tuple(components)))
         survey.parsed.update(walk.trees)
         out = []
         for name, numbers in survey.numbers.items():
             held = numbers.model_dump(exclude={"language"}, exclude_none=True)
-            out += [Measured(name=f"coupling.{name}.{field}", total=value, metric=Numbers.metrics.get(field))
+            out += [Measured(name=f"{Part.COUPLING}.{name}.{field}", total=value, metric=Numbers.metrics.get(field))
                     for field, value in held.items() if isinstance(value, (int, float))]
         return out
 
     @staticmethod
-    def component(given: ComponentSetting, name: enum.StrEnum) -> Component:
+    def component(given: ComponentSetting, name: StrEnum) -> Component:
         """Make a component of the coupling numbers from the repository's setting.
 
         Args:
@@ -387,6 +441,37 @@ class Metrics:
                 return TypeScriptComponent(name=name, folders=given.folders, app=given.app)
             case Language.SWIFT:
                 return SwiftComponent(name=name, folders=given.folders)
+
+    @staticmethod
+    def of(part: Part, walk: Walk) -> list[Measured]:
+        """Compute one part's metrics, or every part's for `ALL`, and nothing else.
+
+        Args:
+            part: The part.
+            walk: The tree read.
+
+        Returns:
+            Its metrics.
+        """
+        match part:
+            case Part.ALL:
+                return [each for one in Part if one is not Part.ALL for each in Metrics.of(one, walk)]
+            case Part.STRUCTURE:
+                return Metrics.structure(walk)
+            case Part.ANNOTATIONS:
+                return Metrics.annotations(walk)
+            case Part.DICTIONARIES:
+                return Metrics.dictionaries(walk)
+            case Part.LOGGERS:
+                return Metrics.loggers(walk)
+            case Part.REGEXES:
+                return Metrics.regexes(walk)
+            case Part.TYPE_VARIABLES:
+                return Metrics.type_variables(walk)
+            case Part.COUPLING:
+                return Metrics.coupling(walk)
+            case _:
+                assert_never(part)
 
 
 #: What the measures read from one Python module say of themselves, as their tools in `quality/` say it.
@@ -415,21 +500,23 @@ FACTS: Mapping[str, Metric] = {
 }
 
 
-def build(path: pathlib.Path, settings: Settings | None = None) -> RegressionData:
+def build(root: pathlib.Path, part: Part = Part.ALL, settings: Settings | None = None) -> RegressionData:
     """Build the regression data of a repository's tree, or of a folder in it. Nothing is written.
 
     Args:
-        path: A repository's root, or a folder in one: only the files under it are measured.
+        root: A repository's root, or a folder in one: only the files under it are measured.
+        part: The part of the data to compute; `ALL` computes every part, any other computes only its own.
         settings: What the repository says of itself; None reads `[tool.regression-linter]` of its
             `pyproject.toml`, and a repository with none gets the defaults.
 
     Returns:
-        Every metric, by name.
+        The part's metrics, by name.
     """
-    walk = Walk(path, settings)
-    found = [*Metrics.structure(walk), *Metrics.python(walk), *Metrics.coupling(walk)]
+    walk = Walk(root, settings)
+    found = Metrics.of(part, walk)
     ordered = tuple(sorted(found, key=lambda each: each.name))
-    return RegressionData(scope=walk.scope, files=len(walk.paths), unparsed=walk.unparsed, metrics=ordered)
+    return RegressionData(scope=walk.scope, part=part, files=len(walk.paths), unparsed=walk.unparsed,
+                          metrics=ordered)
 
 
 def text(data: RegressionData) -> str:
@@ -444,93 +531,14 @@ def text(data: RegressionData) -> str:
     held = data.model_dump(mode="json")
     held["metrics"] = sorted(held["metrics"], key=lambda each: each["name"])
     held["unparsed"] = sorted(held["unparsed"])
-    return Files.json(held)
+    return json.dumps(held, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
-class Files:
-    """The data as the JSON files `write` saves: one for the files read (`READ`), and one for each family of
-    metrics, named for it (`structure.json`, `annotations.json`, …): small files, each of which a pull request's
-    diff shows only where its numbers moved."""
-    READ = "files.json"
-    SUFFIX = ".json"
-
-    @staticmethod
-    def json(held: object) -> str:
-        """Write a value as the files hold it.
-
-        Args:
-            held: Plain JSON data: dictionaries, lists, text and numbers.
-
-        Returns:
-            Its text: keys sorted, one value to a line, a newline at the end.
-        """
-        return json.dumps(held, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
-
-    @staticmethod
-    def texts(data: RegressionData) -> dict[str, str]:
-        """Write the data as its files.
-
-        Args:
-            data: The data.
-
-        Returns:
-            Each file's text, by its name: the files read, then one for each family of metrics, the family
-            being what a metric's name says before its first dot.
-        """
-        families: dict[str, dict[str, object]] = defaultdict(dict)
-        for each in data.metrics:
-            family = each.name.split(".")[0]
-            families[family][each.name] = each.model_dump(mode="json", exclude={"name"})
-        read = {"scope": data.scope, "files": data.files, "unparsed": sorted(data.unparsed)}
-        named = {family + Files.SUFFIX: Files.json(metrics) for family, metrics in sorted(families.items())}
-        return {Files.READ: Files.json(read), **named}
-
-
-def write(data: RegressionData, folder: pathlib.Path) -> tuple[pathlib.Path, ...]:
-    """Save the data as JSON files in a folder, to be compared with the same files of another tree (`Files`).
+def write(data: RegressionData, path: pathlib.Path) -> None:
+    """Write the data's text (`text`) to exactly the file its caller names, and nothing else.
 
     Args:
         data: The data.
-        folder: Where the files are saved; the caller chooses. It is made when it is not there.
-
-    Returns:
-        Each file saved.
+        path: The file; its name and its folder are the caller's choice.
     """
-    folder.mkdir(parents=True, exist_ok=True)
-    saved = []
-    for name, held in Files.texts(data).items():
-        (folder / name).write_text(held, encoding="utf-8")
-        saved.append(folder / name)
-    return tuple(saved)
-
-
-def table(data: RegressionData) -> Iterable[str]:
-    """Show the data to a person: each metric's total, and the file that holds the most of it.
-
-    Args:
-        data: The data.
-
-    Returns:
-        The lines.
-    """
-    yield f"{data.files} files read under {data.scope}" + (f", {len(data.unparsed)} did not parse" if data.unparsed else "")
-    for each in data.metrics:
-        worst = max(each.files.items(), key=lambda item: (item[1], item[0]), default=None)
-        most = "" if worst is None else f"  most in {worst[0]} ({Show.number(worst[1])})"
-        yield f"  {each.name:<44}{Show.number(each.total):>10}{most}"
-
-
-class Show:
-    """How a number is shown to a person."""
-
-    @staticmethod
-    def number(value: int | float) -> str:
-        """Show a number: a whole one with no decimals.
-
-        Args:
-            value: The number.
-
-        Returns:
-            Its text.
-        """
-        return str(int(value)) if float(value).is_integer() else f"{value:.4g}"
+    path.write_text(text(data), encoding="utf-8")

@@ -1,9 +1,10 @@
-"""THE COMMAND: `regression-linter [PATH] [--json] [--write [DIR]]`, or `python -m regression_linter`.
+"""THE COMMAND: `rlint [ROOT] [PART]`, or `python -m regression_linter [ROOT] [PART]`.
 
-It builds the regression data of the repository the current folder is in, or of PATH (only the files under it), and
-prints it: a short table, or with `--json` the whole of it. `--write` also saves it as JSON files in DIR (default:
-`regression/` at the repository's root), one for each family of metrics, made to be compared between pull requests.
-It gates nothing: the exit code is 0 when the data was built.
+It builds the regression data of ROOT (default: the root of the repository the current folder is in; a folder in
+it measures only the files under it), for PART (default: all; one of `Part`, in any case), and prints it to standard
+output as JSON: keys sorted, one value to a line, nothing else. What is said to a person, how many files were read
+and any that did not parse, goes to standard error. A caller that wants a file redirects the output. It gates
+nothing: the exit code is 0 when the data was built.
 """
 from __future__ import annotations
 
@@ -13,12 +14,10 @@ import subprocess
 import sys
 from collections.abc import Sequence
 
-from regression_linter.data import Walk, build, table, text, write
+from regression_linter.data import Part, Walk, build, text
 
-#: Where `--write` with no folder saves the files, from the repository's root.
-FOLDER = "regression"
-#: What `--write` holds when it is given with no folder.
-GIVEN_ALONE = ""
+#: The parts the command takes, as it lists them.
+PARTS = ", ".join(part.value for part in Part)
 
 
 def main(argv: Sequence[str]) -> int:
@@ -28,27 +27,31 @@ def main(argv: Sequence[str]) -> int:
         argv: The arguments.
 
     Returns:
-        The exit code: 0 when the data was built; 2 when PATH is no folder of a git repository.
+        The exit code: 0 when the data was built; 2 when ROOT is no folder of a git repository, or PART is none of
+        the parts.
     """
-    ap = argparse.ArgumentParser(prog="regression-linter", description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("path", nargs="?", default=".", type=pathlib.Path,
-                    help="the folder measured (default: the repository the current folder is in)")
-    ap.add_argument("--json", action="store_true", help="print the whole of the data, as JSON")
-    ap.add_argument("--write", nargs="?", const=GIVEN_ALONE, metavar="DIR",
-                    help=f"also save the data as JSON files in DIR (default: {FOLDER}/ at the repository's root)")
+    ap = argparse.ArgumentParser(prog="rlint", description=(__doc__ or "").split("\n")[0])
+    ap.add_argument("root", nargs="?", type=pathlib.Path,
+                    help="the folder measured (default: the root of the repository the current folder is in)")
+    ap.add_argument("part", nargs="?", default=Part.ALL.value, help=f"the part of the data: {PARTS} (default: all)")
     args = ap.parse_args(argv)
-    if not args.path.is_dir():
-        print(f"regression-linter: {args.path} is no folder", file=sys.stderr)
+    asked = args.part.lower()
+    if asked not in {part.value for part in Part}:
+        print(f"rlint: no part {args.part!r}; the parts are {PARTS}", file=sys.stderr)
         return 2
     try:
-        data = build(args.path)
+        root = Walk.toplevel(pathlib.Path.cwd()) if args.root is None else args.root
+        if not root.is_dir():
+            print(f"rlint: {root} is no folder", file=sys.stderr)
+            return 2
+        data = build(root, Part(asked))
     except subprocess.CalledProcessError:
-        print(f"regression-linter: {args.path} is in no git repository", file=sys.stderr)
+        print(f"rlint: {args.root or pathlib.Path.cwd()} is in no git repository", file=sys.stderr)
         return 2
-    print(text(data), end="") if args.json else print(*table(data), sep="\n")
-    if args.write is not None:
-        folder = Walk.toplevel(args.path) / FOLDER if args.write == GIVEN_ALONE else pathlib.Path(args.write)
-        write(data, folder)
+    print(f"rlint: {data.files} files read under {data.scope}, part {data.part}", file=sys.stderr)
+    for path in data.unparsed:
+        print(f"rlint: {path} does not parse, and was read by no metric", file=sys.stderr)
+    sys.stdout.write(text(data))
     return 0
 
 

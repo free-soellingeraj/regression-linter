@@ -10,7 +10,7 @@ import subprocess
 import pytest
 
 from regression_linter.__main__ import main
-from regression_linter.data import Files, Measured, RegressionData, Settings, Tests, build, text, write
+from regression_linter.data import Measured, Metrics, Part, RegressionData, Settings, Tests, build, text, write
 
 ORDERS = '''"""Orders."""
 import logging
@@ -184,39 +184,69 @@ def test_the_text_is_the_same_on_every_run_and_in_any_order(tmp_path: pathlib.Pa
     assert str(tmp_path) not in once and json.loads(once)["scope"] == "."
 
 
-#: The files `write` saves for the made-up shop: what was read, and one for each family of metrics.
-SAVED = ["annotations.json", "dictionaries.json", "files.json", "loggers.json", "regexes.json", "structure.json",
-         "type_variables.json"]
-
-
-def test_write_saves_one_json_file_for_each_family_and_nothing_else_writes(tmp_path: pathlib.Path) -> None:
+def test_write_writes_the_text_to_exactly_the_file_named_and_building_writes_nothing(tmp_path: pathlib.Path) -> None:
     root = repository(tmp_path / "repo")
-    before = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if ".git" not in p.parts)
+    before = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if ".git" not in p.parts)
     data = build(root)
-    after = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if ".git" not in p.parts)
+    after = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if ".git" not in p.parts)
     assert before == after, "building the data wrote a file"
-    saved = write(data, tmp_path / "regression")
-    assert sorted(p.name for p in saved) == SAVED == sorted(Files.texts(data))
-    loggers = json.loads((tmp_path / "regression" / "loggers.json").read_text(encoding="utf-8"))
-    assert loggers["loggers.stdlib_getlogger"]["files"] == {"shop/orders.py": 1}
-    held = json.loads((tmp_path / "regression" / "files.json").read_text(encoding="utf-8"))
-    assert held == {"files": 4, "scope": ".", "unparsed": []}
-    for path in saved:
-        body = path.read_text(encoding="utf-8")
-        assert body.endswith("\n") and str(tmp_path) not in body
-        assert body == Files.texts(build(root))[path.name]
+    write(data, tmp_path / "head.data")
+    made = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if ".git" not in p.parts)
+    assert made == sorted([*before, "head.data"]), "write made something besides the file named"
+    assert (tmp_path / "head.data").read_text(encoding="utf-8") == text(data) == text(build(root))
 
 
-def test_the_command(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_one_part_computes_its_own_metrics_and_no_other(tmp_path: pathlib.Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    root = repository(tmp_path)
+    for other in ("structure", "annotations", "dictionaries", "loggers", "type_variables", "coupling"):
+        monkeypatch.setattr(Metrics, other, staticmethod(refused))
+    data = build(root, Part.REGEXES)
+    assert data.part is Part.REGEXES and [each.name for each in data.metrics] == ["regexes.sites"]
+    assert totals(data) == {"regexes.sites": 1}
+
+
+def refused(walk: object) -> list[Measured]:
+    """A part that must not be computed."""
+    raise AssertionError("a part that was not asked for was computed")
+
+
+def test_the_command_prints_exactly_the_json(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = repository(tmp_path / "repo")
     assert main([str(root)]) == 0
-    shown = capsys.readouterr().out.split("\n")
-    assert shown[0] == "4 files read under ." and any(line.split()[:2] == ["regexes.sites", "1"] for line in shown)
-    assert main([str(root), "--json", "--write", str(tmp_path / "out")]) == 0
+    printed = capsys.readouterr()
+    assert printed.out == text(build(root)) and json.loads(printed.out)["part"] == "all"
+    assert printed.err == "rlint: 4 files read under ., part all\n"
+
+
+def test_the_command_defaults_to_the_repositorys_root_and_all(tmp_path: pathlib.Path,
+                                                              monkeypatch: pytest.MonkeyPatch,
+                                                              capsys: pytest.CaptureFixture[str]) -> None:
+    root = repository(tmp_path / "repo")
+    monkeypatch.chdir(root / "web" / "lib")
+    assert main([]) == 0
     assert capsys.readouterr().out == text(build(root))
-    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == SAVED
-    assert main([str(root / "web"), "--write"]) == 0, "a bare --write saves at the repository's root"
-    assert sorted(p.name for p in (root / "regression").iterdir()) == SAVED
+
+
+def test_the_command_takes_a_folder_and_a_part_in_any_case(tmp_path: pathlib.Path,
+                                                           capsys: pytest.CaptureFixture[str]) -> None:
+    root = repository(tmp_path / "repo")
+    assert main([str(root / "web"), "STRUCTURE"]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert (printed["scope"], printed["part"], printed["files"]) == ("web", "structure", 1)
+    assert {each["name"].split(".")[0] for each in printed["metrics"]} == {"structure"}
+
+
+def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: pathlib.Path,
+                                                                     capsys: pytest.CaptureFixture[str]) -> None:
+    root = repository(tmp_path / "repo")
+    assert main([str(root), "speed"]) == 2
+    printed = capsys.readouterr()
+    assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, structure, annotations, "
+                                                 "dictionaries, loggers, regexes, type_variables, coupling\n")
+    with pytest.raises(SystemExit) as refused_flag:
+        main([str(root), "--json"])
+    assert refused_flag.value.code == 2
     assert main([str(tmp_path / "missing")]) == 2
     (tmp_path / "plain").mkdir()
     assert main([str(tmp_path / "plain")]) == 2
