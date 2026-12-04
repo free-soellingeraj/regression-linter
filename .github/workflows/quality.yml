@@ -11,6 +11,12 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    env:
+      # What the regression data's files are called and where they are kept: named here, nowhere else.
+      DATA_FILE: regression-data.json
+      BASE_DATA_FILE: regression-data-base.json
+      BASE_TREE: ${{ github.workspace }}/../regression-base
+      ARTIFACT: regression-data
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,3 +34,32 @@ jobs:
           git config --global user.email "ci@example.org"
       - name: Run the tests
         run: python -m pytest -q tests
+      - name: Build the regression data of the tree under test
+        run: rlint . > "$DATA_FILE"
+      - name: Build the regression data of the base commit
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add --detach "$BASE_TREE" "${{ github.event.pull_request.base.sha }}"
+          rlint "$BASE_TREE" > "$BASE_DATA_FILE"
+      - name: Put what the pull request moved in the job summary
+        if: github.event_name == 'pull_request'
+        run: |
+          {
+            echo "### Regression data: the base commit against this pull request"
+            if diff -u "$BASE_DATA_FILE" "$DATA_FILE" > /dev/null; then
+              echo "No number moved."
+            else
+              echo '```diff'
+              diff -u "$BASE_DATA_FILE" "$DATA_FILE" || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the regression data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: |
+            ${{ env.DATA_FILE }}
+            ${{ env.BASE_DATA_FILE }}
+          if-no-files-found: warn

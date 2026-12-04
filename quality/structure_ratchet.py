@@ -1,24 +1,21 @@
-"""THE STRUCTURE RATCHET — the code shapes Aaron's PR 11 review rules out may only become rarer.
+"""THE STRUCTURE MEASURES: code shapes counted per module.
 
 Each `Measure` is counted by one `Scan` (`SCANS`): lines in functions outside a class, duplicated lines (a window of
-`WINDOW` significant lines found again, its names renamed: `Lexer`), dataclasses, public models outside the
-application's domains file, raises of a class not in its `errors.py`, imports below the top block or of another
+`STRUCTURE.window` significant lines found again, its names renamed: `Lexer`), dataclasses, public models outside the
+application's domains file, raises of a class not in its errors file, imports below the top block or of another
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
-settings file, and dictionaries keyed by text. Where each applies, and what it exempts, is beside its scan.
+settings file, dictionaries keyed by text, fixed values declared twice, and values read by a text key.
 
-The population is `annotation_ratchet.population()`, the node's packages, the Python of `prototypes/local`, the web
-app's TypeScript (duplicates only) and the manifest's CODE Python files. Its floor,
-`tools/ci/quality/structure_baseline.json`, may only fall, and `tools/ci/tests/test_structure_ratchet.py` holds the
-tree to it:
-
-    prototypes/server/.venv/bin/python -m tools.ci.quality.structure_ratchet [--write | --init | --show PATH]
+Made to run on any tree: where this file named its home repository's applications and allowances in tables, the
+`Population` here is handed a `Structure`, and a repository that says nothing gets one application at its root with
+no errors, domains or settings file (`Structure()`). The floor it kept, and its command line, are gone:
+`regression_linter.data` reads the findings.
 
 AST and tokens only: nothing here imports the code it measures.
 """
 from __future__ import annotations
 
-import argparse
 import ast
 import bisect
 import builtins
@@ -26,7 +23,6 @@ import functools
 import itertools
 import hashlib
 import io
-import json
 import keyword
 import operator
 import pathlib
@@ -34,30 +30,21 @@ import re
 import sys
 import tokenize
 from abc import ABC, abstractmethod
+from collections import Counter
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, ConfigDict
 
-from tools.ci.quality.annotation_ratchet import ROUTE_VERBS, population
-from tools.ci.quality.minimum_set import FileKind, Manifest
-from tools.ci.root import ON_A_FALL, REPO
 
-BASELINE = REPO / "tools" / "ci" / "quality" / "structure_baseline.json"
-REGENERATE = "prototypes/server/.venv/bin/python -m tools.ci.quality.structure_ratchet --write"
-FALLEN = ON_A_FALL.format(command=REGENERATE)
+from quality.area import Area, Measured, Tree
+from quality.table import Application, ModuleKind, Structure
+from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
+from regression_linter.readers.languages import Language
+from regression_linter.settings import ANNOTATIONS, STRUCTURE
 
-#: A duplicated block is at least this many significant lines (plan §6.3, step 5) ...
-WINDOW = 6
-#: ... and at least this many tokens, so a run of one-word lines is not a copy.
-MIN_TOKENS = 30
-#: A report lists at most this many findings for one module and measure; `--show` lists all.
-SHOWN = 40
-#: How much of an expression a finding quotes.
-QUOTED = 60
-#: A duplicated block, or a repeated constant, names at most this many of the other places it occurs.
-PARTNERS = 3
+
 #: What a literal, or arithmetic of literals, works out to (`RepeatedConstants`), and the arithmetic, by Python's own
 #: syntax for it.
 Worked: TypeAlias = int | float | complex | str | bytes
@@ -88,346 +75,18 @@ class Measure(StrEnum):
     TEXT_KEY_READS = "text_key_reads"
 
 
-class Application(StrEnum):
-    """An application of the repo: its own root, and its own `errors.py` and domains file. A path
-    is the first member's whose root holds it, so a root inside another's comes before it."""
-    KEYS = "keys"
-    NODE = "node"
-    SERVER = "server"
-    LOCAL = "local"
-    TOOLS = "tools"
-    WEB = "web"
-    CONNECTORS = "connectors"
-    VAULT = "vault"
-
-    @property
-    def layout(self) -> Layout:
-        return LAYOUTS[self]
-
-
-class Layout(BaseModel):
-    """Where an application lives. `errors` and `domains` are repo-relative; None means the plan
-    gives the application no such file, so FOREIGN_RAISES or LOOSE_MODELS does not apply."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    root: str
-    errors: str | None = None
-    domains: str | None = None
-    #: The folder its modules import from, when it is not `root`: an application that is one package
-    #: inside another's folder imports from that folder (`keys.errors`, not `errors`).
-    imports: str | None = None
-    #: Its settings file; None while it has none, so every constant it holds is outside one.
-    settings: str | None = None
-
-    @property
-    def root_parts(self) -> tuple[str, ...]:
-        return pathlib.PurePosixPath(self.root).parts
-
-    @property
-    def import_root(self) -> str:
-        return self.root if self.imports is None else self.imports
-
-
-#: Plan §6.1's table. The node's domains file is `types.py` until N6 renames it.
-LAYOUTS: Mapping[Application, Layout] = {
-    # The key service (docs/plans/key-service.md §4.2): its own package in the node's folder,
-    # with its own domains and errors from its first commit.
-    Application.KEYS: Layout(root="prototypes/node/keys",
-                             errors="prototypes/node/keys/errors.py",
-                             domains="prototypes/node/keys/domains.py",
-                             imports="prototypes/node"),
-    Application.NODE: Layout(root="prototypes/node",
-                             errors="prototypes/node/node/errors.py",
-                             domains="prototypes/node/node/domains/domains.py",
-                             settings="prototypes/node/node/settings.py"),
-    # The minimum's new server (docs/plans/minimum-e2e.md §5.2, Q1): in the population
-    # through the manifest, with its own domains and errors from its first commit.
-    Application.SERVER: Layout(root="prototypes/server",
-                               errors="prototypes/server/server/errors.py",
-                               domains="prototypes/server/server/domains.py"),
-    Application.LOCAL: Layout(root="prototypes/local"),
-    Application.TOOLS: Layout(root="tools", imports="."),
-    Application.WEB: Layout(root="prototypes/matter-web"),
-    # The Python connectors the Vault bundles: in the population through the manifest. The plan
-    # gives them no domains or errors file, so LOOSE_MODELS and FOREIGN_RAISES are zero there.
-    Application.CONNECTORS: Layout(root="prototypes/connectors", settings="prototypes/connectors/_shared/settings.py"),
-    # The Vault's Swift: in the population for the text-key reads only.
-    Application.VAULT: Layout(root="prototypes/app"),
-}
-
-
-class Language(StrEnum):
-    PYTHON = "python"
-    TYPESCRIPT = "typescript"
-    SWIFT = "swift"
-
-
-#: A file's language by its suffix; anything else in the population is Python (`mb`, `load`).
+#: A file's language by its suffix; anything else in the population is Python.
 SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": Language.TYPESCRIPT,
                                            ".swift": Language.SWIFT}
 
 
-class ModuleKind(StrEnum):
-    """Why a module may hold free functions (`FUNCTION_MODULES`)."""
-    SCRIPT = "script"      # an entry point or a script: it is run, not built on
-    HELPERS = "helpers"    # pure functions of values; the module is their namespace
 
 
-_NODE = "prototypes/node/"
-_ENTRY_POINT = "an entry point (plan §4)"
-
-#: The modules exempt from FREE_FUNCTION_LINES, each with its kind and its reason: plan §4's rows.
-#: Held exact: an entry for a module that is gone, or that has no free function to exempt, is
-#: red. Adding a module here is a reviewed act; the reason is what the reviewer reads.
-FUNCTION_MODULES: dict[str, tuple[ModuleKind, str]] = {
-    _NODE + "node/vectors.py": (
-        ModuleKind.SCRIPT,
-        "the vector generator: each case builds its vectors from fixed inputs, and its HPKE is "
-        "a deliberate second implementation, an oracle for crypto.py and the Swift port"),
-    _NODE + "node/grant_vectors.py": (
-        ModuleKind.SCRIPT,
-        "the grant records' vector generator (protocol revision 15), vectors.py's companion file: each "
-        "case builds its vectors from fixed inputs, with vectors.py's own helpers"),
-    _NODE + "node/org_vectors.py": (
-        ModuleKind.SCRIPT,
-        "a company member's file's vector generator (protocol revision 16), grant_vectors.py's companion "
-        "file: each case builds its vectors from fixed inputs, with the two files' own helpers"),
-    _NODE + "node/envelope_vectors.py": (
-        ModuleKind.SCRIPT,
-        "the envelope-key vector generator (protocol revision 17), vectors.py's companion file: its cases "
-        "build their vectors from vectors.py's fixed inputs and helpers"),
-    _NODE + "keys/vectors.py": (
-        ModuleKind.SCRIPT,
-        "the key service's vector generator (protocol §13), vectors.py's companion file: its cases build "
-        "their vectors from vectors.py's fixed inputs and helpers"),
-    _NODE + "node/protocol.py": (
-        ModuleKind.HELPERS, "the protocol's labels and contexts, as pure byte builders"),
-    _NODE + "node/crypto.py": (
-        ModuleKind.HELPERS, "stateless primitives over keys that are already classes"),
-    _NODE + "node/search.py": (ModuleKind.HELPERS, "a pure regex planner"),
-    _NODE + "fleet/__main__.py": (ModuleKind.SCRIPT, _ENTRY_POINT),
-    _NODE + "node/migrations/__main__.py": (ModuleKind.SCRIPT, _ENTRY_POINT),
-    "prototypes/server/server/app.py": (
-        ModuleKind.SCRIPT, "the server's composition root, `create_app` (docs/plans/minimum-e2e.md "
-                           "§7.1, rule 1)"),
-}
-
-#: Modules exempt from DATACLASSES and LOOSE_MODELS: they cannot use pydantic.
-STDLIB_ONLY: dict[str, str] = {
-    "prototypes/local/mb": (
-        "runs on the Mac's own Python 3.9 with the standard library only, and is published byte "
-        "for byte (plan F6); its records are plain classes or NamedTuples"),
-    "prototypes/connectors/_shared/connector_events.py": (
-        "every connector imports it at module top, and each connector's `--selftest` (the CASA "
-        "read-only proof `verify-readonly.sh` greps) runs on a bare interpreter with no pydantic "
-        "(`ci-local.sh` passes `CONNECTOR_PYTHON=python3.11`), as the Vault bundles each connector's "
-        "own lock and nothing else; its records are frozen dataclasses that coerce every field to "
-        "its kept type when made (pii plan §17)"),
-}
-
-#: Modules whose public models stay beside what declares them (D3), exempt from LOOSE_MODELS.
-#: Held exact: an entry for a module that is gone, or that exempts no model, is red.
-MODEL_HOMES: dict[str, str] = {
-    _NODE + "node/domains/bases.py": (
-        "the two bases every model derives, in a file below the tables' models so that the domains file can be "
-        "built on those (ruled 2026-12-01); it declares no model of its own"),
-    _NODE + "node/domains/vendors/cargo.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/cyclonedx.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/jev.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/openai_chat.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/vendors/pypi.py": (
-        "another company's shapes, a file to each company and nothing else in it (ruled 2026-12-01): what is read "
-        "derives `bases.Foreign`, and `tests/test_foreign_shapes.py` holds that none is declared in the domains file"),
-    _NODE + "node/domains/tables.py": (
-        "each table as the app holds a row of it, written whole by `tools/ci/generators/table_objects.py` from the tables' own "
-        "classes and never by hand (ruled 2026-12-01): a file a tool writes is its own, beside the domains file"),
-    _NODE + "fleet/console.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "inference/cell.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/asking_ours.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/client/proxy.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/client/vault.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/filing/question.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/filing/record.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/filing/rules.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/obligations.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/people.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/personal.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/store.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "node/trust.py": (
-        "a model only this file uses is declared in it, not in the domains file (ruled 2026-12-01: the domains "
-        "file is for what several files share)"),
-    _NODE + "release/domains.py": (
-        "the release tool's own shapes (the reproducible build, the image's third-party notices): only that "
-        "package uses them, so they are declared with it and not in the storage server's domains file (2026-12-01)"),
-    _NODE + "node/tools/base.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/calendar.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/contacts.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/grants.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/matters.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/obligations.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/owner.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/reads.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/tools/threads.py": (
-        "a node tool's argument and answer models are declared with the tool, as a request body "
-        "is with its route (D3)"),
-    _NODE + "node/log.py": "log events are their own family, with a typed registry (D3)",
-    _NODE + "node/models/base.py": (
-        "the forms a table states of itself (`Reach` and its three) are declared with the base that requires "
-        "them, and hold the tables' own classes and columns: the data layer, the one place beside the "
-        "repositories that may name SQLAlchemy (tests/test_repositories.py), so not the domains file "
-        "(docs/plans/one-place-per-table.md §3.1, §5)"),
-    _NODE + "node/web_owner.py": (
-        "the web-owner file's grant-table row is a shape of the file `python -m node.web_owner` "
-        "writes, declared with its generator, and public because personal.py's NOT_PERSONAL names it"),
-}
-
-#: What a migration directory is called; a module under its `versions/` is a SCRIPT by path.
-MIGRATION_DIRS = frozenset({"migrations", "alembic"})
-MIGRATION_VERSIONS = "versions"
-
-#: The qualified names a model descends from. A first-party subclass of a model is a model.
-MODEL_ROOTS = frozenset({
-    "pydantic.BaseModel", "pydantic.main.BaseModel", "pydantic.RootModel",
-    "pydantic.root_model.RootModel", "typing.TypedDict", "typing_extensions.TypedDict",
-    "typing.NamedTuple", "typing_extensions.NamedTuple"})
-#: The decorators that make a dataclass.
-DATACLASS_DECORATORS = frozenset({"dataclasses.dataclass", "pydantic.dataclasses.dataclass"})
-#: The qualified names an enum descends from.
-ENUM_ROOTS = frozenset({"enum.Enum", "enum.StrEnum", "enum.IntEnum", "enum.Flag", "enum.IntFlag"})
-#: What marks a class body's annotated name as the class's own, not a model's field; and a type alias.
-CLASS_VARS = frozenset({"typing.ClassVar", "typing_extensions.ClassVar"})
-TYPE_ALIASES = frozenset({"typing.TypeAlias", "typing_extensions.TypeAlias"})
-#: The calls that make a type, by name: what they bind is a type, not a value.
-TYPE_MAKERS = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple", "NewType"})
-#: The classes written in lower case that a fixed value is built with; any other class is in CapWords (PEP 8).
-LOWER_CASE_TYPES = frozenset({
-    "builtins.frozenset", "builtins.set", "builtins.tuple", "builtins.list", "builtins.dict", "builtins.bytes",
-    "builtins.int", "builtins.float", "builtins.complex", "builtins.str", "builtins.bool", "builtins.range",
-    "datetime.timedelta", "datetime.date", "datetime.datetime", "datetime.time", "datetime.timezone"})
-#: The method a text template is filled with (`str.format`), and the built-in `dict`.
-FORMAT = "format"
-BUILTIN_DICT = "builtins.dict"
-#: What a TypeScript template literal opens with, and what fills a value into one.
-TEMPLATE_QUOTE = "`"
-TEMPLATE_FILL = "${"
-#: The one web file the template count leaves out by name, as every new walk of the tree was told to (2026-12-03).
-UNREAD = "prototypes/matter-web/lib/mirror/copy.ts"
-#: The method a dictionary is read with by key (`TextKeyReads`), and what marks its text as a request's path or address.
-GET = "get"
-PATH_MARK = "/"
-URL_MARK = "://"
-#: What a type subscripted by a string is (`Literal["a"]`, `list["Row"]`): not a dictionary read.
-TYPE_MODULES = frozenset({"typing", "typing_extensions"})
-BUILTIN_TYPES = frozenset({"builtins.list", "builtins.dict", "builtins.tuple", "builtins.set", "builtins.frozenset",
-                           "builtins.type"})
-#: In Swift and TypeScript, what a subscript's `[` follows: the end of an expression. A word after which `[` opens a
-#: list instead is no end of one.
-ENDS_AN_EXPRESSION = frozenset({")", "]", "?", "!"})
-OPENS_A_LIST_AFTER = frozenset({"return", "in", "of", "case", "yield", "await", "throw", "else", "typeof", "void",
-                                "new", "try", "as", "is", "extends", "keyof", "satisfies"})
-OPEN = "["
-CLOSE = "]"
-
-#: D5: built-in exceptions a library's protocol requires, and where.
-VALIDATOR_ERRORS = frozenset({"builtins.ValueError", "builtins.AssertionError"})
-#: D5: pydantic's own refusal AT A FIELD, raised from a validator. A `ValueError` from a model
-#: validator is reported at the model as a whole with a "Value error," prefix; this is how a
-#: validator names the argument it is about instead (`domains.ToolInput.needs_met`). Exempt only
-#: inside a pydantic validator, like the built-ins above.
-VALIDATOR_REFUSAL = "pydantic.ValidationError.from_exception_data"
-CLASS_HOOK_ERROR = "builtins.TypeError"
-ABSTRACT_ERROR = "builtins.NotImplementedError"
-#: Pydantic's validator decorators, and the wrappers a validator function is passed to.
-VALIDATOR_DECORATORS = frozenset({"field_validator", "model_validator"})
-VALIDATOR_WRAPPERS = frozenset({"AfterValidator", "BeforeValidator", "PlainValidator"})
-PYDANTIC = "pydantic"
-CLASS_HOOKS = frozenset({"__init_subclass__", "__class_getitem__"})
-METACLASS_BASES = frozenset({"builtins.type", "abc.ABCMeta", "enum.EnumMeta", "enum.EnumType"})
-ABSTRACT_DECORATOR = "abc.abstractmethod"
-BUILTIN_PREFIX = "builtins."
 BUILTIN_NAMES = frozenset(dir(builtins))
 
-#: Plan §6.3, step 5: a window with none of these is data, not code. `=` counts only as an
-#: assignment (outside any bracket), so a table of calls with keyword arguments stays data.
-LOGIC_WORDS = frozenset({"if", "for", "while", "return", "await", "raise", "try", "with", "yield",
-                         "match", "case", "else", "elif", "except", "catch"})
-LOGIC_OPERATORS = frozenset({"+=", "=>"})
-ASSIGNMENT = "="
-#: Python's soft keywords that are statements only where the AST says so.
-SOFT_KEYWORDS = frozenset({"match", "case"})
-PY_OPENERS = frozenset({"(", "[", "{"})
-PY_CLOSERS = frozenset({")", "]", "}"})
-#: TypeScript's braces open blocks as well as objects, so only these count as brackets for `=`.
-TS_OPENERS = frozenset({"(", "["})
-TS_CLOSERS = frozenset({")", "]"})
-STRING_TOKEN = "S"
-NUMBER_TOKEN = "N"
 #: Python tokens that carry no code: layout, comments, encoding.
 PY_SKIPPED = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT,
                         tokenize.DEDENT, tokenize.ENCODING, tokenize.ENDMARKER})
-TS_KEYWORDS = frozenset({
-    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
-    "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends",
-    "false", "finally", "for", "from", "function", "if", "implements", "import", "in", "infer",
-    "instanceof", "interface", "is", "keyof", "let", "namespace", "new", "null", "of",
-    "private", "protected", "public", "readonly", "return", "satisfies", "static", "super",
-    "switch", "this", "throw", "true", "try", "type", "typeof", "undefined", "unique", "var",
-    "void", "while", "with", "yield"})
-#: The tokens around a member's name: after an access, before a key's colon (or `?:`).
-TS_MEMBER_ACCESS = frozenset({".", "?."})
-TS_MEMBER_KEY = frozenset({":", "?"})
-TS_IMPORT = "import"
-TS_DYNAMIC_IMPORT_FOLLOWERS = frozenset({"(", "."})
-TS_STATEMENT_END = ";"
-TS_DATA_LINE = ("export", "const")
 
 
 class TsToken(StrEnum):
@@ -489,7 +148,7 @@ class Bindings(BaseModel):
             case ast.Name(id=name):
                 if name in self.names:
                     return self.names[name]
-                return BUILTIN_PREFIX + name if name in BUILTIN_NAMES else None
+                return STRUCTURE.builtin_prefix + name if name in BUILTIN_NAMES else None
             case ast.Attribute(value=value, attr=attr):
                 base = self.qualify(value)
                 return None if base is None else base + "." + attr
@@ -499,21 +158,12 @@ class Bindings(BaseModel):
 
 
 class Source(BaseModel):
-    """One module of the population, by its repo-relative path."""
+    """One module of the population, by its repo-relative path, and the application it is in."""
     model_config = ConfigDict(frozen=True)
 
     path: str
     text: str
-
-    @functools.cached_property
-    def application(self) -> Application:
-        parts = pathlib.PurePosixPath(self.path).parts
-        for app in Application:
-            root = app.layout.root_parts
-            if parts[:len(root)] == root:
-                return app
-        said = f"{self.path} is under no application root"
-        raise ValueError(said)
+    application: Application
 
     @functools.cached_property
     def language(self) -> Language:
@@ -532,26 +182,12 @@ class Source(BaseModel):
     def dotted(self) -> str:
         """The name the module imports as from its application's root (`store.mirror`,
         `node.domains.types`); a script without `.py` is its file name (`mb`)."""
-        rel = pathlib.PurePosixPath(self.path).relative_to(self.application.layout.import_root)
+        root = self.application.import_root
+        rel = pathlib.PurePosixPath(self.path)
+        rel = rel if root in (".", "") else rel.relative_to(root)
         parts = rel.with_suffix("").parts if rel.suffix == ".py" else rel.parts
         named = parts[:-1] if self.is_package else parts
         return ".".join(named)
-
-    @functools.cached_property
-    def is_revision(self) -> bool:
-        """Whether the module is a migration revision: in a `versions/` directory anywhere below a
-        `migrations/` or `alembic/` one."""
-        parts = pathlib.PurePosixPath(self.path).parent.parts
-        below = [part == MIGRATION_VERSIONS and MIGRATION_DIRS & set(parts[:at]) for at, part in enumerate(parts)]
-        return any(below)
-
-    @functools.cached_property
-    def kind(self) -> ModuleKind | None:
-        """SCRIPT or HELPERS when the module may hold free functions, else None. A migration
-        revision (`is_revision`) is a SCRIPT."""
-        if self.path in FUNCTION_MODULES:
-            return FUNCTION_MODULES[self.path][0]
-        return ModuleKind.SCRIPT if self.is_revision else None
 
     def absolute(self, module: str | None, level: int) -> str:
         """The absolute module a `from <module> import` names, `level` dots up from here."""
@@ -619,7 +255,7 @@ class Source(BaseModel):
     @functools.cached_property
     def route_handlers(self) -> frozenset[int]:
         """The `id`s of the FastAPI route handlers in this module: a `def` decorated
-        `<anything>.<verb>(…)` with the verb in the annotation ratchet's `ROUTE_VERBS`."""
+        `<anything>.<verb>(…)` with the verb in the annotation ratchet's `ANNOTATIONS.route_verbs`."""
         handlers = [id(fn) for fn in ast.walk(self.tree)
                     if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and Source.routed(fn)]
         return frozenset(handlers)
@@ -632,10 +268,10 @@ class Source(BaseModel):
             fn: The function.
 
         Returns:
-            Whether a decorator of it is `<anything>.<verb>(…)`, the verb one of `ROUTE_VERBS`.
+            Whether a decorator of it is `<anything>.<verb>(…)`, the verb one of `ANNOTATIONS.route_verbs`.
         """
-        verbs = [isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in ROUTE_VERBS
-                 for d in fn.decorator_list]
+        verbs = [isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
+                 and d.func.attr in ANNOTATIONS.route_verbs for d in fn.decorator_list]
         return any(verbs)
 
 
@@ -697,7 +333,7 @@ class Lexer(ABC):
 
     @staticmethod
     def word(row: int, text: str, is_keyword: bool) -> Token:
-        """Keep a name: an identifier, or a keyword, which is logic when it is one of `LOGIC_WORDS`.
+        """Keep a name: an identifier, or a keyword, which is logic when it is one of `STRUCTURE.logic_words`.
 
         Args:
             row: Its line.
@@ -707,13 +343,13 @@ class Lexer(ABC):
         Returns:
             The kept token.
         """
-        name, logic = not is_keyword, is_keyword and text in LOGIC_WORDS
+        name, logic = not is_keyword, is_keyword and text in STRUCTURE.logic_words
         return Token(row, text, name, logic)
 
     @staticmethod
     def operator(row: int, text: str, depth: int,
-                 brackets: tuple[frozenset[str], frozenset[str]]) -> tuple[Token, int]:
-        """Keep an operator: logic when it is one of `LOGIC_OPERATORS`, or `=` outside every bracket.
+                 brackets: tuple[tuple[str, ...], tuple[str, ...]]) -> tuple[Token, int]:
+        """Keep an operator: logic when it is one of `STRUCTURE.logic_operators`, or `=` outside every bracket.
 
         Args:
             row: Its line.
@@ -729,7 +365,7 @@ class Lexer(ABC):
             depth += 1
         elif text in closers:
             depth = max(depth, 1) - 1
-        logic = text in LOGIC_OPERATORS or (text == ASSIGNMENT and depth == 0)
+        logic = text in STRUCTURE.logic_operators or (text == STRUCTURE.assignment and depth == 0)
         return Token(row, text, False, logic), depth
 
 
@@ -782,14 +418,15 @@ class PythonLexer(Lexer):
         """
         match tok.type:
             case tokenize.STRING:
-                return Token(row, STRING_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.string_token, False, False), depth
             case tokenize.NUMBER:
-                return Token(row, NUMBER_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.number_token, False, False), depth
             case tokenize.NAME:
-                is_keyword = keyword.iskeyword(tok.string) or (tok.string in SOFT_KEYWORDS and soft)
+                # Python's soft keywords that are statements only where the AST says so.
+                is_keyword = keyword.iskeyword(tok.string) or (tok.string in {"match", "case"} and soft)
                 return Lexer.word(row, tok.string, is_keyword), depth
             case _:
-                return Lexer.operator(row, tok.string, depth, (PY_OPENERS, PY_CLOSERS))
+                return Lexer.operator(row, tok.string, depth, (("(", "[", "{"), (")", "]", "}")))
 
     @staticmethod
     def _soft_keyword_rows(tree: ast.Module) -> frozenset[int]:
@@ -836,7 +473,7 @@ class PythonLexer(Lexer):
         """Whether a class is nothing but what step 1 drops: a docstring, fields, members, constants. A closed
         set of literals, a model of fields, a bodiless exception. Its header is dropped with its body: left
         alone it was the class's one significant line, so six such classes in a row read as a copy of any
-        other six, whatever they declared (found 2026-12-01, when a file's enums were put together: the
+        other six, whatever they declared (found when a file's enums were put together: the
         owner's order of a file). What two such classes declare is compared where it can be: a closed set
         declared twice by `minimum_shape`'s ONE_WAY, which reads the members."""
         declared = [isinstance(st, (ast.Assign, ast.AnnAssign, ast.Pass))
@@ -891,16 +528,26 @@ class TypeScriptLexer(Lexer):
         row, kind, text = statements[at]
         match kind:
             case TsToken.STRING:
-                return Token(row, STRING_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.string_token, False, False), depth
             case TsToken.NUMBER:
-                return Token(row, NUMBER_TOKEN, False, False), depth
+                return Token(row, STRUCTURE.number_token, False, False), depth
             case TsToken.NAME:
                 before = statements[at - 1][2] if at else ""
                 after = statements[at + 1][2] if at + 1 < len(statements) else ""
-                is_keyword = text in TS_KEYWORDS and before not in TS_MEMBER_ACCESS and after not in TS_MEMBER_KEY
+                # TypeScript's reserved and contextual keywords; not one where it is a member's name, after an
+                # access or before a key's colon (or `?:`).
+                is_keyword = (text in {
+                    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
+                    "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false",
+                    "finally", "for", "from", "function", "if", "implements", "import", "in", "infer", "instanceof",
+                    "interface", "is", "keyof", "let", "namespace", "new", "null", "of", "private", "protected",
+                    "public", "readonly", "return", "satisfies", "static", "super", "switch", "this", "throw",
+                    "true", "try", "type", "typeof", "undefined", "unique", "var", "void", "while", "with", "yield"}
+                    and before not in {".", "?."} and after not in {":", "?"})
                 return Lexer.word(row, text, is_keyword), depth
             case _:
-                return Lexer.operator(row, text, depth, (TS_OPENERS, TS_CLOSERS))
+                # TypeScript's braces open blocks as well as objects, so only these count as brackets for `=`.
+                return Lexer.operator(row, text, depth, (("(", "["), (")", "]")))
 
     @staticmethod
     def _statements(raw: list[tuple[int, TsToken, str]]) -> Iterator[tuple[int, TsToken, str]]:
@@ -910,22 +557,22 @@ class TypeScriptLexer(Lexer):
         for row, kind, text in raw:
             rows.setdefault(row, []).append((kind, text))
         data_rows = {row for row, toks in rows.items()
-                     if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == TS_DATA_LINE
-                     and toks[2][0] is TsToken.NAME and toks[3][1] == ASSIGNMENT
+                     if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == ("export", "const")
+                     and toks[2][0] is TsToken.NAME and toks[3][1] == STRUCTURE.assignment
                      and toks[4][0] is TsToken.STRING
-                     and (len(toks) == 5 or toks[5][1] == TS_STATEMENT_END)}
+                     and (len(toks) == 5 or toks[5][1] == STRUCTURE.ts_statement_end)}
         at = 0
         while at < len(raw):
             row, kind, text = raw[at]
             starts_line = at == 0 or raw[at - 1][0] != row
             follower = raw[at + 1][2] if at + 1 < len(raw) else ""
-            if (kind is TsToken.NAME and text == TS_IMPORT and starts_line
-                    and follower not in TS_DYNAMIC_IMPORT_FOLLOWERS):
+            if (kind is TsToken.NAME and text == "import" and starts_line
+                    and follower not in {"(", "."}):
                 while at < len(raw) and raw[at][1] is not TsToken.STRING \
-                        and raw[at][2] != TS_STATEMENT_END:
+                        and raw[at][2] != STRUCTURE.ts_statement_end:
                     at += 1
                 at += 1
-                if at < len(raw) and raw[at][2] == TS_STATEMENT_END:
+                if at < len(raw) and raw[at][2] == STRUCTURE.ts_statement_end:
                     at += 1
                 continue
             if row not in data_rows:
@@ -943,58 +590,21 @@ class Population(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     sources: tuple[Source, ...]
-    #: The paths a generator writes, as the minimum's manifest names them (kind `generated`):
-    #: left out of the duplicate count, which measures written code.
-    generated: frozenset[str] = frozenset()
+    #: What the repository says of its applications and allowances.
+    structure: Structure = Structure()
+    #: The repository's folder, which every path is written from: first-party names are found under it.
+    root: pathlib.Path = pathlib.Path(".")
 
-    @classmethod
-    def of_tree(cls) -> Population:
-        """The real tree's population (module docstring, THE POPULATION)."""
-        paths: set[pathlib.Path] = {p.resolve() for p in population()}
-        paths |= cls._node_sources() | cls._local_sources() | cls._web_sources() | cls._vault_sources()
-        manifest = Manifest.load()
-        paths |= {p.resolve() for p in manifest.absolute(".py")}
-        sources = [Source(path=p.relative_to(REPO).as_posix(), text=p.read_text(encoding="utf-8"))
-                   for p in sorted(paths)]
-        generated = [f.path for f in manifest.of_kind(FileKind.GENERATED)]
-        return cls(sources=tuple(sources), generated=frozenset(generated))
+    def kind(self, source: Source) -> ModuleKind | None:
+        """Say whether a module may hold free functions.
 
-    @staticmethod
-    def _node_sources() -> set[pathlib.Path]:
-        root = REPO / Application.NODE.layout.root
-        packages = [d for d in root.iterdir() if (d / "__init__.py").is_file() and d.name != "tests"]
-        return {p.resolve() for d in packages for p in d.rglob("*.py")
-                if not {"tests", "__pycache__"} & set(p.relative_to(root).parts)}
-
-    @staticmethod
-    def _local_sources() -> set[pathlib.Path]:
-        root = REPO / Application.LOCAL.layout.root
-        out: set[pathlib.Path] = set()
-        for p in root.rglob("*"):
-            if not p.is_file() or {"__pycache__", ".venv", "tests"} & set(p.relative_to(root).parts):
-                continue
-            with p.open("rb") as f:
-                first = f.readline()
-            if p.suffix == ".py" or (first.startswith(b"#!") and b"python" in first):
-                out.add(p.resolve())
-        return out
-
-    @staticmethod
-    def _web_sources() -> set[pathlib.Path]:
-        root = REPO / Application.WEB.layout.root
-        return {p.resolve() for top in ("app", "components", "lib")
-                for suffix in ("*.ts", "*.tsx") for p in (root / top).rglob(suffix)
-                if not p.name.endswith(".test.ts") and "node_modules" not in p.parts}
-
-    @staticmethod
-    def _vault_sources() -> set[pathlib.Path]:
-        """The Vault's Swift sources, its tests (a folder of their own) left out.
+        Args:
+            source: The module.
 
         Returns:
-            Their resolved paths.
+            SCRIPT or HELPERS as `Structure.free_functions` lists it; else None.
         """
-        root = REPO / Application.VAULT.layout.root / "Sources"
-        return {p.resolve() for p in root.rglob("*.swift")}
+        return self.structure.kinds.get(source.path)
 
     @functools.cached_property
     def paths(self) -> frozenset[str]:
@@ -1035,8 +645,8 @@ class Population(BaseModel):
         and its packages (a directory holding `__init__.py`), shipped or not. Never a
         standard-library name."""
         names: set[str] = set()
-        for app in Application:
-            root = REPO / app.layout.import_root
+        for app in self.structure.applications:
+            root = self.root / app.import_root
             names |= {p.stem for p in root.glob("*.py")} | {p.parent.name for p in root.glob("*/__init__.py")}
         ours = names - sys.stdlib_module_names
         return frozenset(ours)
@@ -1050,8 +660,8 @@ class Population(BaseModel):
         if dotted in self.modules:
             return True
         rel = pathlib.Path(*dotted.split("."))
-        found = [(REPO / app.layout.import_root / rel).with_suffix(".py").is_file()
-                 or (REPO / app.layout.import_root / rel / "__init__.py").is_file() for app in Application]
+        found = [(self.root / app.import_root / rel).with_suffix(".py").is_file()
+                 or (self.root / app.import_root / rel / "__init__.py").is_file() for app in self.structure.applications]
         return any(found)
 
     @functools.cached_property
@@ -1074,20 +684,22 @@ class Population(BaseModel):
 
     def is_dataclass(self, source: Source, node: ast.ClassDef) -> bool:
         decorators = [d.func if isinstance(d, ast.Call) else d for d in node.decorator_list]
-        dataclass = [source.bindings.qualify(d) in DATACLASS_DECORATORS for d in decorators]
+        # The decorators that make a dataclass.
+        dataclass = [source.bindings.qualify(d) in {"dataclasses.dataclass", "pydantic.dataclasses.dataclass"}
+                     for d in decorators]
         return any(dataclass)
 
     @functools.cached_property
     def models(self) -> frozenset[str]:
         """The qualified names of every model class: a dataclass, or a class descending from
-        `MODEL_ROOTS` through any number of first-party classes."""
+        `STRUCTURE.model_roots` through any number of first-party classes."""
         dataclasses = [q for q, (source, node) in self.classes.items() if self.is_dataclass(source, node)]
-        return self.descendants(MODEL_ROOTS, frozenset(dataclasses))
+        return self.descendants(STRUCTURE.model_roots, frozenset(dataclasses))
 
     @functools.cached_property
     def enums(self) -> frozenset[str]:
-        """The qualified names of every enum: a class descending from `ENUM_ROOTS`."""
-        return self.descendants(ENUM_ROOTS, frozenset())
+        """The qualified names of every enum: a class descending from `STRUCTURE.enum_roots`."""
+        return self.descendants(STRUCTURE.enum_roots, frozenset())
 
     def descendants(self, roots: frozenset[str], seeds: frozenset[str]) -> frozenset[str]:
         """Find every class that descends from some roots through any number of first-party classes.
@@ -1128,9 +740,9 @@ class Population(BaseModel):
     def errors_classes(self, app: Application) -> frozenset[str] | None:
         """The qualified names of the classes in `app`'s `errors.py`; empty while the file does
         not exist yet; None when the application has none (FOREIGN_RAISES does not apply)."""
-        if app.layout.errors is None:
+        if app.errors is None:
             return None
-        source = self.by_path.get(app.layout.errors)
+        source = self.by_path.get(app.errors)
         classes = [] if source is None else [q for q, _ in source.module_classes]
         return frozenset(classes)
 
@@ -1139,7 +751,7 @@ class Scan(ABC):
     """One measure. `run` returns every finding of its measure over the population."""
     measure: ClassVar[Measure]
     advice: ClassVar[str]
-    #: Where its rule comes from: the owner's ruling, and the published work whose named idea it is, if any.
+    #: The published work its rule is drawn from (`regression_linter.metrics`), or `NO_SOURCE`.
     source: ClassVar[str]
     #: How the number falls without the code getting better: printed beside the fix.
     not_a_fix: ClassVar[str]
@@ -1160,7 +772,7 @@ class Scan(ABC):
         """
         for node in ast.walk(source.tree):
             if picked(node, source.bindings):
-                written = ast.unparse(node)[:QUOTED]
+                written = ast.unparse(node)[:STRUCTURE.quoted]
                 detail = f"`{written}`{said}"
                 yield Finding(path=source.path, line=node.lineno, measure=self.measure, detail=detail)
 
@@ -1195,13 +807,12 @@ class FreeFunctionLines(ModuleScan):
     advice = ("a function whose first parameter is one of our objects is that class's method "
               "(plan §3); a module of pure helpers or a script is listed in FUNCTION_MODULES "
               "with its reason")
-    source = ('the owner, 2026-11-18: "we have a scary amount of code living outside of a class" '
-              '(docs/plans/code-structure.md, "What Aaron asked for" and §2.1)')
+    source = NO_SOURCE
     not_a_fix = ("wrapping the loose functions in a class of static methods that holds no state, or listing the "
                  "module in FUNCTION_MODULES")
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        if source.kind is not None:
+        if population.kind(source) is not None:
             return
         yield from self.all_findings(source)
 
@@ -1217,13 +828,12 @@ class FreeFunctionLines(ModuleScan):
 class Dataclasses(ModuleScan):
     measure = Measure.DATACLASSES
     advice = "a frozen pydantic model, in the application's domains file (CLAUDE.md, Code layout)"
-    source = ('the owner\'s PR 11 review, 2026-11-18: "we should be using pydantic everywhere dataclass is used" '
-              '(CLAUDE.md, "Code layout", rule 1; plan R1)')
+    source = NO_SOURCE
     not_a_fix = ("turning it into a plain class, a NamedTuple or a dict instead of a frozen pydantic model in the "
                  "domains file")
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        if source.path in STDLIB_ONLY:
+        if source.path in population.structure.stdlib_only_paths:
             return
         for node in ast.walk(source.tree):
             if isinstance(node, ast.ClassDef) and population.is_dataclass(source, node):
@@ -1235,16 +845,14 @@ class LooseModels(ModuleScan):
     measure = Measure.LOOSE_MODELS
     advice = ("a public model lives in the application's domains file (D3); a group of settings, in its settings "
               "file, which holds its groups")
-    source = ('the owner\'s PR 11 review, 2026-11-18: "All of these should be defined and moved to a centralized file '
-              'called domains.py" (CLAUDE.md, "Code layout", rule 2; plan R2); and 2026-12-03, of the settings: "we '
-              'need to have pydantic objects to sub-namespace the settings"')
+    source = NO_SOURCE
     not_a_fix = ("renaming the model private (`_Name`), listing its module in MODEL_HOMES, or moving a model that is "
                  "not a group of settings into the settings file")
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        layout = source.application.layout
+        layout, allowed = source.application, population.structure
         if layout.domains is None or source.path in (layout.domains, layout.settings) \
-                or source.path in STDLIB_ONLY or source.path in MODEL_HOMES:
+                or source.path in allowed.stdlib_only_paths or source.path in allowed.model_home_paths:
             return
         yield from self.all_findings(source, population)
 
@@ -1282,8 +890,7 @@ class RaiseKind(StrEnum):
 class ForeignRaises(ModuleScan):
     measure = Measure.FOREIGN_RAISES
     advice = "raise a class from the application's errors.py (R3); D5 lists the exemptions"
-    source = ('the owner\'s PR 11 review, 2026-11-18: "I want all these error messages centralized in errors.py" '
-              '(CLAUDE.md, "Code layout", rule 3; plan R3)')
+    source = NO_SOURCE
     not_a_fix = ("an errors.py class that only renames the built-in error it replaces, or raising it again from an "
                  "`except … as` name")
 
@@ -1332,7 +939,7 @@ class ForeignRaises(ModuleScan):
             return None
         if qualified is None:
             kind = RaiseKind.UNRESOLVED
-        elif qualified.startswith(BUILTIN_PREFIX):
+        elif qualified.startswith(STRUCTURE.builtin_prefix):
             kind = RaiseKind.BUILT_IN
         elif population.is_first_party(qualified):
             kind = RaiseKind.OURS
@@ -1348,15 +955,22 @@ class ForeignRaises(ModuleScan):
         """D5: the built-ins a library's protocol requires."""
         called = [d.func if isinstance(d, ast.Call) else d for d in fn.decorator_list]
         decorators = {source.bindings.qualify(d) for d in called}
-        if qualified in VALIDATOR_ERRORS or qualified == VALIDATOR_REFUSAL:
-            validating = [d is not None and d.split(".")[0] == PYDANTIC and d.rpartition(".")[2] in VALIDATOR_DECORATORS
-                          for d in decorators]
+        # D5: the built-ins pydantic's validator protocol requires, and pydantic's own refusal AT A FIELD, raised
+        # from a validator. A `ValueError` from a model validator is reported at the model as a whole with a
+        # "Value error," prefix; this is how a validator names the argument it is about instead
+        # (`domains.ToolInput.needs_met`). Each is exempt only inside a pydantic validator.
+        if qualified in {"builtins.ValueError", "builtins.AssertionError",
+                         "pydantic.ValidationError.from_exception_data"}:
+            # Pydantic's validator decorators.
+            validating = [d is not None and d.split(".")[0] == "pydantic"
+                          and d.rpartition(".")[2] in {"field_validator", "model_validator"} for d in decorators]
             return fn.name in validators or any(validating)
-        if qualified == CLASS_HOOK_ERROR:
-            metaclass = [] if owner is None else [source.bindings.qualify(b) in METACLASS_BASES for b in owner.bases]
-            return fn.name in CLASS_HOOKS or any(metaclass)
-        if qualified == ABSTRACT_ERROR:
-            return ABSTRACT_DECORATOR in decorators
+        if qualified == "builtins.TypeError":
+            metaclass_bases = {"builtins.type", "abc.ABCMeta", "enum.EnumMeta", "enum.EnumType"}
+            metaclass = [] if owner is None else [source.bindings.qualify(b) in metaclass_bases for b in owner.bases]
+            return fn.name in {"__init_subclass__", "__class_getitem__"} or any(metaclass)
+        if qualified == "builtins.NotImplementedError":
+            return "abc.abstractmethod" in decorators
         return False
 
     @staticmethod
@@ -1368,8 +982,9 @@ class ForeignRaises(ModuleScan):
             if not isinstance(call, ast.Call):
                 continue
             wrapper = source.bindings.qualify(call.func)
-            if wrapper is not None and wrapper.split(".")[0] == PYDANTIC \
-                    and wrapper.rpartition(".")[2] in VALIDATOR_WRAPPERS:
+            # Pydantic's wrappers a validator function is passed to.
+            if wrapper is not None and wrapper.split(".")[0] == "pydantic" \
+                    and wrapper.rpartition(".")[2] in {"AfterValidator", "BeforeValidator", "PlainValidator"}:
                 names |= {a.id for a in call.args if isinstance(a, ast.Name)}
         return frozenset(names)
 
@@ -1378,8 +993,7 @@ class LateImports(ModuleScan):
     measure = Measure.LATE_IMPORTS
     advice = ("every import in the module's top block (R4); a late import that keeps a box "
               "bootable is replaced by an injected factory")
-    source = ('the owner\'s PR 11 review, 2026-11-18: "I want all imports at the top" (plan '
-              'docs/plans/code-structure.md, R4; CLAUDE.md, "Code layout", rule 4)')
+    source = NO_SOURCE
     not_a_fix = "loading the module inside the function with `importlib.import_module` instead of an import statement"
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
@@ -1410,8 +1024,7 @@ class LateImports(ModuleScan):
 class ImportForm(ModuleScan):
     measure = Measure.IMPORT_FORM
     advice = "import our own names as `from <module> import <function or class>`, unaliased (R4)"
-    source = ('the owner\'s PR 11 review, 2026-11-18: "I want them in the format `from <approot module path> import '
-              '<function or class>`" (plan docs/plans/code-structure.md, R4; CLAUDE.md, "Code layout", rule 4)')
+    source = NO_SOURCE
     not_a_fix = ("reaching the module through `importlib` or `sys.modules`, or renaming the name where it is "
                  "defined only so the import needs no `as`")
 
@@ -1445,8 +1058,7 @@ class DuplicatedLines(Scan):
     measure = Measure.DUPLICATED_LINES
     advice = ("the block is written once and called; a family behind one interface (CLAUDE.md, "
               "'When N things do one job'). The finding names where the other copy is")
-    source = ('Fowler, "Refactoring: Improving the Design of Existing Code" (1999), the smell "Duplicated Code"; the '
-              'owner, 2026-11-18: "I am concerned about code duplication" (plan, "What Aaron asked for" and §2.2)')
+    source = REFACTORING
     not_a_fix = ("reordering, reflowing or splitting a copy into pieces under six lines so its lines stop matching "
                  "while both copies stay")
 
@@ -1458,9 +1070,7 @@ class DuplicatedLines(Scan):
         is the gated count; without it, names are kept (the exact count, D9)."""
         out: list[Finding] = []
         for lexed in population.lexed.values():
-            written = {path: lines for path, lines in lexed.items()
-                       if not (population.by_path[path].is_revision or path in population.generated)}
-            out += self._findings(written, renamed)
+            out += self._findings(lexed, renamed)
         return out
 
     def _findings(self, lexed: Mapping[str, list[SignificantLine]],
@@ -1483,9 +1093,9 @@ class DuplicatedLines(Scan):
         """
         places: dict[bytes, list[tuple[str, int]]] = {}
         for path, lines in lexed.items():
-            starts = len(lines) - WINDOW + 1
+            starts = len(lines) - STRUCTURE.window + 1
             for start in range(starts):
-                key = self._key(lines[start:start + WINDOW], renamed)
+                key = self._key(lines[start:start + STRUCTURE.window], renamed)
                 if key is not None:
                     places.setdefault(key, []).append((path, start))
         return places
@@ -1508,9 +1118,9 @@ class DuplicatedLines(Scan):
             for path, start in found:
                 # Enough other places to name in a report; a window seen hundreds of times
                 # needs no more than that.
-                others = {(p, s) for p, s in found[:2 * PARTNERS + 1] if (p, s) != (path, start)}
+                others = {(p, s) for p, s in found[:2 * STRUCTURE.partners + 1] if (p, s) != (path, start)}
                 marked = partners.setdefault(path, {})
-                end = start + WINDOW
+                end = start + STRUCTURE.window
                 for at in range(start, end):
                     marked.setdefault(at, set()).update(others)
         return partners
@@ -1543,12 +1153,12 @@ class DuplicatedLines(Scan):
         previous: tuple[str, int] | None = None
         copies = [marked[at] for at in run]
         for p, s in sorted(set().union(*copies)):
-            if previous is None or previous[0] != p or s - previous[1] >= WINDOW:
+            if previous is None or previous[0] != p or s - previous[1] >= STRUCTURE.window:
                 places.append((p, s))
             previous = p, s
-        named = [f"{p}:{lexed[p][s].number}" for p, s in places[:PARTNERS]]
+        named = [f"{p}:{lexed[p][s].number}" for p, s in places[:STRUCTURE.partners]]
         shown = ", ".join(named)
-        more = " and elsewhere" if len(places) > PARTNERS else ""
+        more = " and elsewhere" if len(places) > STRUCTURE.partners else ""
         lines = lexed[path]
         detail = f"{len(run)} significant lines through line {lines[run[-1]].number}, also at {shown}{more}"
         return Finding(path=path, line=lines[run[0]].number, measure=self.measure, weight=len(run), detail=detail)
@@ -1558,7 +1168,7 @@ class DuplicatedLines(Scan):
         """The window's digest, or None when it is data (too few tokens, or no logic token)."""
         sizes = [len(line.tokens) for line in window]
         logic = [line.logic for line in window]
-        if sum(sizes) < MIN_TOKENS or not any(logic):
+        if sum(sizes) < STRUCTURE.min_tokens or not any(logic):
             return None
         names: dict[str, str] = {}
         parts: list[str] = []
@@ -1587,8 +1197,7 @@ class Calculation(StrEnum):
 class CalculationsInCalls(ModuleScan):
     measure = Measure.CALCULATIONS_IN_CALLS
     advice = "work it out on the line before the call, under a name, and pass the name"
-    source = ('the owner, 2026-12-02: "Basically any kind of inline calculations, we don\'t want to be doing those '
-              'inside method calls"; the fix is the refactoring "Introduce Explaining Variable" (Fowler, 1999)')
+    source = NO_SOURCE
     not_a_fix = ("moving the calculation into a one-use helper, a lambda, or a variable whose name says nothing "
                  "(`tmp`, `value`)")
 
@@ -1607,7 +1216,7 @@ class CalculationsInCalls(ModuleScan):
             for argument in (*call.args, *(keyword.value for keyword in call.keywords)):
                 kind = self.kind(argument)
                 if kind is not None:
-                    written = ast.unparse(argument)[:QUOTED]
+                    written = ast.unparse(argument)[:STRUCTURE.quoted]
                     detail = f"`{written}`: {kind.value} written inside a call"
                     yield Finding(path=source.path, line=argument.lineno, measure=self.measure, detail=detail)
 
@@ -1647,21 +1256,20 @@ class LongFunctions(ModuleScan):
     measure = Measure.LONG_FUNCTIONS
     advice = ("break it into the steps it does, each a method with a name and its own words, and leave "
               "the list of them")
-    source = ('Fowler, "Refactoring" (1999), the smell "Long Method"; the owner, 2026-12-02: "the number of functions '
-              'we have that are longer than 25 lines"')
+    source = REFACTORING
     not_a_fix = ("cutting it into pieces named for their order (`_first_half`, `_step2`) rather than for what each "
                  "does, or packing statements onto fewer, longer lines")
     #: The most lines a function's body runs to before it is long.
-    MOST: ClassVar[int] = 25
+    MOST: ClassVar[int] = STRUCTURE.long_functions_most
     #: The histogram's bins, each by the most lines it holds; a last bin holds every longer function.
-    BINS: ClassVar[tuple[int, ...]] = (5, 10, 15, 25, 50, 100)
+    BINS: ClassVar[tuple[int, ...]] = STRUCTURE.long_functions_bins
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each function of a module whose body is long.
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each function over `MOST` lines, saying how many.
@@ -1678,13 +1286,11 @@ class LongFunctions(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
-            Each function with how many lines its body runs to; none for a migration revision or a generated file.
+            Each function with how many lines its body runs to.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         for node in ast.walk(source.tree):
             match node:
                 case ast.FunctionDef() | ast.AsyncFunctionDef():
@@ -1735,11 +1341,8 @@ class UndocumentedArguments(ModuleScan):
     measure = Measure.UNDOCUMENTED_ARGUMENTS
     advice = ("say what each argument is in the docstring: one sentence, a blank line, then `Args:` with an "
               "entry for every parameter but `self` and `cls`")
-    source = ('the owner, 2026-12-02: "can we start having docstrings with the arguments and definitions for each '
-              'one"')
+    source = NO_SOURCE
     not_a_fix = "an `Args:` entry that only repeats the parameter's name (`row: The row.`)"
-    #: The line a docstring's list of arguments begins with.
-    HEADING: ClassVar[str] = "Args:"
     #: What a method's first parameter is named: the class says what it is, so no entry is asked for it.
     OWN: ClassVar[frozenset[str]] = frozenset({"self", "cls"})
 
@@ -1748,13 +1351,11 @@ class UndocumentedArguments(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each such function, naming the arguments with no entry.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         methods = self.methods(source.tree)
         for node in ast.walk(source.tree):
             match node:
@@ -1813,7 +1414,8 @@ class UndocumentedArguments(ModuleScan):
             where there is no docstring or no such section.
         """
         lines = (ast.get_docstring(function) or "").splitlines()
-        headings = [at for at, line in enumerate(lines) if line.strip() == cls.HEADING]
+        # The line a docstring's list of arguments begins with.
+        headings = [at for at, line in enumerate(lines) if line.strip() == "Args:"]
         if not headings:
             return frozenset()
         section = list(itertools.takewhile(str.strip, lines[headings[0] + 1:]))
@@ -1838,13 +1440,11 @@ class StringFormats(ModuleScan):
     Not counted:
       text with nothing filled in, a docstring, an annotation: nothing is filled;
       `"".join(…)` and logging's own `%s` arguments: no format of the syntax;
-      a `%` with a name on its left: the syntax cannot tell it from a remainder;
-      a migration revision and a generated file: their generator's output."""
+      a `%` with a name on its left: the syntax cannot tell it from a remainder."""
     measure = Measure.STRING_FORMATS
     advice = ('a log line\'s values are keyword fields on the logger (CLAUDE.md, "How to log"); an error\'s words '
               'live in its exception class in errors.py (CLAUDE.md, "Code layout", rule 3)')
-    source = ('the owner, 2026-12-03: "we should count the number of formats (f-strings and other bullshit '
-              'filling)"')
+    source = NO_SOURCE
     not_a_fix = ('swapping one way of filling for another: a + for an f-string, "".join, or str() then '
                  'concatenation')
 
@@ -1857,8 +1457,7 @@ class StringFormats(ModuleScan):
         Returns:
             The findings, Python's first.
         """
-        written = [s for s in population.sources if s.language is Language.TYPESCRIPT
-                   and s.path != UNREAD and s.path not in population.generated]
+        written = [s for s in population.sources if s.language is Language.TYPESCRIPT]
         templates = [f for s in written for f in self.templates(s)]
         return [*super().run(population), *templates]
 
@@ -1867,19 +1466,17 @@ class StringFormats(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each, quoting it and naming how it fills.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         nodes = list(ast.walk(source.tree))
         inner = self.inner(nodes)
         for node in nodes:
             filling = None if id(node) in inner else self.filling(node)
             if filling is not None:
-                written = ast.unparse(node)[:QUOTED]
+                written = ast.unparse(node)[:STRUCTURE.quoted]
                 detail = f"`{written}`: {filling.value}"
                 yield Finding(path=source.path, line=node.lineno, measure=self.measure, detail=detail)
 
@@ -1893,8 +1490,9 @@ class StringFormats(ModuleScan):
             One finding for each, quoting it.
         """
         for row, kind, text in TypeScriptLexer._raw(source):
-            if kind is TsToken.STRING and text.startswith(TEMPLATE_QUOTE) and TEMPLATE_FILL in text:
-                written = text[:QUOTED]
+            # a template literal that fills in a value
+            if kind is TsToken.STRING and text.startswith("`") and STRUCTURE.template_fill in text:
+                written = text[:STRUCTURE.quoted]
                 detail = f"{written}: {Filling.TEMPLATE.value}"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)
 
@@ -1911,7 +1509,8 @@ class StringFormats(ModuleScan):
         match node:
             case ast.JoinedStr() if cls.filled(node):
                 return Filling.FORMATTED
-            case ast.Call(func=ast.Attribute(attr=method)) if method == FORMAT:
+            # `str.format` fills a text template
+            case ast.Call(func=ast.Attribute(attr=method)) if method == "format":
                 return Filling.FORMAT_METHOD
             case ast.BinOp(op=ast.Mod(), left=ast.Constant(value=str())):
                 return Filling.PERCENT
@@ -2029,7 +1628,7 @@ class StringFormats(ModuleScan):
 class ConstantsOutsideSettings(ModuleScan):
     """One finding per name bound to a fixed value (`fixed`) at module level or directly in a class body, in a file
     that is not its application's settings file. Not counted:
-      the settings file, a migration revision and a generated file: their generator's output;
+      the settings file: it is where a fixed value belongs;
       an enum's members: every name its body binds is one;
       a model's field default: a name annotated, not ClassVar, in a pydantic model, a dataclass or a NamedTuple;
       a dunder name, `__all__` among them: Python's own;
@@ -2038,31 +1637,28 @@ class ConstantsOutsideSettings(ModuleScan):
       a test: outside the population, as for every measure here."""
     measure = Measure.CONSTANTS_OUTSIDE_SETTINGS
     advice = "name it in the application's settings file and import it"
-    source = ('the owner, 2026-12-03: "the number of constants in files not centralized in settings, even if '
-              'they\'re declared within the namespace of a class"; and 2026-12-02, of the connectors\' fixed values: '
-              '"these should be in the centralized settings.py file" (prototypes/connectors/_shared/settings.py)')
+    source = NO_SOURCE
     not_a_fix = ('moving the value onto a class, an instance attribute or a function default, or into a second '
                  '"constants" module that is not the settings file')
-    #: What a finding names as where a name at module level is bound; in a class, it names the class.
-    MODULE: ClassVar[str] = "the module"
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each name a module binds to a fixed value.
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated, which classes are models and which enums.
+            population: Every module read, which says which classes are models and which enums.
 
         Returns:
             One finding for each, quoting it and saying where it is bound.
         """
-        own = source.path == source.application.layout.settings
-        if own or source.is_revision or source.path in population.generated:
+        own = source.path == source.application.settings
+        if own:
             return
         for owner, name, value, line in self.bound(source, population):
             if self.fixed(value, source.bindings):
-                written = ast.unparse(value)[:QUOTED]
-                where = self.MODULE if owner is None else owner
+                written = ast.unparse(value)[:STRUCTURE.quoted]
+                # What a finding names as where a name at module level is bound; in a class, it names the class.
+                where = "the module" if owner is None else owner
                 detail = f"`{name} = {written}` in {where}"
                 yield Finding(path=source.path, line=line, measure=self.measure, detail=detail)
 
@@ -2126,12 +1722,14 @@ class ConstantsOutsideSettings(ModuleScan):
                 names = [target.id for target in targets if type(target) is ast.Name]
             case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation, value=ast.expr() as value):
                 marked = bindings.qualify(annotation)
-                field = is_model and marked not in CLASS_VARS
-                names = [] if field or marked in TYPE_ALIASES else [name]
+                # What marks a class body's annotated name as the class's own, not a model's field; and a type alias.
+                field = is_model and marked not in {"typing.ClassVar", "typing_extensions.ClassVar"}
+                names = [] if field or marked in {"typing.TypeAlias", "typing_extensions.TypeAlias"} else [name]
             case _:
                 return
         made = cls.called(value.func) if type(value) is ast.Call else None
-        if made in TYPE_MAKERS:
+        # The calls that make a type, by name: what they bind is a type, not a value.
+        if made in {"TypeVar", "ParamSpec", "TypeVarTuple", "NewType"}:
             return
         for name in names:
             if not (name.startswith("__") and name.endswith("__")):
@@ -2192,10 +1790,10 @@ class ConstantsOutsideSettings(ModuleScan):
             bindings: What the module's names refer to.
 
         Returns:
-            Whether it is a class in CapWords (PEP 8) or one of `LOWER_CASE_TYPES`.
+            Whether it is a class in CapWords (PEP 8) or one of `STRUCTURE.lower_case_types`.
         """
         called = cls.called(func) or ""
-        return bindings.qualify(func) in LOWER_CASE_TYPES or called[:1].isupper()
+        return bindings.qualify(func) in STRUCTURE.lower_case_types or called[:1].isupper()
 
     @staticmethod
     def called(func: ast.expr) -> str | None:
@@ -2221,14 +1819,11 @@ class TextKeyedDictionaries(ModuleScan):
       a dictionary whose keys are all enum members, ids or other names: an enum-keyed registry is allowed (CLAUDE.md,
       "Clean as you go", rule 3);
       an empty `{}`, a set and a comprehension: no key written as text;
-      a text key read or stored by subscript (`row["id"]`) or written in an annotation: no dictionary is made;
-      a migration revision and a generated file: their generator's output."""
+      a text key read or stored by subscript (`row["id"]`) or written in an annotation: no dictionary is made."""
     measure = Measure.TEXT_KEYED_DICTIONARIES
     advice = ("a frozen pydantic model in the application's domains.py, or the typed keyword arguments the callee "
               "takes")
-    source = ('the owner, 2026-12-03: "also anytime a dictionary is created with a string key e.g. `named = '
-              '{"account": account} if account else {}`"; CLAUDE.md, "Clean as you go", rule 3: "Typed objects, not '
-              'dictionaries. … No `dict[str, Any]`, no `**{...}` kwargs, no inline `extra={...}` log dicts"')
+    source = NO_SOURCE
     not_a_fix = "`dict(account=account)`, filling an empty `{}` key by key, or lifting the key's text into a constant"
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
@@ -2236,13 +1831,11 @@ class TextKeyedDictionaries(ModuleScan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated.
+            population: Every module read.
 
         Returns:
             One finding for each, quoting it.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         yield from self.quoted(source, self.keyed_by_text, ": a dictionary keyed by text")
 
     @staticmethod
@@ -2261,7 +1854,7 @@ class TextKeyedDictionaries(ModuleScan):
             case ast.Dict(keys=keys):
                 texts = [key is not None and StringFormats.text(key) for key in keys]
                 return any(texts)
-            case ast.Call(func=func, keywords=keywords) if bindings.qualify(func) == BUILTIN_DICT:
+            case ast.Call(func=func, keywords=keywords) if bindings.qualify(func) == "builtins.dict":
                 named = [keyword.arg is not None for keyword in keywords]
                 return any(named)
             case _:
@@ -2277,17 +1870,16 @@ class RepeatedConstants(Scan):
     is compared by what it works out to (`20 * 1024 * 1024` is `20971520`); any other value by its syntax as written,
     so a class built from literals by its call, a collection by its contents in their order. Not counted:
       a value holding no number of `LARGE` or more and no text of `LONG` characters or more: it repeats by coincidence;
-      a migration revision and a generated file: their generator's output; Swift and TypeScript: not read here."""
+      Swift and TypeScript: not read here."""
     measure = Measure.REPEATED_CONSTANTS
     advice = ("declare it once, in the application's settings file, and import it; a value more than one application "
               "needs is written from one definition, never typed again")
-    source = ('the owner, 2026-12-03: "can we add a ci test for the number of times a constant is declared in the '
-              'codebase?", after "shouldn\'t each default be set in one place?"')
+    source = NO_SOURCE
     not_a_fix = ("spelling the same value differently so it no longer compares equal (`20 * 1024 * 1024` as "
                  "`20971520`, a string split in two), or deriving it by arithmetic from an unrelated constant")
     #: The smallest number, and the fewest characters of text, that do not repeat by coincidence.
-    LARGE: ClassVar[int] = 10_000
-    LONG: ClassVar[int] = 6
+    LARGE: ClassVar[int] = STRUCTURE.repeated_constants_large
+    LONG: ClassVar[int] = STRUCTURE.repeated_constants_long
 
     def run(self, population: Population) -> list[Finding]:
         """Find each declaration whose value another declaration also holds.
@@ -2310,16 +1902,14 @@ class RepeatedConstants(Scan):
 
         Args:
             source: The module read.
-            population: Every module, which says which are generated, which classes are models and which enums.
+            population: Every module read, which says which classes are models and which enums.
 
         Returns:
             Each one's value as compared, and its place: path, line and how it is written.
         """
-        if source.is_revision or source.path in population.generated:
-            return
         for _owner, name, value, line in CONSTANTS.bound(source, population):
             if CONSTANTS.fixed(value, source.bindings) and self.telling(value):
-                written = ast.unparse(value)[:QUOTED]
+                written = ast.unparse(value)[:STRUCTURE.quoted]
                 yield self.compared(value), (source.path, line, f"`{name} = {written}`")
 
     def finding(self, place: tuple[str, int, str], places: Sequence[tuple[str, int, str]]) -> Finding:
@@ -2330,11 +1920,11 @@ class RepeatedConstants(Scan):
             places: Every declaration of its value, it among them.
 
         Returns:
-            The finding, naming at most `PARTNERS` of the others.
+            The finding, naming at most `STRUCTURE.partners` of the others.
         """
         path, line, written = place
         others = [f"{at}:{row}" for at, row, _ in places if (at, row) != (path, line)]
-        shown = ", ".join(others[:PARTNERS])
+        shown = ", ".join(others[:STRUCTURE.partners])
         detail = f"{written}: also declared at {shown}"
         return Finding(path=path, line=line, measure=self.measure, detail=detail)
 
@@ -2413,15 +2003,14 @@ class RepeatedConstants(Scan):
 class TextKeyReads(Scan):
     """One finding per value read out of a dictionary by a text key written in the code: in Python a subscript by a
     string (`raw["id"]`) and `.get("id")` or `.get("id", default)`; in Swift and TypeScript, read by the tokenizer
-    (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`ENDS_AN_EXPRESSION`, or a word
-    not in `OPENS_A_LIST_AFTER`). Not counted: a subscript by a name, a number or an enum member; a key stored
-    (`raw["id"] = x`) or deleted; a migration revision and a generated file; the one file left out by name (`UNREAD`)."""
+    (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`STRUCTURE.ends_an_expression`, or
+    a word not in `STRUCTURE.opens_a_list_after`). Not counted: a subscript by a name, a number or an enum member; a key
+    stored (`raw["id"] = x`) or deleted."""
     measure = Measure.TEXT_KEY_READS
     advice = ("read another company's data once into that company's class (a pydantic model in vendors/<company>.py "
               "or the client's file; a Decodable struct in Swift; a parsed type in TypeScript) and use it by "
               "attribute after that")
-    source = ('the owner, 2026-12-03, on pull request 82, of `let msgID = raw["id"] as? String ?? ""`: "raw["id"] '
-              'this is a codesmell we should be counting in ci quality"')
+    source = NO_SOURCE
     not_a_fix = "a helper function that takes the key, getattr, a key built from parts, or a constant holding its text"
 
     def run(self, population: Population) -> list[Finding]:
@@ -2433,8 +2022,8 @@ class TextKeyReads(Scan):
         Returns:
             The findings, Python's first.
         """
-        read = [s for s in population.sources if s.path not in population.generated and s.path != UNREAD]
-        python = [s for s in read if s.language is Language.PYTHON and not s.is_revision]
+        read = population.sources
+        python = [s for s in read if s.language is Language.PYTHON]
         quoted = [f for s in python for f in self.quoted(s, self.reads_by_text, "")]
         tokens = [f for s in read if s.language is not Language.PYTHON for f in self.tokens(s)]
         return [*quoted, *tokens]
@@ -2455,9 +2044,13 @@ class TextKeyReads(Scan):
         match node:
             case ast.Subscript(value=value, slice=ast.Constant(value=str()), ctx=ast.Load()):
                 typed = bindings.qualify(value) or ""
-                return typed.partition(".")[0] not in TYPE_MODULES and typed not in BUILTIN_TYPES
+                # What a type subscripted by a string is (`Literal["a"]`, `list["Row"]`): not a dictionary read.
+                return (typed.partition(".")[0] not in {"typing", "typing_extensions"}
+                        and typed not in {"builtins.list", "builtins.dict", "builtins.tuple", "builtins.set",
+                                          "builtins.frozenset", "builtins.type"})
             case ast.Call(func=ast.Attribute(attr=method), args=[ast.Constant(value=str() as key), *_]):
-                return method == GET and not key.startswith(PATH_MARK) and URL_MARK not in key
+                # a dictionary read by a text key, not a request's path or address
+                return method == "get" and not key.startswith("/") and "://" not in key
             case _:
                 return False
 
@@ -2474,8 +2067,9 @@ class TextKeyReads(Scan):
         after = [text for _, _, text in raw[4:]] + [""]
         for (_, kind, before), (row, _, opened), (_, key_kind, key), (_, _, closed), then in zip(
                 raw, raw[1:], raw[2:], raw[3:], after):
-            subscript = opened == OPEN and closed == CLOSE and key_kind is TsToken.STRING and TEMPLATE_FILL not in key
-            if subscript and then != ASSIGNMENT and self.ends_a_value(kind, before):
+            subscript = (opened == "[" and closed == "]" and key_kind is TsToken.STRING
+                         and STRUCTURE.template_fill not in key)
+            if subscript and then != STRUCTURE.assignment and self.ends_a_value(kind, before):
                 detail = f"`{before}[{key}]`"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)
 
@@ -2491,8 +2085,8 @@ class TextKeyReads(Scan):
             Whether it is `)`, `]`, `?` or `!`, or a name that is no word opening a list and no type: a type is in
             CapWords (`Row["id"]` is a type's field, in TypeScript).
         """
-        named = kind is TsToken.NAME and text not in OPENS_A_LIST_AFTER and not text[:1].isupper()
-        return named or text in ENDS_AN_EXPRESSION
+        named = kind is TsToken.NAME and text not in STRUCTURE.opens_a_list_after and not text[:1].isupper()
+        return named or text in STRUCTURE.ends_an_expression
 
 
 SCANS: Mapping[Measure, Scan] = Scan.registry(
@@ -2501,211 +2095,73 @@ SCANS: Mapping[Measure, Scan] = Scan.registry(
     CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads())
 
 
-class Floor(RootModel[dict[str, dict[Measure, int]]]):
-    """The baseline: `{path: {measure: count}}`, only modules and measures above zero, sorted.
-    An unknown measure in the file fails here, at the boundary."""
 
-    @classmethod
-    def load(cls, path: pathlib.Path = BASELINE) -> Floor:
-        return cls.model_validate_json(path.read_text(encoding="utf-8"))
+def findings(population: Population) -> Mapping[Measure, tuple[Finding, ...]]:
+    """Run every scan over a population.
 
-    def dump(self, path: pathlib.Path = BASELINE) -> None:
-        data = {p: {m.value: n for m, n in sorted(c.items())}
-                for p, c in sorted(self.root.items())}
-        text = json.dumps(data, indent=1) + "\n"
-        path.write_text(text, encoding="utf-8")
+    Args:
+        population: The modules read.
+
+    Returns:
+        Each measure's findings.
+    """
+    return {measure: tuple(scan.run(population)) for measure, scan in SCANS.items()}
 
 
-class Verdict(BaseModel):
-    """A scan judged against the floor. Empty lists everywhere means green."""
-    model_config = ConfigDict(frozen=True)
+class StructureArea(Area):
+    """The structure measures as a part of the regression data: one metric for each `Measure`, each file's share
+    its findings' weight."""
+    name: ClassVar[str] = "structure"
 
-    rose: list[str] = Field(default_factory=list)          # "path measure"
-    fell: list[str] = Field(default_factory=list)          # "path measure"
-    stale: list[str] = Field(default_factory=list)         # floor entries for gone modules
-    exemptions: list[str] = Field(default_factory=list)    # exemption entries out of step
-
-    @property
-    def raises(self) -> bool:
-        return bool(self.rose)
-
-    @property
-    def ok(self) -> bool:
-        return not (self.rose or self.fell or self.stale or self.exemptions)
-
-
-class Ratchet(BaseModel):
-    """The scans over one population, and their judgement against a floor."""
-    model_config = ConfigDict(frozen=True)
-
-    population: Population
-
-    @classmethod
-    def of_tree(cls) -> Ratchet:
-        return cls(population=Population.of_tree())
-
-    @functools.cached_property
-    def findings(self) -> Mapping[Measure, tuple[Finding, ...]]:
-        return {m: tuple(scan.run(self.population)) for m, scan in SCANS.items()}
-
-    @functools.cached_property
-    def counts(self) -> Floor:
-        """The tree's numbers, in the floor's shape."""
-        out: dict[str, dict[Measure, int]] = {}
-        for measure, found in self.findings.items():
-            for f in found:
-                per = out.setdefault(f.path, {})
-                per[measure] = per.get(measure, 0) + f.weight
-        ordered = {p: dict(sorted(c.items())) for p, c in sorted(out.items())}
-        return Floor(ordered)
-
-    def exemption_problems(self) -> list[str]:
-        """Every exemption entry out of step with the tree: its module gone, or nothing to exempt."""
-        problems: list[str] = []
-        listed = [*((p, "FUNCTION_MODULES") for p in FUNCTION_MODULES),
-                  *((p, "STDLIB_ONLY") for p in STDLIB_ONLY),
-                  *((p, "MODEL_HOMES") for p in MODEL_HOMES)]
-        problems += [f"STALE exemption: {table} names {path}, which is not in the population; delete the entry"
-                     for path, table in listed if path not in self.population.paths]
-        for path in FUNCTION_MODULES:
-            source = self.population.by_path.get(path)
-            if source is not None and not any(FREE_FUNCTIONS.all_findings(source)):
-                idle = f"IDLE exemption: FUNCTION_MODULES names {path}, which has no free function; delete the entry"
-                problems.append(idle)
-        for path in MODEL_HOMES:
-            source = self.population.by_path.get(path)
-            if source is not None and not any(LOOSE.all_findings(source, self.population)):
-                idle = f"IDLE exemption: MODEL_HOMES names {path}, which has no public model; delete the entry"
-                problems.append(idle)
-        return problems
-
-    def compare(self, floor: Floor) -> tuple[Verdict, str]:
-        """Judge the tree against `floor`. Returns the verdict and a report naming every offender
-        and what to do about it."""
-        named = set(self.counts.root) | set(floor.root)
-        rose: list[str] = []
-        fell: list[str] = []
-        stale: list[str] = []
-        lines: list[str] = []
-        for path in sorted(named):
-            if path not in self.population.paths:
-                gone = f"STALE floor entry {path}: the module is no longer in the population; regenerate: {REGENERATE}"
-                stale.append(path)
-                lines.append(gone)
-                continue
-            for measure in Measure:
-                lines += self._judged(path, measure, floor, rose, fell)
-        exemptions = self.exemption_problems()
-        lines += exemptions
-        verdict = Verdict(rose=rose, fell=fell, stale=stale, exemptions=exemptions)
-        return verdict, "\n".join(lines)
-
-    def _judged(self, path: str, measure: Measure, floor: Floor, rose: list[str], fell: list[str]) -> list[str]:
-        """Judge one measure of one module against its floor.
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Run every scan over a tree's files.
 
         Args:
-            path: The module.
-            measure: The measure.
-            floor: The floor.
-            rose: The rises found so far, added to when this one rose.
-            fell: The falls found so far, added to when this one fell.
+            tree: The tree read.
 
         Returns:
-            What the report says of it: a rise, with the findings in the module; a fall; nothing when it held.
+            One metric for each measure.
         """
-        n = self.counts.root.get(path, {}).get(measure, 0)
-        had = floor.root.get(path, {}).get(measure, 0)
-        label = f"{path} {measure}"
-        if n > had:
-            rose.append(label)
-            unnamed = " (a module the floor does not name starts at zero)" if path not in floor.root else ""
-            scan = SCANS[measure]
-            return [f"ROSE {label}: {n}, floor {had}{unnamed}. The fix: {scan.advice}. Not a fix: {scan.not_a_fix}.",
-                    *self._shown(path, measure)]
-        if n < had:
-            fell.append(label)
-            return [f"FELL {label}: {had} -> {n}. {FALLEN}"]
-        return []
-
-    def _shown(self, path: str, measure: Measure) -> list[str]:
-        mine = [f for f in self.findings[measure] if f.path == path]
-        found = sorted(mine, key=Finding.position)
-        out = [f"    {f.describe()}" for f in found[:SHOWN]]
-        if len(found) > SHOWN:
-            more = len(found) - SHOWN
-            rest = f"    … and {more} more: python -m tools.ci.quality.structure_ratchet --show {path}"
-            out.append(rest)
+        told = StructureArea.structure(tree)
+        sources = []
+        for path in tree.paths:
+            if path in tree.unparsed:
+                continue
+            source = Source(path=path, text=tree.texts[path], application=told.application(path))
+            if path in tree.trees:
+                source.__dict__["tree"] = tree.trees[path]
+            sources.append(source)
+        population = Population(sources=tuple(sources), structure=told, root=tree.root)
+        found = findings(population)
+        out = []
+        for measure, scan in SCANS.items():
+            shares: Counter[str] = Counter()
+            for finding in found[measure]:
+                shares[finding.path] += finding.weight
+            metric = Metric(antipattern=None, source=scan.source, better=Better.LOWER, advice=scan.advice,
+                            not_a_fix=scan.not_a_fix)
+            out.append(Area.measured(f"{self.name}.{measure}", shares, metric))
         return out
 
-    def write(self, path: pathlib.Path = BASELINE) -> tuple[bool, str]:
-        """Lower the floor to the tree. Refuses, writing nothing, if any number would go up."""
-        if not path.exists():
-            return False, f"{path} is absent; --write only lowers an existing floor (see --init)"
-        verdict, report = self.compare(Floor.load(path))
-        if verdict.raises:
-            return False, ("REFUSED: regenerating would raise the floor. Fix the code instead.\n"
-                           + report)
-        self.counts.dump(path)
-        return True, report or "the floor already matches the tree"
-
-    def init(self, path: pathlib.Path = BASELINE) -> tuple[bool, str]:
-        """Create the floor from the tree, only when there is none."""
-        if path.exists():
-            return False, f"{path} exists; use --write, which can only lower it"
-        self.counts.dump(path)
-        return True, f"wrote {path}"
-
-    def summary(self) -> Iterator[str]:
-        per_app: dict[Application, int] = {}
-        for s in self.population.sources:
-            per_app[s.application] = per_app.get(s.application, 0) + 1
-        modules = [f"{a}={n}" for a, n in sorted(per_app.items())]
-        weights = {m: [f.weight for f in found] for m, found in self.findings.items()}
-        measures = [f"{m}={sum(found)}" for m, found in weights.items()]
-        exact = [f.weight for f in DUPLICATES.duplicates(self.population, renamed=False)]
-        lengths = [f"{name}={count}" for name, count in LongFunctions.histogram(self.population).items()]
-        yield "modules " + " ".join(modules)
-        yield " ".join(measures)
-        yield f"duplicated_lines exact (names kept, not gated)={sum(exact)}"
-        yield "function lengths (lines of body, docstring left out) " + " ".join(lengths)
-
-    def show(self, path: str) -> Iterator[str]:
-        for measure, found in self.findings.items():
-            mine = [f for f in found if f.path == path]
-            for f in sorted(mine, key=Finding.position):
-                yield f"[{measure}] {f.describe()}"
-
-
-class Cli:
-    """`python -m tools.ci.quality.structure_ratchet [--write | --init | --show PATH]`."""
-
     @staticmethod
-    def main(argv: Sequence[str]) -> int:
-        ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-        g = ap.add_mutually_exclusive_group()
-        g.add_argument("--write", action="store_true",
-                       help="lower the floor to the tree; refuses any raise")
-        g.add_argument("--init", action="store_true", help="create the floor when it is absent")
-        g.add_argument("--show", metavar="PATH", help="every finding in one module")
-        args = ap.parse_args(argv)
-        ratchet = Ratchet.of_tree()
-        if args.write or args.init:
-            ok, message = ratchet.write() if args.write else ratchet.init()
-            print(message)
-            return 0 if ok else 1
-        if args.show:
-            print(*ratchet.show(args.show), sep="\n")
-            return 0
-        print(*ratchet.summary(), sep="\n")
-        if not BASELINE.exists():
-            absent = f"no floor at {BASELINE}; create it with --init"
-            print(absent)
-            return 1
-        verdict, report = ratchet.compare(Floor.load())
-        if report:
-            print(report)
-        return 0 if verdict.ok else 1
+    def structure(tree: Tree) -> Structure:
+        """What the measures are told: the repository's `structure` setting, or one application for each folder its
+        packages import from, and one at the root for every other file.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The structure.
+        """
+        given = tree.settings.structure
+        if given is not None:
+            whole = any(app.root in (".", "") for app in given.applications)
+            last = () if whole else (Application(name=".", root="."),)
+            return given.model_copy(update={"applications": (*given.applications, *last)})
+        found = [Application(name=root, root=root) for root in tree.import_roots()]
+        return Structure(applications=(*found, Application(name=".", root=".")))
 
 
 if __name__ == "__main__":
-    sys.exit(Cli.main(sys.argv[1:]))
+    sys.exit(StructureArea().main(sys.argv[1:]))

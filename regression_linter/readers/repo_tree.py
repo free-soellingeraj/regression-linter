@@ -163,10 +163,6 @@ class RepoTree:
 
     #: `git grep`'s options that leave no path at the start of an output line.
     GREP_NO_PATH = frozenset({"-h", "--no-filename"})
-    #: Ends git's options; in `grep`, what follows the last one is pathspecs.
-    END_OF_OPTIONS = "--"
-    #: The mode git gives a gitlink in the index: git's protocol, not ours.
-    GITLINK_MODE = "160000"
     #: What `trailers` has git write before each commit and between two values, as git's format writes each, and
     #: as it reads back.
     COMMIT_MARK, COMMIT = "%x1e", "\x1e"
@@ -250,7 +246,8 @@ class RepoTree:
             if line:
                 meta, path = line.split("\t", 1)
                 mode, name, _stage = meta.split(" ")
-                if mode == self.GITLINK_MODE:
+                # the mode git gives a gitlink in the index: git's protocol, not ours
+                if mode == "160000":
                     found.append(Mount(path, MountKind.GITLINK, name))
         return tuple(found)
 
@@ -511,7 +508,8 @@ class RepoTree:
         if not untracked:
             return self._git(["grep", "--recurse-submodules", *args], ok=frozenset(Status),
                              literal=False).stdout.decode("utf-8")
-        if self.GREP_NO_PATH & set(args) or self.END_OF_OPTIONS in args:
+        # `--` ends git's options; in `grep`, what follows the last one is pathspecs
+        if self.GREP_NO_PATH & set(args) or "--" in args:
             raise GrepRefused(f"git grep --untracked {' '.join(args)}: across a submodule its "
                               "output needs a path on every line and no pathspec")
         out = [self._git(["grep", "--untracked", *args], ok=frozenset(Status),

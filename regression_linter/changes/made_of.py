@@ -20,28 +20,11 @@ from regression_linter.changes.files import FileClass, Sides, Spread, Touched
 from regression_linter.floors import Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Comments, Lexeme, Token, Tokens, TokenWalk
+from regression_linter.settings import MADE_OF
 
 #: Python's tokens that are no code.
 NO_CODE = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT,
                      tokenize.ENCODING, tokenize.ENDMARKER})
-IMPORT = "import"
-#: Swift's words for a function (only `func` is followed by a name) and a type; after `class`, the words that make it
-#: a modifier.
-SWIFT_FUNCTIONS = frozenset({"func", "init", "deinit", "subscript"})
-SWIFT_NAMED = "func"
-SWIFT_TYPES = frozenset({"class", "struct", "enum", "actor", "extension", "protocol"})
-SWIFT_NOT_A_TYPE = frozenset({"var", "let", "static", "final", "override"})
-#: TypeScript's words for a type; before a parameter list, the words that make it no function's; the words that bind
-#: a name; and the words no function's head holds.
-TS_TYPES = frozenset({"class", "interface", "enum"})
-TS_CONTROL = frozenset({"if", "for", "while", "switch", "catch", "with", "function", "return"})
-TS_BINDING = frozenset({"const", "let", "var"})
-TS_STATEMENTS = frozenset({"return", "case", "default", "else", "do", "try", "finally", "await", "yield", "new",
-                           "throw", "export", "import", "const", "let", "var", "type", "interface", "class"})
-DOT = "."
-#: difflib's steps that remove lines, and that add them.
-REMOVING = frozenset({"replace", "delete"})
-ADDING = frozenset({"replace", "insert"})
 #: The files whose lines are read for boilerplate and declarations.
 READ = frozenset({FileClass.SOURCE, FileClass.TEST})
 
@@ -155,7 +138,7 @@ class Lines(Frozen):
             return None
         last = max(firsts)
         names = [span.name for span in sorted(around, key=Lines.order) if span.first <= last]
-        return DOT.join(names)
+        return ".".join(names)
 
     @staticmethod
     def order(span: Span) -> int:
@@ -394,7 +377,7 @@ class BraceLines(TokenWalk, ABC):
         """
         top, ahead = self.at(at)[2] == 0, at + 1
         follows = self.mark(ahead)
-        if self.word(at) != IMPORT or not top or follows in (Mark.OPEN, Mark.DOT):
+        if self.word(at) != "import" or not top or follows in (Mark.OPEN, Mark.DOT):
             return range(0)
         end = self.import_end(at)
         return LineNumbers.between(self.lines[at], self.lines[end])
@@ -441,7 +424,7 @@ class BraceLines(TokenWalk, ABC):
 
 class SwiftLines(BraceLines):
     """A Swift file."""
-    DECLARING = SWIFT_FUNCTIONS | SWIFT_TYPES
+    DECLARING = MADE_OF.swift_functions | MADE_OF.swift_types
 
     def declaration(self, at: int) -> Span | None:
         """Find the function or type a word declares.
@@ -456,10 +439,11 @@ class SwiftLines(BraceLines):
         word, follows = self.word(at), self.word(ahead)
         if word is None or self.mark(behind) == Mark.DOT:
             return None
-        if word in SWIFT_FUNCTIONS:
-            name = follows if word == SWIFT_NAMED and follows is not None else word
+        if word in MADE_OF.swift_functions:
+            name = follows if word == "func" and follows is not None else word
             return self.span(at, Kind.FUNCTION, name)
-        if word in SWIFT_TYPES and follows is not None and follows not in SWIFT_NOT_A_TYPE:
+        if (word in MADE_OF.swift_types and follows is not None
+                and follows not in {"var", "let", "static", "final", "override"}):
             return self.span(at, Kind.CLASS, follows)
         return None
 
@@ -477,7 +461,7 @@ class SwiftLines(BraceLines):
 
 class TypeScriptLines(BraceLines):
     """A TypeScript file: a function is a brace after a named parameter list, or after an arrow bound to a name."""
-    DECLARING = TS_TYPES
+    DECLARING = MADE_OF.ts_types
 
     def declaration(self, at: int) -> Span | None:
         """Find the type a word declares, or the function a brace opens.
@@ -490,7 +474,7 @@ class TypeScriptLines(BraceLines):
         """
         ahead, behind = at + 1, at - 1
         word, follows = self.word(at), self.word(ahead)
-        if word in TS_TYPES and follows is not None and self.mark(behind) != Mark.DOT:
+        if word in MADE_OF.ts_types and follows is not None and self.mark(behind) != Mark.DOT:
             return self.span(at, Kind.CLASS, follows)
         if self.mark(at) == Mark.OPEN_BRACE:
             return self.function(at)
@@ -545,7 +529,10 @@ class TypeScriptLines(BraceLines):
             typed = self.mark(ahead) == Mark.COLON
             if (mark == Mark.CLOSE and (right_before or typed)) or (right_before and self.arrow(step)):
                 return step
-            if mark in HEAD_STOPS or self.word(step) in TS_STATEMENTS:
+            if mark in HEAD_STOPS or self.word(step) in {"return", "case", "default", "else", "do", "try",
+                                                         "finally", "await", "yield", "new", "throw", "export",
+                                                         "import", "const", "let", "var", "type", "interface",
+                                                         "class"}:
                 return None
             step = self.pairs.get(step, step) - 1
         return None
@@ -573,7 +560,7 @@ class TypeScriptLines(BraceLines):
         """
         before = self.pairs.get(close, 0) - 1
         name = self.word(before)
-        if name is None or name in TS_CONTROL:
+        if name is None or name in {"if", "for", "while", "switch", "catch", "with", "function", "return"}:
             return None
         return name, before
 
@@ -590,7 +577,7 @@ class TypeScriptLines(BraceLines):
         while step >= 0:
             ahead = step + 1
             name = self.word(ahead)
-            if self.word(step) in TS_BINDING and name is not None:
+            if self.word(step) in {"const", "let", "var"} and name is not None:
                 return name, ahead
             if self.mark(step) in ARROW_STOPS:
                 return None
@@ -641,8 +628,11 @@ class Diff:
         """
         old, new = before.splitlines(), after.splitlines()
         steps = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
-        removed = [number + 1 for tag, first, last, _, _ in steps if tag in REMOVING for number in range(first, last)]
-        added = [number + 1 for tag, _, _, first, last in steps if tag in ADDING for number in range(first, last)]
+        # difflib's steps that remove lines, and that add them.
+        removed = [number + 1 for tag, first, last, _, _ in steps if tag in {"replace", "delete"}
+                   for number in range(first, last)]
+        added = [number + 1 for tag, _, _, first, last in steps if tag in {"replace", "insert"}
+                 for number in range(first, last)]
         return tuple(removed), tuple(added)
 
 
