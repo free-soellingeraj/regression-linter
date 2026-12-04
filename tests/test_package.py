@@ -67,7 +67,8 @@ def writers(root: pathlib.Path) -> set[str]:
 def tracked() -> list[str]:
     """Every file git tracks in this repository."""
     listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], check=True, capture_output=True, text=True)
-    return [path for path in listed.stdout.split("\0") if path]
+    # `quality/` is the folder as it is in its home repository, kept whole: it is not held to the package's rule.
+    return [path for path in listed.stdout.split("\0") if path and not path.startswith("quality/")]
 
 
 def reserved(address: str) -> bool:
