@@ -6,7 +6,7 @@ import pathlib
 
 import pytest
 
-from regression_linter.floors import Answer, Finding, Floor, HandedBack, Keeping, Kept, Standing, Written
+from quality.floor_record import Answer, Finding, Floor, HandedBack, Keeping, Kept, Standing, Written
 
 
 class Tally(Kept):

@@ -1,49 +1,40 @@
 """THE PROFILE OF ONE CHANGE: what it is made of, and how it moves every count.
 
 Before is each count's record at the change's base, after the count read from its head; it prints and gates nothing.
-    python -m tools.ci.quality.change_profile [--base REF] [--head REF] [--markdown] | --pull-requests
+    [--base REF] [--head REF] [--markdown | --json] | --pull-requests
+
+`--json` prints the profile as JSON: every count's reading at the head (`readings`: each number's total and the
+files that hold it), and each number before and after the change, in all and in the files it touched (`moved`).
+It is the one output a coding assistant reads.
 """
 from __future__ import annotations
 
 import argparse
 import subprocess
-import sys
 from collections import Counter
 from collections.abc import Iterator, Sequence
 from email.utils import parseaddr
+from enum import StrEnum
 
 from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 
-from tools.ci.quality.change_spread import Classes, Cli, Sides, Unknown
-from tools.ci.quality.counts import Count, CountName, Moved, Number, Unnamed
-from tools.ci.quality.counts.registry import COUNTS, Readings, Unread
-from tools.ci.quality.floor_record import Frozen
-from tools.ci.quality.made_of import MadeOf, Part, Row
-from tools.ci.quality.minimum_set import RepoPath
-from tools.ci.readers.change_base import BASE_REF, NoBase
-from tools.ci.readers.repo_tree import RepoTree
-from tools.ci.root import REPO
+from quality.change_spread import Classes, Commits, Sides, Unknown
+from quality.counts import Moved, Unnamed
+from quality.counts.registry import Counts, Readings, Unread
+from quality.floor_record import Frozen
+from quality.made_of import MadeOf, Part, Row
+from regression_linter.config import Changes, RepoPath, Repository
+from regression_linter.readers.change_base import NoBase
+from regression_linter.readers.repo_tree import RepoTree
+from regression_linter.settings import PROFILE
 
-REPOSITORY = "free-soellingeraj/matterboard-secure"
-REMOTE, _, BASE_BRANCH = BASE_REF.partition("/")
-#: The counts a profile compares: those whose input a branch carries.
-PROFILED: list[Count] = [count for count in COUNTS if count.carried_by_a_branch]
-#: The description's section: its heading and its last line.
-HEADING = "## Profile"
-END = "<!-- the profile ends here: python -m tools.ci.quality.change_profile -->"
-ORDER = {number: at for at, number in enumerate(Number)}
+END = f"{PROFILE.end_mark} -->"
 #: The rows whose functions and classes are counted.
 DECLARING = frozenset({Row.CODE, Row.TESTS})
 #: The plain print's widths: a row's name, and each number.
 WIDE, NUMBER = 52, 14
-WRITES = f"write the section into every open pull request into {BASE_BRANCH}"
-#: The trailer a commit names its model in, what a commit without one is counted as, and a change with no commit.
-TRAILER = "Co-Authored-By"
-UNNAMED = "no model named"
-NO_COMMIT = "no commit yet"
-#: What the change column says of a number only the head's tools name: it was never counted, so it has no before.
-NEW = "new in this change"
-#: What profiling one pull request can raise: its head's tools fail, their reading does not parse, git or gh refuses.
+#: What making one pull request's profile can raise: its head's tools fail, their reading does not parse, or git
+#: or gh refuses.
 UNPROFILED = (Unread, ValidationError, subprocess.CalledProcessError)
 
 
@@ -66,12 +57,12 @@ class Writers:
             head: Its last; None for the working tree, whose commits end at `HEAD`.
 
         Returns:
-            Each model and its commits, the most first; a commit naming none counts as `UNNAMED`.
+            Each model and its commits, the most first; a commit naming none counts as `PROFILE.unnamed`.
         """
         last = head or "HEAD"
-        commits = tree.trailers(base, last, TRAILER)
+        commits = tree.trailers(base, last, "Co-Authored-By")
         named = [name for values in commits for name in Writers.names(values)]
-        unnamed = [UNNAMED for values in commits if not values]
+        unnamed = [PROFILE.unnamed for values in commits if not values]
         counted = Counter([*named, *unnamed])
         writers = [Writer(name=name, commits=count) for name, count in sorted(counted.items(), key=Writers.order)]
         return tuple(writers)
@@ -94,7 +85,7 @@ class Writers:
         """Read a model's name from a trailer's value, its address left off.
 
         Args:
-            value: `Claude Opus 5.5 <noreply@anthropic.com>`.
+            value: `A Model 1.0 <noreply@example.com>`.
 
         Returns:
             The name; the whole value when it has none.
@@ -123,66 +114,73 @@ class Writers:
             writers: The models and their commits.
 
         Returns:
-            `Written with: Claude Opus 5.5 (12 commits), no model named (1 commit).`; `no commit yet` for none.
+            `Written with: A Model 1.0 (12 commits), no model named (1 commit).`; `no commit yet` for none.
         """
         if not writers:
-            return f"Written with: {NO_COMMIT}."
+            return "Written with: no commit yet."
         units = ["commit" if writer.commits == 1 else "commits" for writer in writers]
         named = [f"{writer.name} ({writer.commits} {unit})" for writer, unit in zip(writers, units)]
         return f"Written with: {', '.join(named)}."
 
 
 class Profile(Frozen):
-    """One change: its ends, its models, what it is made of, each number before and after, and the counts not
-    compared."""
+    """One change: its ends, its models, what it is made of, each number before and after, the counts not
+    compared, and every count's reading at its head."""
     base: str
     head: str | None
     written_with: tuple[Writer, ...]
     made_of: MadeOf
     moved: tuple[Moved, ...]
-    unread: tuple[CountName, ...]
+    #: Members of the repository's set of counts.
+    unread: tuple[StrEnum, ...]
+    #: Every count's reading at the head: each number's total and the files that hold it.
+    readings: Readings
     #: The numbers the head's tools report that this version has no name for.
     new: tuple[Unnamed, ...] = ()
 
     @classmethod
-    def of(cls, tree: RepoTree, base: str, head: str | None) -> Profile:
+    def of(cls, tree: RepoTree, base: str, head: str | None, counts: Counts, changes: Changes) -> Profile:
         """Profile a change.
 
         Args:
             tree: The repository.
             base: Its first commit.
             head: Its last; None for the working tree.
+            counts: The repository's counts.
+            changes: What the reading of a change is told of the repository.
 
         Returns:
             The profile.
         """
         sides = Sides(tree, base, head)
-        spread = Classes(sides).spread(sides.touched())
+        spread = Classes(sides, changes).spread(sides.touched())
         made = MadeOf.of(sides, spread)
         touched = [RepoPath(each.path) for each in spread.touched]
-        after = Readings.here() if head is None else Readings.at(tree, head)
-        moved, unread = Profile.compared(tree, base, after, frozenset(touched))
+        after = counts.here() if head is None else counts.at(tree, head)
+        moved, unread = Profile.compared(tree, base, after, frozenset(touched), counts)
         written = Writers.of(tree, base, head)
-        new = Profile.added(after)
-        return cls(base=base, head=head, written_with=written, made_of=made, moved=moved, unread=unread, new=new)
+        new = Profile.added(after, counts)
+        return cls(base=base, head=head, written_with=written, made_of=made, moved=moved, unread=unread,
+                   readings=after, new=new)
 
     @staticmethod
-    def added(after: Readings) -> tuple[Unnamed, ...]:
+    def added(after: Readings, counts: Counts) -> tuple[Unnamed, ...]:
         """Find the numbers the head's tools report that this version has no name for.
 
         Args:
             after: The readings at the head.
+            counts: The repository's counts.
 
         Returns:
             Each, in the order of the counts and of the head's readings.
         """
-        readings = [after.of(count.name) for count in PROFILED]
+        readings = [after.of(count.name) for count in counts.profiled]
         found = [tally for reading in readings if reading is not None for tally in reading.unnamed]
         return tuple(found)
 
     @staticmethod
-    def compared(tree: RepoTree, base: str, after: Readings,
-                 touched: frozenset[RepoPath]) -> tuple[tuple[Moved, ...], tuple[CountName, ...]]:
+    def compared(tree: RepoTree, base: str, after: Readings, touched: frozenset[RepoPath],
+                 counts: Counts) -> tuple[tuple[Moved, ...], tuple[StrEnum, ...]]:
         """Compare each profiled count's record at the base with its reading at the head.
 
         Args:
@@ -190,33 +188,23 @@ class Profile(Frozen):
             base: The base.
             after: The readings at the head.
             touched: The files the change touched.
+            counts: The repository's counts.
 
         Returns:
-            Each number, in `Number`'s order; and the counts with no record at the base or no reading at the head.
+            Each number, in the order of the repository's set of numbers; and the counts with no record at the base
+            or no reading at the head.
         """
         moved: list[Moved] = []
-        unread: list[CountName] = []
-        for count in PROFILED:
+        unread: list[StrEnum] = []
+        for count in counts.profiled:
             held, now = tree.read(base, count.record), after.of(count.name)
             if held is None or now is None:
                 unread.append(count.name)
                 continue
             before = count.held(held.decode("utf-8"))
             moved += count.differ(before, now, touched)
-        ordered = sorted(moved, key=Profile.order)
+        ordered = sorted(moved, key=counts.ranked)
         return tuple(ordered), tuple(unread)
-
-    @staticmethod
-    def order(moved: Moved) -> int:
-        """Place a number as the profile shows it.
-
-        Args:
-            moved: The number.
-
-        Returns:
-            Its place in `Number`.
-        """
-        return ORDER[moved.number]
 
     @property
     def shown(self) -> tuple[Moved, ...]:
@@ -333,7 +321,7 @@ class Shown:
             Its cells.
         """
         number = Shown.sentence(new.number)
-        return number, "", Shown.number(new.total), NEW, ""
+        return number, "", Shown.number(new.total), "new in this change", ""
 
 
 class Markdown:
@@ -342,11 +330,12 @@ class Markdown:
     COUNTS = ("Count", "Before", "After", "Change", "In the files it touches")
 
     @staticmethod
-    def section(profile: Profile) -> str:
+    def section(profile: Profile, branch: str) -> str:
         """Write a profile as the section.
 
         Args:
             profile: The profile.
+            branch: The branch the change's base is on, as the headline names it.
 
         Returns:
             The section, heading to last line.
@@ -356,16 +345,18 @@ class Markdown:
         moved = [*(Shown.moved(each) for each in profile.shown), *(Shown.new(each) for each in profile.new)]
         counts = Markdown.table(Markdown.COUNTS, moved) if moved else ["No count moved."]
         written = Writers.line(profile.written_with)
-        lines = [HEADING, "", Markdown.headline(profile), "", written, "", *Markdown.table(Markdown.MADE_OF, parts), "",
-                 *counts, *Markdown.worse(profile), *Markdown.unread(profile), END]
+        lines = [PROFILE.heading, "", Markdown.headline(profile, branch), "", written, "",
+                 *Markdown.table(Markdown.MADE_OF, parts), "", *counts, *Markdown.worse(profile),
+                 *Markdown.unread(profile), END]
         return "\n".join(lines)
 
     @staticmethod
-    def headline(profile: Profile) -> str:
+    def headline(profile: Profile, branch: str) -> str:
         """Say how big the change is and how much is code a person wrote.
 
         Args:
             profile: The profile.
+            branch: The branch the change's base is on.
 
         Returns:
             The sentence.
@@ -375,7 +366,7 @@ class Markdown:
         lines = Shown.number(made.lines)
         head = "the working tree" if profile.head is None else f"`{profile.head[:12]}`"
         return (f"{lines} changed lines; **{made.share}% are code a person wrote** ({code.functions} functions, "
-                f"{code.classes} classes). From `{profile.base[:12]}` on `{BASE_BRANCH}` to {head}.")
+                f"{code.classes} classes). From `{profile.base[:12]}` on `{branch}` to {head}.")
 
     @staticmethod
     def table(heads: tuple[str, ...], rows: Sequence[tuple[str, ...]]) -> list[str]:
@@ -424,16 +415,17 @@ class Plain:
     """The profile in a terminal: every number, moved or not."""
 
     @staticmethod
-    def lines(profile: Profile) -> Iterator[str]:
+    def lines(profile: Profile, branch: str) -> Iterator[str]:
         """Write the profile.
 
         Args:
             profile: The profile.
+            branch: The branch the change's base is on.
 
         Returns:
             Its lines.
         """
-        yield Markdown.headline(profile)
+        yield Markdown.headline(profile, branch)
         yield Writers.line(profile.written_with)
         yield ""
         yield from (Plain.row(Shown.part(part)) for part in profile.made_of.parts)
@@ -463,7 +455,8 @@ class Description:
 
     @staticmethod
     def with_section(body: str, section: str) -> str:
-        """Put the section in a description, in place of the one there or at its end.
+        """Put the section in a description, in place of the one there or at its end. The one there ends at the
+        first line after its heading that starts with `PROFILE.end_mark`, whatever version wrote it.
 
         Args:
             body: The description.
@@ -473,12 +466,13 @@ class Description:
             The description, nothing else changed.
         """
         lines = body.split("\n")
-        start = lines.index(HEADING) if HEADING in lines else None
-        end = lines.index(END, start) if start is not None and END in lines[start:] else None
-        if start is None or end is None:
+        start = lines.index(PROFILE.heading) if PROFILE.heading in lines else None
+        ends = [] if start is None else [at for at in range(start, len(lines))
+                                         if lines[at].startswith(PROFILE.end_mark)]
+        if start is None or not ends:
             kept = body.rstrip("\n")
             return f"{kept}\n\n{section}\n"
-        replaced = [*lines[:start], section, *lines[end + 1:]]
+        replaced = [*lines[:start], section, *lines[ends[0] + 1:]]
         return "\n".join(replaced)
 
 
@@ -491,65 +485,81 @@ class PullRequest(Frozen):
 
 
 class PullRequests:
-    """The open pull requests into the base branch."""
+    """The open pull requests into the base branch, on the repository's GitHub (`Repository.github`)."""
     LISTED: TypeAdapter[list[PullRequest]] = TypeAdapter(list[PullRequest])
 
     @staticmethod
-    def open() -> list[PullRequest]:
-        """List the open pull requests into the base branch."""
-        args = ["gh", "pr", "list", "-R", REPOSITORY, "--base", BASE_BRANCH, "--state", "open", "--limit", "100",
-                "--json", "number,headRefOid,body"]
+    def open(repository: Repository) -> list[PullRequest]:
+        """List the open pull requests into the base branch.
+
+        Args:
+            repository: The repository, its GitHub name and its base branch.
+
+        Returns:
+            Each open pull request.
+        """
+        _, _, branch = repository.base.partition("/")
+        args = ["gh", "pr", "list", "-R", str(repository.github), "--base", branch, "--state", "open", "--limit",
+                "100", "--json", "number,headRefOid,body"]
         done = subprocess.run(args, capture_output=True, text=True, check=True)
         return PullRequests.LISTED.validate_json(done.stdout)
 
     @staticmethod
-    def write(tree: RepoTree, pull: PullRequest) -> str:
+    def write(tree: RepoTree, pull: PullRequest, repository: Repository, counts: Counts, changes: Changes) -> str:
         """Profile one pull request and write its section.
 
         Args:
-            tree: The repository.
+            tree: The repository's files.
             pull: The pull request.
+            repository: The repository, its remote and base branch (`Repository.base`, `remote/branch`).
+            counts: Its counts.
+            changes: What the reading of a change is told of it.
 
         Returns:
             What was done.
         """
-        subprocess.run(["git", "-C", str(tree.root), "fetch", "-q", REMOTE, pull.head], capture_output=True, check=True)
-        base = tree.merge_base(pull.head, BASE_REF)
+        remote, _, branch = repository.base.partition("/")
+        subprocess.run(["git", "-C", str(tree.root), "fetch", "-q", remote, pull.head], capture_output=True, check=True)
+        base = tree.merge_base(pull.head, repository.base)
         if base is None:
-            return f"#{pull.number}: shares no history with {BASE_REF}"
-        section = Markdown.section(Profile.of(tree, base, pull.head))
+            return f"#{pull.number}: shares no history with {repository.base}"
+        section = Markdown.section(Profile.of(tree, base, pull.head, counts, changes), branch)
         body = Description.with_section(pull.body, section)
         if body == pull.body:
             return f"#{pull.number}: its profile is already there"
-        PullRequests.edit(pull, body)
+        PullRequests.edit(pull, body, repository)
         return f"#{pull.number}: wrote its profile"
 
     @staticmethod
-    def edit(pull: PullRequest, body: str) -> None:
+    def edit(pull: PullRequest, body: str, repository: Repository) -> None:
         """Write a pull request's description.
 
         Args:
             pull: The pull request.
             body: Its new description.
+            repository: The repository, its GitHub name.
         """
-        args = ["gh", "pr", "edit", str(pull.number), "-R", REPOSITORY, "--body-file", "-"]
+        args = ["gh", "pr", "edit", str(pull.number), "-R", str(repository.github), "--body-file", "-"]
         subprocess.run(args, input=body, capture_output=True, text=True, check=True)
 
     @staticmethod
-    def write_all(tree: RepoTree) -> int:
+    def write_all(tree: RepoTree, repository: Repository, counts: Counts, changes: Changes) -> int:
         """Profile every open pull request into the base branch and write each section; one that cannot be profiled
         stops none of the others, and the run names it at the end.
 
         Args:
-            tree: The repository.
+            tree: The repository's files.
+            repository: The repository.
+            counts: Its counts.
+            changes: What the reading of a change is told of it.
 
         Returns:
             1 when any could not be profiled, else 0.
         """
         refused: list[str] = []
-        for pull in PullRequests.open():
+        for pull in PullRequests.open(repository):
             try:
-                said = PullRequests.write(tree, pull)
+                said = PullRequests.write(tree, pull, repository, counts, changes)
             except UNPROFILED as error:
                 said = f"#{pull.number}: not written"
                 why = f"#{pull.number}: {error}"
@@ -564,40 +574,63 @@ class ChangeProfile:
     """The command line."""
 
     @staticmethod
-    def main(argv: Sequence[str]) -> int:
+    def main(argv: Sequence[str], repository: Repository, changes: Changes, counts: Counts) -> int:
         """Answer the command line.
 
         Args:
             argv: The arguments.
+            repository: The repository the change is in.
+            changes: What the reading of a change is told of it.
+            counts: Its counts.
 
         Returns:
-            The exit code.
+            The exit code: 2 when a commit named is not here, or pull requests are asked of a repository with no
+            GitHub name.
         """
         args = ChangeProfile.parser().parse_args(argv)
-        tree = RepoTree(REPO)
+        tree = RepoTree(repository.root, repository.renames)
+        _, _, branch = repository.base.partition("/")
+        if args.pull_requests and repository.github is None:
+            print("✗ change profile: the repository names no GitHub repository to write to")
+            return 2
         if args.pull_requests:
-            return PullRequests.write_all(tree)
+            return PullRequests.write_all(tree, repository, counts, changes)
         try:
-            base, head = Cli.sides(tree, args.base, args.head)
+            base, head = Commits.sides(tree, args.base, args.head, repository.base)
         except (NoBase, Unknown) as refused:
             said = f"✗ change profile: {refused}"
             print(said)
             return 2
-        profile = Profile.of(tree, base, head)
-        text = Markdown.section(profile) if args.markdown else "\n".join(Plain.lines(profile))
-        print(text)
+        profile = Profile.of(tree, base, head, counts, changes)
+        print(ChangeProfile.shown(profile, branch, args.markdown, args.json))
         return 0
+
+    @staticmethod
+    def shown(profile: Profile, branch: str, markdown: bool, as_json: bool) -> str:
+        """Write the profile as it was asked for.
+
+        Args:
+            profile: The profile.
+            branch: The branch the change's base is on.
+            markdown: Whether `--markdown` was given: the section a pull request carries.
+            as_json: Whether `--json` was given: the profile as JSON.
+
+        Returns:
+            The text.
+        """
+        if as_json:
+            return profile.model_dump_json(indent=2)
+        return Markdown.section(profile, branch) if markdown else "\n".join(Plain.lines(profile, branch))
 
     @staticmethod
     def parser() -> argparse.ArgumentParser:
         """Make the parser."""
         ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-        ap.add_argument("--base", help="the commit the change starts from (default: as change_spread.py finds it)")
+        ap.add_argument("--base", help="the commit the change starts from (default: as change_base.py finds it)")
         ap.add_argument("--head", help="the commit the change ends at (default: the working tree)")
-        ap.add_argument("--markdown", action="store_true", help="print the section a pull request carries")
-        ap.add_argument("--pull-requests", action="store_true", help=WRITES)
+        shown = ap.add_mutually_exclusive_group()
+        shown.add_argument("--markdown", action="store_true", help="print the section a pull request carries")
+        shown.add_argument("--json", action="store_true", help="print the profile as JSON")
+        ap.add_argument("--pull-requests", action="store_true",
+                        help="write the section into every open pull request into the base branch")
         return ap
-
-
-if __name__ == "__main__":
-    sys.exit(ChangeProfile.main(sys.argv[1:]))

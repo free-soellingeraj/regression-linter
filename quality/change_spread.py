@@ -1,40 +1,36 @@
 """WHAT ONE CHANGE COST: how far it spread, what it introduced, and every place it had to edit only because a
 thing was added.
 
-The owner, 2026-11-25, approving the mail-headers restoration (docs/plans/mail-headers.md): "we
-also want to measure shotgun surgery on this PR". `tools/ci/quality/coupling_metrics.py` measures coupling as a state of
-the tree. This measures one change: the tree it started from against its head, read with the readers the other
-tools read the tree with, as a scorecard a person reads in a minute. It prints and gates nothing, and
-`ci-local.sh` does not run it. What it found is in docs/architecture/change-amplification.md, "What one change
-costs, measured 2026-11-25".
+This measures shotgun surgery in one change. The coupling gate (`coupling_metrics.py`) measures coupling as a state
+of the tree; this measures one change: the tree it started from against its head, read with the readers the other
+tools read the tree with, as a scorecard a person reads in a minute. It prints and gates nothing.
 
-    prototypes/server/.venv/bin/python -m tools.ci.quality.change_spread                         # the working tree's change
-    prototypes/server/.venv/bin/python -m tools.ci.quality.change_spread --head REF [--base REF]  # a commit's
-    prototypes/server/.venv/bin/python -m tools.ci.quality.change_spread ... --json               # the same, as JSON
-    prototypes/server/.venv/bin/python -m tools.ci.quality.change_spread ... --history 0          # no yardstick
+    (no flag)               the working tree's change
+    --head REF [--base REF] a commit's
+    ... --json              the same, as JSON
+    ... --history 0         no yardstick
 
-THE BASE is found as `tools/ci/readers/change_base.py` finds it. With no `--head`, the change is the working tree since its
-fork point (`ChangeBase.fork_point`), as `tools/ci/generators/regen.py` and `tools/ci/suites/tests_for.py` take it. With `--head`, it
-starts where that commit's change did (`ChangeBase.of_commit`): a merge at its first parent, a lane not yet
-merged at its merge-base with the branch it came from. A lane already merged has no such base: name it with
-`--base`.
+THE BASE is found as `change_base.py` finds it (`Commits.sides`). With no head, the change is the working tree
+since its fork point (`ChangeBase.fork_point`). With a head, it starts where that commit's change did
+(`ChangeBase.of_commit`): a merge at its first parent, a branch not yet merged at its merge-base with the branch it
+came from. A branch already merged has no such base: name it.
 
-1. HOW FAR IT SPREAD (`Classes`). Each file the change added, changed or deleted is one `FileClass`, decided in
-this order, at the side that holds it: a file a generator of `tools/ci/generators/regen.py` writes (GENERATED, counted apart:
-nobody edits it); code by `minimum_set.SourceRule`, a TEST where that rule says so and SOURCE written by hand
-otherwise; prose, a `.md` file or anything under `docs/` (DOCS); data a check holds the tree to (BOOKKEEPING):
-a file a Python test or tool names by its path, whole or by a tail of two parts or more, read as
-`tools/ci/suites/tests_for.py` reads the paths a test names (`tests_for.Named`), so goldens, vectors no generator writes,
-hand-kept lists and pins, derived from the checks and never listed here; and data no check names (UNCHECKED:
-settings, locks, fixtures, images). The generators are today's: a file whose generator came after a past change
-counts as generated in it. A file's area is the suite of `tools/ci/suites/tests_for.py` whose code holds it, else
-`prototypes/<component>`, its top folder, or the root; its language is the suite language whose code it is.
+1. HOW FAR IT SPREAD (`Classes`): each file the change touched, what it is, its area and its language. Each file
+the change added, changed or deleted is one `FileClass`, decided in this order, at the side that holds it: a file a
+generator writes (`Changes.generated`; GENERATED, counted apart: nobody edits it); code by `SourceRule`, a TEST where
+that rule says so and SOURCE written by hand otherwise; prose, a `.md` file or anything under `docs/` (DOCS); data a
+check holds the tree to (BOOKKEEPING): a file a Python test or a Python file of a folder of checks
+(`Changes.checks`) names by its path, whole or by a tail of two parts or more, read as `Named` reads the paths a
+test names, so goldens, hand-kept lists and pins are derived from the checks and never listed here; and data no
+check names (UNCHECKED: settings, locks, fixtures, images). A file's area is the first of `Changes.areas` that holds
+it, else, under a folder of `Changes.roots`, its first two parts, else its top folder, or the root; its language is
+the language whose code it is.
 
-2. WHAT IT INTRODUCED (`Introductions`), read from what the two trees declare (`Declared`): each table
-(`coupling_metrics.EditSites`); each column of a table present on both sides (`column_audit.Tables`); each
-closed set, and each member of a set present on both sides (`EditSites`); each field of a model of the
-definitions document present on both sides (`tools/openapi/node-openapi.json`, which `tools/ci/generators/definitions.py`
-writes: what a device seals and signs, and the web reads); each source file the change added by hand (a module).
+2. WHAT IT INTRODUCED (`Introductions`), read from what the two trees declare (`Declared`, which the repository
+that uses the package implements): each table; each column of a table present on both sides; each closed set, and
+each member of a set present on both sides; each field of a model of a definitions document present on both sides
+(an OpenAPI document a generator writes from the code's models); each source file the change added by hand (a
+module).
 
 3. WHAT EACH COST AT THE HEAD (`Costs`), with the readers the coupling gate measures with: a new table's files by
 what each does with it (`coupling_metrics.TableUses`), its repositories apart; a new set's enumeration sites, and
@@ -70,37 +66,36 @@ A declaration (an enum class, enum, type or constant) is a place of a set only w
 (`Thing.copied`). A constant whose values gain a member's value (`{fax: "fax"}`) is no copy of the set. Any other
 place names a set or a member by its value alone (a string, a key, a Swift case, as Python's `Set.MEMBER` does
 not) only when every one of its entries is a value of the set, as `coupling_metrics.Enumerations` attributes a
-place (`Thing.listed`): an object's property named as a new member's value (`{ as: "browser", browser: … }` for
-a set `BrowserRole` that has `browser`) is no place of the set.
+place (`Thing.listed`): an object's property named as a new member's value (`{ as: "courier", courier: … }` for
+a set `Carrier` that has `courier`) is no place of the set.
 
 A place was there at the base when the base file holds one of the same shape (and, for a `match`, the same
 subject; for an enum or a declaration, the same name) that shares with it more than half of its own entries (one
 of one, two of three; `Overlap`). A TypeScript array that is a declaration's own list is counted once, as the
 declaration.
 
-What it cannot see, a sentence each (`tools/ci/tests/test_change_spread.py`, `UNSEEN`, holds each):
+What it cannot see, a sentence each (the scorecard's tests, `UNSEEN`, hold each):
   * A dict whose VALUE names the thing and whose key does not: the key is the entry (a test's pin
-    `{"InboxMessage": ["recipients"]}`, whose key was new and whose list was new).
+    `{"OrderLine": ["notes"]}`, whose key was new and whose list was new).
   * A list the change wrote, or one that was empty at the base: no place at the base to join.
   * Names passed as a call's arguments or keywords (`Edges.each(..., "a", "b")`), and a Python `if`/`elif` rung.
-  * A field a class gains to hold one of each (`ToolContext.message_recipients`), or an attribute its
-    `__init__` sets (`self.recipients = …`): a class body is no place.
+  * A field a class gains to hold one of each (`Context.order_notes`), or an attribute its
+    `__init__` sets (`self.notes = …`): a class body is no place.
   * An entry that brings another new name with it (`(Widget, NEW_REASON)`).
   * A Swift case written under another name of the set (an alias), and any Swift string: the Swift reader
     blanks strings.
-  * A data file that is not JSON (TOML, text, JSON lines), and a file of `coupling_metrics.UNOPENED`, which is
+  * A data file that is not JSON (TOML, text, JSON lines), and a file of `Surveyed.unopened`, which is
     listed and never read.
   * A thing is matched by its name as written, not through imports: another thing of the same name, written
     into a list by the same change, is taken for it. So is a word that names another thing of the same
-    vocabulary: a connector's capability `recipients` is the field `recipients`.
+    vocabulary: a plugin's setting `notes` is the field `notes`.
 
 5. THE YARDSTICK (`Recent`). Beside the change's own numbers, their medians over recent history, and the share of
 recent changes at or below each: the last `--history` merges along the base branch's first parents (`History`),
 each measured from its first parent by this program, less those that change no Python, Swift or TypeScript file
-and those over `WIDEST` files, as the page counted commits before (docs/architecture/change-amplification.md,
-"From history"). A lane that merged the base in to catch up and was then moved forward onto it leaves that
-catch-up on the chain, and nothing in the history tells it from a lane merged in: it is counted, and what it
-measures is the base's work arriving.
+and those over `CHANGE_FILES.widest` files. A branch that merged the base in to catch up and was then moved forward onto
+it leaves that catch-up on the chain, and nothing in the history tells it from a branch merged in: it is counted,
+and what it measures is the base's work arriving.
 """
 from __future__ import annotations
 
@@ -112,7 +107,6 @@ import functools
 import json
 import pathlib
 import statistics
-import sys
 from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
@@ -123,40 +117,21 @@ from typing import ClassVar, NamedTuple, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 
-from tools.ci.readers.change_base import BASE_REF, ChangeBase, NoBase
-from tools.ci.quality.column_audit import Database, Tables, Tree
-from tools.ci.quality.coupling_metrics import (APPLICATIONS, GENERATED, NAMED, UNOPENED, WEB, Cost, Defined, EditSites, PythonListings,
-                                               SetSite, Survey, UseKind)
-from tools.ci.quality.minimum_set import PRODUCT_ROOTS, SourceRule
-from tools.ci.readers.repo_tree import ChangeKind, Renamed, RepoTree
-from tools.ci.generators.regen import DEFINITIONS_DOCUMENT
-from tools.ci.readers.source_graph import (TS_HOLDING, Checkout, Lexeme, Listing, ListingKind, Path, PythonReader, SwiftListings,
-                                           SwiftReader, Token, TypeScriptListings, TypeScriptReader)
-from tools.ci.root import REPO
-from tools.ci.suites.tests_for import PYTHON_ROOTS, SUITES, Language, Named, SuiteName
+from quality.coupling_metrics import Cost, Defined, EditSites, PythonListings, SetSite, Survey, Surveyed, UseKind
+from quality.floor_record import Frozen
+from regression_linter.config import Changes, Repository
+from regression_linter.metrics import NOT_JUDGED, REFACTORING, Antipattern, Better, Metric
+from regression_linter.readers.change_base import ChangeBase, NoBase
+from regression_linter.readers.languages import Language, Named
+from regression_linter.readers.repo_tree import ChangeKind, RepoTree
+from regression_linter.readers.source_graph import (Checkout, Lexeme, Listing, ListingKind, Path, PythonReader,
+                                                    SwiftListings, SwiftReader, Token, TypeScriptListings,
+                                                    TypeScriptReader)
+from regression_linter.readers.sources import SourceRule
+from regression_linter.settings import CHANGE_FILES, COUPLING, PYTHON, SPREAD, SWIFT, TYPESCRIPT
 
-THIS = "tools/ci/quality/change_spread.py"
-#: The area of a file directly in the repository's root.
-ROOT_AREA = "(root)"
-#: What makes a file prose, and a data file whose registrations are read.
+#: What makes a file prose.
 DOCS_SUFFIX, DOCS_FOLDER = ".md", "docs/"
-JSON_SUFFIX = ".json"
-#: A JSON document, as data foreign to this program: parsed, then walked by its shape (`JsonRegistrations`).
-JSON: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
-#: A change over this many files is left out of the yardstick, as the page left out such commits.
-WIDEST = 200
-#: How many recent merges the yardstick reads, and how many processes read them.
-HISTORY = 200
-WORKERS = 4
-#: The Swift keyword a set is declared again with, and the marks that join the words of a value (`read_write`).
-SWIFT_ENUM = "enum"
-WORD_JOINS = ("-", ".")
-#: The folders of the tools' suite, where a Python file is a check whatever its name.
-TOOLS = next(s for s in SUITES if s.name is SuiteName.TOOLS).code
-#: How long a Swift or TypeScript place's line may be, shown as its name.
-SHOWN_LINE = 72
-#: How wide a scorecard row's title is, and what it says of its number.
-TITLE, SAID = 42, 40
 
 
 class Touch(StrEnum):
@@ -168,17 +143,234 @@ class Touch(StrEnum):
 
 class FileClass(StrEnum):
     """What one file a change touched is, in the order the scorecard shows them; `Classes.kind` decides them in
-    the module docstring's order (1)."""
+    the module docstring's order."""
     SOURCE = "source written by hand"
     TEST = "tests"
-    GENERATED = "written by a generator of tools/ci/generators/regen.py"
+    GENERATED = "written by a generator"
     BOOKKEEPING = "bookkeeping kept by hand"
     DOCS = "docs"
     UNCHECKED = "data no check names"
 
-    def of(self, measured: Measured) -> int:
-        """How many files of this class the change touched."""
-        return len(measured.spread.of(self))
+
+#: What each count of files a change touched says of itself (`regression_linter.metrics`).
+FILE_METRICS: Mapping[FileClass, Metric] = MappingProxyType({
+    FileClass.SOURCE: Metric(
+        antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+        advice="Keep what one kind of change touches in one place, so the next change of that kind edits fewer files.",
+        not_a_fix="Merging the files a change touched into one, which hides the spread inside a larger file."),
+    FileClass.TEST: NOT_JUDGED,
+    FileClass.GENERATED: NOT_JUDGED,
+    FileClass.BOOKKEEPING: Metric(
+        antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+        advice="Derive the list a check holds the tree to from the source it describes, so no change edits it by "
+               "hand.",
+        not_a_fix="Dropping the check that names the file, which makes it data no check names and keeps the edit."),
+    FileClass.DOCS: NOT_JUDGED,
+    FileClass.UNCHECKED: NOT_JUDGED,
+})
+
+
+class Touched(Frozen):
+    """One file the change touched: what it did to it, what the file is, its area and its language."""
+    path: Path
+    touch: Touch
+    file: FileClass
+    area: str
+    language: Language | None  # None: a file in none of the three languages
+
+
+class Spread(Frozen):
+    """How far a change spread: every file it touched."""
+    touched: tuple[Touched, ...]
+
+    def of(self, file: FileClass) -> list[Touched]:
+        return [t for t in self.touched if t.file is file]
+
+    def areas(self, file: FileClass | None = None) -> tuple[str, ...]:
+        """The areas of the files of class `file`, or of every file when None."""
+        return tuple(sorted({t.area for t in self.touched if file is None or t.file is file}))
+
+    def languages(self, file: FileClass | None = None) -> tuple[Language, ...]:
+        """The languages of the files of class `file`, or of every file when None."""
+        return tuple(sorted({t.language for t in self.touched if t.language is not None
+                             and (file is None or t.file is file)}))
+
+    def counted(self) -> bool:
+        """Whether the yardstick counts it: it changes a Python, Swift or TypeScript file, and no more than
+        `CHANGE_FILES.widest` files."""
+        return any(t.language is not None for t in self.touched) and len(self.touched) <= CHANGE_FILES.widest
+
+
+class Unknown(Exception):
+    """A base or a head that names no commit here."""
+
+
+class NamedToday(Checkout):
+    """A tree's files under the names they have today. A commit from before a folder was renamed
+    (`repo_tree.Renamed`) lists them by the names it kept, and `RepoTree.read_all` reads them there, so a file
+    is the same file on both sides of the rename."""
+
+    @functools.cached_property
+    def files(self) -> tuple[Path, ...]:
+        return tuple(self.tree.renamed.today(p) for p in super().files)
+
+
+class Sides:
+    """The two trees a change is read from: the commit it started at, and its head, a commit or the working
+    tree (`head` None)."""
+
+    def __init__(self, tree: RepoTree, base: str, head: str | None) -> None:
+        self.tree, self.base, self.head = tree, base, head
+        self.before, self.after = NamedToday(tree, base), NamedToday(tree, head)
+
+    def touched(self) -> list[tuple[Path, Touch]]:
+        """Every file the change touched, and what it did; a rename is the old path deleted and the new
+        added. A file of a folder that was renamed whole is one file, under today's name: changed."""
+        if self.head is None:
+            done: dict[Path, set[Touch]] = {}
+            for path, touch in self.working():
+                done.setdefault(self.tree.renamed.today(path), set()).add(touch)
+            return sorted((p, Touch.CHANGED if len(did) > 1 else next(iter(did))) for p, did in done.items())
+        before, after = frozenset(self.before.files), frozenset(self.after.files)
+        return [(p, Sides.touch(p in before, p in after)) for p in self.tree.changed(self.base, self.head, ())]
+
+    @staticmethod
+    def touch(before: bool, after: bool) -> Touch:
+        if before and after:
+            return Touch.CHANGED
+        return Touch.ADDED if after else Touch.DELETED
+
+    def working(self) -> Iterator[tuple[Path, Touch]]:
+        for change in self.tree.since(self.base):
+            match change.kind:
+                case ChangeKind.ADDED | ChangeKind.COPIED:
+                    yield change.path, Touch.ADDED
+                case ChangeKind.DELETED:
+                    yield change.path, Touch.DELETED
+                case ChangeKind.MODIFIED | ChangeKind.TYPE | ChangeKind.UNMERGED:
+                    yield change.path, Touch.CHANGED
+                case ChangeKind.RENAMED:
+                    yield str(change.was), Touch.DELETED
+                    yield change.path, Touch.ADDED
+                case _:
+                    assert_never(change.kind)
+
+    def holding(self, touch: Touch) -> tuple[Checkout, str | None]:
+        """The side that holds a file the change did `touch` to, and its commit (None for the working tree):
+        the base for a file it deleted, the head for any other."""
+        return (self.before, self.base) if touch is Touch.DELETED else (self.after, self.head)
+
+
+class Checks:
+    """The data files a check holds one side to: those a Python test, or a Python file of a folder of checks,
+    names by its path (`Named`). Found by `git grep` for each file's name, then read."""
+
+    def __init__(self, tree: RepoTree, checkout: Checkout, sha: str | None, checks: Sequence[str]) -> None:
+        """`checks`: the folders where a Python file is a check, whatever its name."""
+        self.tree, self.checkout, self.sha = tree, checkout, sha
+        self.checks = tuple(checks)
+        self.rule = SourceRule(tree.root)
+
+    def named(self, paths: Sequence[Path]) -> frozenset[Path]:
+        """The paths of `paths` a check names."""
+        if not paths:
+            return frozenset()
+        patterns = [part for p in paths for part in ("-e", pathlib.PurePosixPath(p).name)]
+        found = self.tree.grep(["-l", "-F", *patterns, *([self.sha] if self.sha else []), "--", "*" + PYTHON.module])
+        hits = [line.partition(":")[2] if self.sha else line for line in found.splitlines()]
+        checks = [p for p in hits if self.rule.is_test(p) or p.startswith(self.checks)]
+        named = frozenset(n for text in self.checkout.texts(checks).values() for n in Named.of(text))
+        return frozenset(p for p in paths if Named.names(named, p))
+
+
+class Classes:
+    """What each file a change touched is (`FileClass`), its area and its language."""
+
+    def __init__(self, sides: Sides, changes: Changes) -> None:
+        self.sides, self.changes = sides, changes
+        self.rule = SourceRule(sides.tree.root)
+
+    def spread(self, touched: Sequence[tuple[Path, Touch]]) -> Spread:
+        kinds = {(p, t): self.kind(p, code) for (p, t), code in self.code_without_suffix(touched).items()}
+        checked: set[tuple[Path, Touch]] = set()
+        for touch in Touch:
+            checkout, sha = self.sides.holding(touch)
+            data = [p for p, t in touched if t is touch and kinds[(p, t)] is FileClass.BOOKKEEPING]
+            checked |= {(p, touch) for p in Checks(self.sides.tree, checkout, sha, self.changes.checks).named(data)}
+        return Spread(touched=tuple(
+            Touched(path=p, touch=t, area=self.area(p), language=Classes.language(p),
+                    file=Classes.settled(kinds[(p, t)], (p, t) in checked)) for p, t in touched))
+
+    def code_without_suffix(self, touched: Sequence[tuple[Path, Touch]]) -> dict[tuple[Path, Touch], bool | None]:
+        """For each file whose name does not say whether it is code (no suffix, no Dockerfile), whether its text
+        is a script, by its shebang (`SourceRule.is_code`), read at the side that holds it; None for the rest."""
+        found: dict[tuple[Path, Touch], bool | None] = {(p, t): None for p, t in touched}
+        for touch in Touch:
+            unsaid = [p for p, t in touched if t is touch and Classes.unsaid(p)]
+            for path, text in self.sides.holding(touch)[0].texts(unsaid).items():
+                found[(path, touch)] = text.encode("utf-8").startswith(SourceRule.SHEBANG)
+        return found
+
+    @staticmethod
+    def unsaid(path: Path) -> bool:
+        p = pathlib.PurePosixPath(path)
+        return not p.suffix and p.name != SourceRule.DOCKERFILE
+
+    def kind(self, path: Path, code_without_suffix: bool | None) -> FileClass:
+        """Every class but UNCHECKED, which a BOOKKEEPING file no check names becomes (`settled`)."""
+        if any(fnmatch.fnmatchcase(path, pattern) for pattern in self.changes.generated):
+            return FileClass.GENERATED
+        if self.rule.is_code(path) if code_without_suffix is None else code_without_suffix:
+            return FileClass.TEST if self.rule.is_test(path) else FileClass.SOURCE
+        if path.endswith(DOCS_SUFFIX) or path.startswith(DOCS_FOLDER):
+            return FileClass.DOCS
+        return FileClass.BOOKKEEPING
+
+    @staticmethod
+    def settled(file: FileClass, checked: bool) -> FileClass:
+        return FileClass.UNCHECKED if file is FileClass.BOOKKEEPING and not checked else file
+
+    def area(self, path: Path) -> str:
+        """The first area of `Changes.areas` that holds `path`; else, under a root, its first two parts; else its
+        top folder, or the root."""
+        area = next((a for a in self.changes.areas if path.startswith(a.folders)), None)
+        if area is not None:
+            return area.name
+        parts = pathlib.PurePosixPath(path).parts
+        if parts[0] in self.changes.roots and len(parts) > 2:
+            return SourceRule.top_folder(path)
+        return parts[0] if len(parts) > 1 else "(root)"
+
+    @staticmethod
+    def language(path: Path) -> Language | None:
+        return Language.of(path)
+
+
+class Commits:
+    """The two commits a change is read between, as a command line about a change is given them."""
+
+    @staticmethod
+    def sides(tree: RepoTree, base: str | None, head: str | None, ref: str) -> tuple[str, str | None]:
+        """The two commits, resolved; the head None for the working tree. `ref`: the branch a change is measured
+        from when no base is given."""
+        at = Commits.resolved(tree, head) if head is not None else None
+        if base is not None:
+            return Commits.resolved(tree, base), at
+        changes = ChangeBase(tree, ref)
+        return (changes.fork_point() if at is None else changes.of_commit(at)), at
+
+    @staticmethod
+    def resolved(tree: RepoTree, ref: str) -> str:
+        found = tree.resolve(ref)
+        if found is None:
+            raise Unknown(f"{ref} names no commit here: fetch it")
+        return found
+
+
+#: A JSON document, as data foreign to this program: parsed, then walked by its shape (`JsonRegistrations`).
+JSON: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
+#: How wide a scorecard row's title is, and what it says of its number.
+TITLE, SAID = 42, 40
 
 
 class Count(StrEnum):
@@ -211,6 +403,28 @@ class Count(StrEnum):
 
 #: Every number the scorecard compares with the yardstick, in its order.
 NUMBERS: tuple[FileClass | Count, ...] = (*FileClass, *Count)
+#: What each count of a change says of itself (`regression_linter.metrics`); its files' are `FILE_METRICS`.
+COUNT_METRICS: Mapping[Count, Metric] = MappingProxyType({
+    Count.AREAS_BY_SOURCE: Metric(
+        antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+        advice="Put what one kind of change touches in one area, behind one interface the others call.",
+        not_a_fix="Moving the files into one folder while each still depends on the others, which renames the "
+                  "spread."),
+    Count.AREAS: NOT_JUDGED,
+    Count.LANGUAGES_BY_SOURCE: Metric(
+        antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+        advice="Generate each other language's code from one declaration, so a change is written in one language.",
+        not_a_fix="Writing in one language what another reads as text, which the reader no longer sees and which "
+                  "still has to change."),
+    Count.LANGUAGES: NOT_JUDGED,
+    Count.INTRODUCED: NOT_JUDGED,
+    Count.REGISTRATIONS: Metric(
+        antipattern=Antipattern.SHOTGUN_SURGERY, source=REFACTORING, better=Better.LOWER,
+        advice="Replace each hand-kept list, branch or copy the new thing had to join with one derived from where "
+               "the thing is declared: a registry, a generated declaration, a method on the thing.",
+        not_a_fix="Adding a catch-all so a list need not name the new thing, which hides the place and lets the next "
+                  "thing in unseen."),
+})
 
 
 class ThingKind(StrEnum):
@@ -231,41 +445,6 @@ class Shape(StrEnum):
     MAPPING = "mapping"
     MATCH = "match"
     ENUM = "enum"
-
-
-class Frozen(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-
-class Touched(Frozen):
-    """One file the change touched: what it did to it, what the file is, its area and its language."""
-    path: Path
-    touch: Touch
-    file: FileClass
-    area: str
-    language: Language | None  # None: a file in none of the three languages
-
-
-class Spread(Frozen):
-    """How far a change spread: every file it touched."""
-    touched: tuple[Touched, ...]
-
-    def of(self, file: FileClass) -> list[Touched]:
-        return [t for t in self.touched if t.file is file]
-
-    def areas(self, file: FileClass | None = None) -> tuple[str, ...]:
-        """The areas of the files of class `file`, or of every file when None."""
-        return tuple(sorted({t.area for t in self.touched if file is None or t.file is file}))
-
-    def languages(self, file: FileClass | None = None) -> tuple[Language, ...]:
-        """The languages of the files of class `file`, or of every file when None."""
-        return tuple(sorted({t.language for t in self.touched if t.language is not None
-                             and (file is None or t.file is file)}))
-
-    def counted(self) -> bool:
-        """Whether the yardstick counts it: it changes a Python, Swift or TypeScript file, and no more than
-        `WIDEST` files."""
-        return any(t.language is not None for t in self.touched) and len(self.touched) <= WIDEST
 
 
 class Leaf(NamedTuple):
@@ -317,7 +496,7 @@ class Thing(Frozen):
         return any(parts[-len(name):] == name for name in self.dotted)
 
     def in_swift(self, written: str) -> bool:
-        """Whether a Swift case as written (`apple`, `SourceProvider.apple`) is this thing."""
+        """Whether a Swift case as written (`post`, `Carrier.post`) is this thing."""
         qualifier, _, case = written.rpartition(".")
         named = qualifier.rpartition(".")[2]
         return case in self.cases and (not named or named in self.qualifiers)
@@ -356,11 +535,21 @@ class Measured(Frozen):
     spread: Spread
     introduced: tuple[Thing, ...]
     registrations: tuple[Registration, ...]
-    #: Files of `coupling_metrics.UNOPENED` the change touched: listed, their text never read.
+    #: Files of `Surveyed.unopened` the change touched: listed, their text never read.
     unopened: tuple[Path, ...]
 
     def of(self, thing: Thing) -> list[Registration]:
         return [r for r in self.registrations if r.thing == thing.said()]
+
+    def number(self, number: FileClass | Count) -> int:
+        """One number of the change: how many files of a class it touched, or a count of it."""
+        match number:
+            case FileClass():
+                return len(self.spread.of(number))
+            case Count():
+                return number.of(self)
+            case _:
+                assert_never(number)
 
     def places(self) -> frozenset[tuple[Path, int, str]]:
         """Every place registered, once however many things put it there: what the registrations count."""
@@ -408,7 +597,7 @@ class Yardstick(Frozen):
 
 
 class Scorecard(Frozen):
-    """What `tools/ci/quality/change_spread.py` prints."""
+    """What the scorecard prints."""
     measured: Measured
     sites: tuple[ThingSites, ...] = ()
     yardstick: Yardstick | None = None
@@ -427,216 +616,43 @@ class Components(BaseModel):
 
 
 class Document(BaseModel):
-    """`tools/openapi/node-openapi.json`, as far as this reads it."""
+    """An OpenAPI definitions document, as far as this reads it."""
     model_config = ConfigDict(frozen=True, extra="ignore")
     components: Components
 
 
-class Unknown(Exception):
-    """A `--base` or `--head` that names no commit here."""
-
-
-class NamedToday(Checkout):
-    """A tree's files under the names they have today. A commit from before a folder was renamed
-    (`repo_tree.Renamed`) lists them by the names it kept, and `RepoTree.read_all` reads them there, so a file
-    is the same file on both sides of the rename."""
-
-    @functools.cached_property
-    def files(self) -> tuple[Path, ...]:
-        return tuple(Renamed.today(p) for p in super().files)
-
-
-class Sides:
-    """The two trees a change is read from: the commit it started at, and its head, a commit or the working
-    tree (`head` None)."""
-
-    def __init__(self, tree: RepoTree, base: str, head: str | None) -> None:
-        self.tree, self.base, self.head = tree, base, head
-        self.before, self.after = NamedToday(tree, base), NamedToday(tree, head)
-
-    def touched(self) -> list[tuple[Path, Touch]]:
-        """Every file the change touched, and what it did; a rename is the old path deleted and the new
-        added. A file of a folder that was renamed whole is one file, under today's name: changed."""
-        if self.head is None:
-            done: dict[Path, set[Touch]] = {}
-            for path, touch in self.working():
-                done.setdefault(Renamed.today(path), set()).add(touch)
-            return sorted((p, Touch.CHANGED if len(did) > 1 else next(iter(did))) for p, did in done.items())
-        before, after = frozenset(self.before.files), frozenset(self.after.files)
-        return [(p, Sides.touch(p in before, p in after)) for p in self.tree.changed(self.base, self.head, ())]
-
-    @staticmethod
-    def touch(before: bool, after: bool) -> Touch:
-        if before and after:
-            return Touch.CHANGED
-        return Touch.ADDED if after else Touch.DELETED
-
-    def working(self) -> Iterator[tuple[Path, Touch]]:
-        for change in self.tree.since(self.base):
-            match change.kind:
-                case ChangeKind.ADDED | ChangeKind.COPIED:
-                    yield change.path, Touch.ADDED
-                case ChangeKind.DELETED:
-                    yield change.path, Touch.DELETED
-                case ChangeKind.MODIFIED | ChangeKind.TYPE | ChangeKind.UNMERGED:
-                    yield change.path, Touch.CHANGED
-                case ChangeKind.RENAMED:
-                    yield str(change.was), Touch.DELETED
-                    yield change.path, Touch.ADDED
-                case _:
-                    assert_never(change.kind)
-
-    def holding(self, touch: Touch) -> tuple[Checkout, str | None]:
-        """The side that holds a file the change did `touch` to, and its commit (None for the working tree):
-        the base for a file it deleted, the head for any other."""
-        return (self.before, self.base) if touch is Touch.DELETED else (self.after, self.head)
-
-
-class Checks:
-    """The data files a check holds one side to: those a Python test, or a Python file of the tools, names by its
-    path (`tests_for.Named`). Found by `git grep` for each file's name, then read."""
-
-    def __init__(self, tree: RepoTree, checkout: Checkout, sha: str | None) -> None:
-        self.tree, self.checkout, self.sha = tree, checkout, sha
-        self.rule = SourceRule(tree.root)
-
-    def named(self, paths: Sequence[Path]) -> frozenset[Path]:
-        """The paths of `paths` a check names."""
-        if not paths:
-            return frozenset()
-        patterns = [part for p in paths for part in ("-e", pathlib.PurePosixPath(p).name)]
-        found = self.tree.grep(["-l", "-F", *patterns, *([self.sha] if self.sha else []), "--", "*.py"])
-        hits = [line.partition(":")[2] if self.sha else line for line in found.splitlines()]
-        checks = [p for p in hits if self.rule.is_test(p) or p.startswith(TOOLS)]
-        named = frozenset(n for text in self.checkout.texts(checks).values() for n in Named.of(text))
-        return frozenset(p for p in paths if Named.names(named, p))
-
-
-class Classes:
-    """What each file a change touched is (`FileClass`), its area and its language."""
-
-    def __init__(self, sides: Sides) -> None:
-        self.sides = sides
-        self.rule = SourceRule(sides.tree.root)
-
-    def spread(self, touched: Sequence[tuple[Path, Touch]]) -> Spread:
-        kinds = {(p, t): self.kind(p, code) for (p, t), code in self.code_without_suffix(touched).items()}
-        checked: set[tuple[Path, Touch]] = set()
-        for touch in Touch:
-            checkout, sha = self.sides.holding(touch)
-            data = [p for p, t in touched if t is touch and kinds[(p, t)] is FileClass.BOOKKEEPING]
-            checked |= {(p, touch) for p in Checks(self.sides.tree, checkout, sha).named(data)}
-        return Spread(touched=tuple(
-            Touched(path=p, touch=t, area=Classes.area(p), language=Classes.language(p),
-                    file=Classes.settled(kinds[(p, t)], (p, t) in checked)) for p, t in touched))
-
-    def code_without_suffix(self, touched: Sequence[tuple[Path, Touch]]) -> dict[tuple[Path, Touch], bool | None]:
-        """For each file whose name does not say whether it is code (no suffix, no Dockerfile), whether its text
-        is a script, by its shebang (`SourceRule.is_code`), read at the side that holds it; None for the rest."""
-        found: dict[tuple[Path, Touch], bool | None] = {(p, t): None for p, t in touched}
-        for touch in Touch:
-            unsaid = [p for p, t in touched if t is touch and Classes.unsaid(p)]
-            for path, text in self.sides.holding(touch)[0].texts(unsaid).items():
-                found[(path, touch)] = text.encode("utf-8").startswith(SourceRule.SHEBANG)
-        return found
-
-    @staticmethod
-    def unsaid(path: Path) -> bool:
-        p = pathlib.PurePosixPath(path)
-        return not p.suffix and p.name != SourceRule.DOCKERFILE
-
-    def kind(self, path: Path, code_without_suffix: bool | None) -> FileClass:
-        """Every class but UNCHECKED, which a BOOKKEEPING file no check names becomes (`settled`)."""
-        if any(fnmatch.fnmatchcase(path, pattern) for pattern in GENERATED):
-            return FileClass.GENERATED
-        if self.rule.is_code(path) if code_without_suffix is None else code_without_suffix:
-            return FileClass.TEST if self.rule.is_test(path) else FileClass.SOURCE
-        if path.endswith(DOCS_SUFFIX) or path.startswith(DOCS_FOLDER):
-            return FileClass.DOCS
-        return FileClass.BOOKKEEPING
-
-    @staticmethod
-    def settled(file: FileClass, checked: bool) -> FileClass:
-        return FileClass.UNCHECKED if file is FileClass.BOOKKEEPING and not checked else file
-
-    @staticmethod
-    def area(path: Path) -> str:
-        """The suite whose code holds `path`; else `prototypes/<component>`, its top folder, or the root."""
-        suite = next((s for s in SUITES if path.startswith(s.code)), None)
-        if suite is not None:
-            return suite.name.value
-        parts = pathlib.PurePosixPath(path).parts
-        if parts[0] in PRODUCT_ROOTS and len(parts) > 2:
-            return SourceRule.top_folder(path)
-        return parts[0] if len(parts) > 1 else ROOT_AREA
-
-    @staticmethod
-    def language(path: Path) -> Language | None:
-        return next((language for language in Language if language.is_code(path)), None)
-
-
-class Declared:
+class Declared(ABC):
     """What one tree declares that a change can introduce: its tables, their names and columns; its closed sets
-    and their members; the definitions document's models and their fields."""
-
-    #: The modules of a models package (`coupling_metrics.Tables.models`): the node's, a module to each database
-    #: and one of what every table shares, since 2026-11-29. A tree from before keeps them in one `models.py`,
-    #: and a change is read across that day, so each side is read in whichever form it has.
-    MODEL_MODULES: ClassVar[tuple[str, ...]] = ("base", "mirror", "directory", "spool")
-    #: The node's closed sets were declared in `types.py` until 2026-12-01, when that file was split and they
-    #: went to `enums.py` (by way of `domains.py`, for that day's commits). A tree from before is read from the
-    #: file it had, as the sets file it was, so a set is the same set on both sides of that day.
-    SETS_BEFORE: ClassVar[Mapping[str, str]] = MappingProxyType({
-        "prototypes/node/node/enums.py": "prototypes/node/node/types.py"})
+    and their members; a definitions document's models and their fields. The repository that uses the package
+    implements it, reading its own layout; `Introductions` reads these four and nothing else of it."""
 
     def __init__(self, checkout: Checkout) -> None:
-        tree = Tree(pathlib.Path())
-        kept = [a.tables.models for a in APPLICATIONS if a.tables]
-        one_file = {models: f"{models}.py" for models in kept}
-        modules = sorted({a.sets for a in APPLICATIONS} | set(one_file.values())
-                         | {f"{models}/{name}.py" for models in kept for name in self.MODEL_MODULES})
-        self.texts = dict(checkout.texts([*modules, DEFINITIONS_DOCUMENT, *self.SETS_BEFORE.values()]))
-        for now, before in self.SETS_BEFORE.items():
-            if now not in self.texts and before in self.texts:
-                self.texts[now] = self.texts[before]
-        #: Each database's models module in this tree, and the module of what every table shares: the package's
-        #: where this tree has it, else the one file its application kept.
-        node = one_file[next(models for models in kept if tree.every_table.as_posix().startswith(models + "/"))]
-        self.models = {database: path if (path := tree.models(database).as_posix()) in self.texts else node
-                       for database in Database}
-        self.shared = shared if (shared := tree.every_table.as_posix()) in self.texts else node
-        python = PythonReader({m: self.texts[m] for m in modules if m in self.texts},
-                              [a.import_root for a in APPLICATIONS])
-        self.sites = EditSites(python, SwiftReader({}), TypeScriptReader({}, WEB))
+        """Read one side of a change.
 
-    @functools.cached_property
+        Args:
+            checkout: The side's files.
+        """
+        self.checkout = checkout
+
+    @property
+    @abstractmethod
     def tables(self) -> Mapping[Defined, str]:
         """Each table, and its name in its database."""
-        found: dict[Defined, str] = {}
-        for module, name in self.sites.tables:
-            [node] = [c for c in self.sites.classes(module) if c.name == name]
-            found[(module, name)] = next((v for s in node.body if EditSites.assigned(s) == "__tablename__"
-                                          and (v := EditSites.member(s)) is not None), name)
-        return found
 
-    @functools.cached_property
+    @property
+    @abstractmethod
     def columns(self) -> Mapping[Defined, frozenset[str]]:
-        """Each table's columns as the column audit reads them, for each table it reads."""
-        found: dict[Defined, frozenset[str]] = {}
-        for database, models in self.models.items():
-            if models in self.texts and self.shared in self.texts:
-                read = Tables.of_text(database, self.texts[models], self.texts[self.shared], Tree(pathlib.Path()))
-                found |= {(models, name): frozenset(columns) for name, columns in read.columns.items()}
-        return found
+        """Each table's columns, for each table whose columns are read."""
 
-    @functools.cached_property
+    @property
+    @abstractmethod
+    def members(self) -> Mapping[Defined, Mapping[str, str]]:
+        """Each closed set, and its members: each one's name in Python and its value."""
+
+    @property
+    @abstractmethod
     def fields(self) -> Mapping[str, tuple[str, ...]]:
-        """Each model of the definitions document, and its fields; none when this tree has no document."""
-        text = self.texts.get(DEFINITIONS_DOCUMENT)
-        if text is None:
-            return {}
-        schemas = Document.model_validate_json(text).components.schemas
-        return {name: tuple(schema.properties) for name, schema in schemas.items() if schema.properties}
+        """Each model of the definitions document, and its fields; none when the tree has no document."""
 
 
 class Spellings:
@@ -645,30 +661,33 @@ class Spellings:
     @staticmethod
     def camel(value: str) -> str:
         """The Swift generator's idiomatic name for a value (`read_write` is `readWrite`)."""
-        for join in WORD_JOINS:
+        # The marks that join the words of a value (`read_write`).
+        for join in ("-", "."):
             value = value.replace(join, "_")
         first, *rest = value.split("_")
         return first + "".join(word[:1].upper() + word[1:] for word in rest)
 
     @staticmethod
-    def module(path: Path) -> tuple[str, ...]:
-        """A module's path, each tail of it of two parts or more, and its dotted name under each import root."""
+    def module(path: Path, roots: Sequence[str]) -> tuple[str, ...]:
+        """A module's path, each tail of it of two parts or more, and its dotted name under each of `roots`, the
+        repository's Python import roots."""
         parts = pathlib.PurePosixPath(path).parts
         tails = ["/".join(parts[at:]) for at in range(len(parts) - 1)]
-        dotted = [name for root in PYTHON_ROOTS if (name := PythonReader.name_under(path, root)) is not None]
+        dotted = [name for root in roots if (name := PythonReader.name_under(path, root)) is not None]
         return tuple(dict.fromkeys([*tails, *dotted]))
 
 
 class Introductions:
     """What a change introduced, read from what the two trees declare (`Declared`)."""
 
-    def __init__(self, before: Declared, after: Declared) -> None:
-        self.before, self.after = before, after
+    def __init__(self, before: Declared, after: Declared, import_roots: Sequence[str]) -> None:
+        self.before, self.after, self.import_roots = before, after, tuple(import_roots)
 
     def things(self, modules: Sequence[Path]) -> tuple[Thing, ...]:
         """Every thing introduced; `modules`, the source files the change added by hand."""
         return (*self.tables(), *self.columns(), *self.sets(), *self.members(), *self.fields(),
-                *(Thing(kind=ThingKind.MODULE, name=p, home=p, texts=Spellings.module(p)) for p in modules))
+                *(Thing(kind=ThingKind.MODULE, name=p, home=p, texts=Spellings.module(p, self.import_roots))
+                  for p in modules))
 
     def tables(self) -> Iterator[Thing]:
         for (module, name), table in sorted(self.after.tables.items()):
@@ -686,16 +705,16 @@ class Introductions:
                                 dotted=((name, column),), texts=(f"{table}.{column}", f"{name}.{column}"))
 
     def sets(self) -> Iterator[Thing]:
-        for (module, name), members in sorted(self.after.sites.members.items()):
-            if (module, name) not in self.before.sites.members:
+        for (module, name), members in sorted(self.after.members.items()):
+            if (module, name) not in self.before.members:
                 yield Thing(kind=ThingKind.SET, name=name, home=module, qualifiers=(name,),
                             dotted=((name,), *((name, m) for m in members)), texts=(name, *members.values()),
                             cases=tuple(Spellings.camel(v) for v in members.values()), members=tuple(members.values()))
 
     def members(self) -> Iterator[Thing]:
-        for (module, name), members in sorted(self.after.sites.members.items()):
-            was = self.before.sites.members.get((module, name), {})
-            for member, value in members.items() if (module, name) in self.before.sites.members else ():
+        for (module, name), members in sorted(self.after.members.items()):
+            was = self.before.members.get((module, name), {})
+            for member, value in members.items() if (module, name) in self.before.members else ():
                 if member not in was:
                     yield Thing(kind=ThingKind.MEMBER, name=f"{name}.{member}", home=module, dotted=((name, member),),
                                 texts=(value,), cases=(Spellings.camel(value),), qualifiers=(name,),
@@ -706,7 +725,7 @@ class Introductions:
             was = self.before.fields.get(model, ())
             for field in fields if model in self.before.fields else ():
                 if field not in was:
-                    yield Thing(kind=ThingKind.FIELD, name=f"{model}.{field}", home=DEFINITIONS_DOCUMENT,
+                    yield Thing(kind=ThingKind.FIELD, name=f"{model}.{field}", home="the definitions document",
                                 texts=(field,), cases=(Spellings.camel(field),))
 
 
@@ -722,7 +741,7 @@ class PythonPlace(NamedTuple):
     #: An enum class's members' values, what makes it a copy of a set or not; None for a place that is no
     #: declaration.
     values: frozenset[str] | None = None
-    #: Its entries' values when every entry is a string (`("gmail", "slack")`), which a set's member may be named
+    #: Its entries' values when every entry is a string (`("post", "courier")`), which a set's member may be named
     #: by alone (`Thing.listed`); None when any entry is not.
     strings: frozenset[str] | None = None
 
@@ -825,7 +844,7 @@ class PythonSide:
 
     def label(self, place: PythonPlace) -> str:
         """What list or branch a place is: the name it is assigned to with each dict key it stands under
-        (`EXEMPTIONS[Database.MIRROR]`), under the classes and functions around it; a `match` by its subject; an
+        (`KEPT[Kind.ORDER]`), under the classes and functions around it; a `match` by its subject; an
         enum by its name."""
         match place.node:
             case ast.Match(subject=subject):
@@ -845,7 +864,7 @@ class PythonSide:
         return f"a literal in {self.scope(place.node) or 'the module'}"
 
     def scope(self, node: ast.AST) -> str:
-        """The classes and functions around `node`, outermost first (`PersonalTypes`); empty at the top."""
+        """The classes and functions around `node`, outermost first (`Prices.of`); empty at the top."""
         around: list[str] = []
         at = node
         while at in self.parents:
@@ -966,7 +985,7 @@ class Reading(ABC):
 
     @abstractmethod
     def read(self, path: Path, text: str) -> Read:
-        """`text` as `path`, read with the language's readers in `tools/ci/readers/source_graph.py`."""
+        """`text` as `path`, read with the language's readers in `source_graph.py`."""
 
     @abstractmethod
     def names(self, thing: Thing, written: str) -> bool:
@@ -978,11 +997,11 @@ class Reading(ABC):
 
 
 class SwiftReading(Reading):
-    """A Swift file: its strings blanked, a case's name as written (`apple`, `SourceProvider.apple`), and each
+    """A Swift file: its strings blanked, a case's name as written (`post`, `Carrier.post`), and each
     enum's cases with their raw values."""
     language: ClassVar[Language] = Language.SWIFT
-    declaring: ClassVar[frozenset[str]] = frozenset({SWIFT_ENUM})
-    shown: ClassVar[str] = SWIFT_ENUM
+    declaring: ClassVar[frozenset[str]] = frozenset({SWIFT.set_keyword})
+    shown: ClassVar[str] = SWIFT.set_keyword
 
     def read(self, path: Path, text: str) -> Read:
         swift = SwiftReader({path: text})
@@ -1001,11 +1020,11 @@ class TypeScriptReading(Reading):
     """A TypeScript file: its strings kept, a value as its string or its key, and each type's or constant's
     literals."""
     language: ClassVar[Language] = Language.TYPESCRIPT
-    declaring: ClassVar[frozenset[str]] = TS_HOLDING
+    declaring: ClassVar[frozenset[str]] = TYPESCRIPT.holding
     shown: ClassVar[str] = "type"
 
     def read(self, path: Path, text: str) -> Read:
-        typescript = TypeScriptReader({path: text}, WEB)
+        typescript = TypeScriptReader({path: text}, "")
         tokens, lines = typescript.located(path)
         return Read(tokens, lines, TypeScriptListings(tokens, lines).listings(),
                     {n: {v: v for v in held} for n, held in typescript.surface(path).literals.items() if held})
@@ -1015,6 +1034,10 @@ class TypeScriptReading(Reading):
 
     def bare(self, written: str) -> str:
         return written
+
+
+#: How each language other than Python is read for places. A language with none here has no registrations read.
+READINGS: Mapping[Language, Reading] = {reading.language: reading for reading in (SwiftReading(), TypeScriptReading())}
 
 
 class TokenSide:
@@ -1031,9 +1054,9 @@ class TokenSide:
                          for name, cases in self.read.declared.items() for keyword, line in [self.declared_at(name)])]
 
     def shown(self, line: int) -> str:
-        """A place's line, as its name: `static let order: [SourceKind] = [`."""
+        """A place's line, as its name: `static let order: [Carrier] = [`."""
         said = self.lines[line - 1].strip() if 0 < line <= len(self.lines) else ""
-        return said if len(said) <= SHOWN_LINE else said[:SHOWN_LINE - 1] + "…"
+        return said if len(said) <= SPREAD.shown_line else said[:SPREAD.shown_line - 1] + "…"
 
     def declared_at(self, name: str) -> tuple[str, int]:
         """The keyword that declares `name` (`enum`, `type`, `const`), and its line; the reading's own keyword
@@ -1078,21 +1101,21 @@ class Registrations:
     """Every registration of a change: in each code file it changed, written by hand and opened, read at both
     sides (`PythonRegistrations`, `TokenRegistrations`)."""
 
-    def __init__(self, things: Sequence[Thing]) -> None:
-        self.things = tuple(things)
+    def __init__(self, things: Sequence[Thing], surveyed: Surveyed) -> None:
+        """`surveyed`: which files are not opened (`Surveyed.unopened`)."""
+        self.things, self.surveyed = tuple(things), surveyed
 
-    @staticmethod
-    def read(touched: Sequence[Touched]) -> list[Touched]:
+    def read(self, touched: Sequence[Touched]) -> list[Touched]:
         """The files whose two sides are read: changed and opened; code written by hand in a language, or a JSON
         data file no generator writes."""
-        return [t for t in touched if t.touch is Touch.CHANGED and t.path not in UNOPENED and (
+        return [t for t in touched if t.touch is Touch.CHANGED and self.surveyed.opened(t.path) and (
             (t.file in (FileClass.SOURCE, FileClass.TEST) and t.language is not None)
-            or (t.file in (FileClass.BOOKKEEPING, FileClass.UNCHECKED) and t.path.endswith(JSON_SUFFIX)))]
+            or (t.file in (FileClass.BOOKKEEPING, FileClass.UNCHECKED) and t.path.endswith(".json")))]
 
     def of(self, sides: Sides, touched: Sequence[Touched]) -> tuple[Registration, ...]:
         if not self.things:
             return ()
-        read = Registrations.read(touched)
+        read = self.read(touched)
         paths = [t.path for t in read]
         before, after = sides.before.texts(paths), sides.after.texts(paths)
         found = {r for t in read if t.path in before and t.path in after
@@ -1100,20 +1123,15 @@ class Registrations:
         return tuple(sorted(found, key=Registration.order))
 
     def in_file(self, language: Language | None, path: Path, before: str, after: str) -> list[Registration]:
-        """One file's registrations, read by its language's reader; a JSON data file, which is in none, by
-        `JsonRegistrations`."""
-        match language:
-            case Language.PYTHON:
-                found = PythonRegistrations(self.things, path, before, after).found()
-            case Language.SWIFT:
-                found = TokenRegistrations(self.things, SwiftReading(), path, before, after).found()
-            case Language.TYPESCRIPT:
-                found = TokenRegistrations(self.things, TypeScriptReading(), path, before, after).found()
-            case None:
-                found = JsonRegistrations(self.things, path, before, after).found()
-            case _:
-                assert_never(language)
-        return list(found)
+        """One file's registrations, read by its language's reader: Python's from its syntax tree, any other
+        language's by its `Reading` (`READINGS`), none for a language without one; a JSON data file, which is in no
+        language, by `JsonRegistrations`."""
+        if language is None:
+            return list(JsonRegistrations(self.things, path, before, after).found())
+        if language is Language.PYTHON:
+            return list(PythonRegistrations(self.things, path, before, after).found())
+        reading = READINGS.get(language)
+        return [] if reading is None else list(TokenRegistrations(self.things, reading, path, before, after).found())
 
 
 class JsonRegistrations:
@@ -1168,22 +1186,29 @@ class Measure:
     """One change measured: its spread, what it introduced and its registrations. Its sites at the head are
     `Costs`', read only for the change a scorecard is printed for."""
 
-    def __init__(self, tree: RepoTree, base: str, head: str | None) -> None:
+    def __init__(self, tree: RepoTree, base: str, head: str | None, changes: Changes, surveyed: Surveyed,
+                 declared: type[Declared]) -> None:
+        """`changes` and `surveyed`: what the repository says of itself; `declared`: its `Declared`, made once for
+        each side of the change."""
         self.sides = Sides(tree, base, head)
+        self.changes, self.surveyed, self.declared = changes, surveyed, declared
 
     def measured(self) -> Measured:
-        spread = Classes(self.sides).spread(self.sides.touched())
+        spread = Classes(self.sides, self.changes).spread(self.sides.touched())
         added = [t.path for t in spread.touched if t.file is FileClass.SOURCE and t.touch is Touch.ADDED]
-        things = Introductions(Declared(self.sides.before), Declared(self.sides.after)).things(added)
+        things = Introductions(self.declared(self.sides.before), self.declared(self.sides.after),
+                               self.changes.import_roots).things(added)
         return Measured(base=self.sides.base, head=self.sides.head, spread=spread, introduced=things,
-                        registrations=Registrations(things).of(self.sides, spread.touched),
-                        unopened=tuple(sorted(t.path for t in spread.touched if t.path in UNOPENED)))
+                        registrations=Registrations(things, self.surveyed).of(self.sides, spread.touched),
+                        unopened=tuple(sorted(t.path for t in spread.touched if not self.surveyed.opened(t.path))))
 
     @staticmethod
-    def one(job: tuple[str, str, str]) -> Measured:
-        """One change of the yardstick, `(root, base, head)`: what a worker process runs."""
-        root, base, head = job
-        return Measure(RepoTree(pathlib.Path(root)), base, head).measured()
+    def one(job: tuple[Repository, str, str, Changes, Surveyed, type[Declared]]) -> Measured:
+        """One change of the yardstick, `(repository, base, head, changes, surveyed, declared)`: what a worker
+        process runs."""
+        repository, base, head, changes, surveyed, declared = job
+        tree = RepoTree(repository.root, repository.renames)
+        return Measure(tree, base, head, changes, surveyed, declared).measured()
 
 
 class Costs:
@@ -1242,14 +1267,16 @@ class Costs:
 
     def field(self, thing: Thing) -> ThingSites:
         """The files in each language whose code names the field by its name: a Python attribute, keyword or
-        string; a Swift word of code; a TypeScript word or string. Generated files and `UNOPENED` are not read."""
+        string; a Swift word of code; a TypeScript word or string. Generated files and `Surveyed.unopened` are not
+        read."""
         sites, field = self.survey.edit_sites, thing.name.partition(".")[2]
         tests = {p for mine in self.survey.tests.values() for p in mine}
         files = [SiteFile(path=path, line=None, language=language, said="names it", apart=path in tests)
                  for language, paths in ((Language.PYTHON, sites.python.texts), (Language.SWIFT, sites.swift.texts),
                                          (Language.TYPESCRIPT, sites.typescript.texts))
                  for path in sorted(paths)
-                 if not EditSites.generated(path) and path not in UNOPENED and self.names_field(language, path, field)]
+                 if not sites.generated(path) and self.survey.surveyed.opened(path)
+                 and self.names_field(language, path, field)]
         production = [f for f in files if not f.apart]
         return ThingSites(thing=thing.said(), apart="a test", sites=tuple(sorted(files, key=Costs.order)),
                           summary=f"named by {len(production)} files ({Costs.tally(f.language for f in production)})"
@@ -1308,18 +1335,21 @@ class History:
 class Recent:
     """The yardstick, read: each recent change measured (`Measure`), in worker processes."""
 
-    def __init__(self, tree: RepoTree, ref: str) -> None:
-        self.tree, self.ref = tree, ref
+    def __init__(self, repository: Repository, changes: Changes, surveyed: Surveyed, declared: type[Declared]) -> None:
+        """The merges read are along `repository.base`; each is measured as `Measure` is handed the rest."""
+        self.repository, self.changes, self.surveyed, self.declared = repository, changes, surveyed, declared
+        self.tree, self.ref = RepoTree(repository.root, repository.renames), repository.base
 
-    def yardstick(self, count: int, workers: int = WORKERS) -> Yardstick:
-        jobs = [(str(self.tree.root), base, head) for base, head in History(self.tree, self.ref).merges(count)]
+    def yardstick(self, count: int, workers: int = SPREAD.workers) -> Yardstick:
+        jobs = [(self.repository, base, head, self.changes, self.surveyed, self.declared)
+                for base, head in History(self.tree, self.ref).merges(count)]
         if workers > 1:
             with ProcessPoolExecutor(max_workers=workers) as pool:
                 measured = list(pool.map(Measure.one, jobs))
         else:
             measured = [Measure.one(job) for job in jobs]
         kept = [m for m in measured if m.spread.counted()]
-        return Yardstick(ref=self.ref, read=len(jobs), values={n: tuple(n.of(m) for m in kept) for n in NUMBERS})
+        return Yardstick(ref=self.ref, read=len(jobs), values={n: tuple(m.number(n) for m in kept) for n in NUMBERS})
 
 
 class Report:
@@ -1344,7 +1374,7 @@ class Report:
         return f"median {stick.median(number):g}, {stick.at_or_below(number, value):.0%} at or below"
 
     def row(self, number: FileClass | Count, said: str = "") -> str:
-        value = number.of(self.measured)
+        value = self.measured.number(number)
         return f"  {number:<{TITLE}}{value:>4}  {said:<{SAID}} {self.beside(number, value)}".rstrip()
 
     def spread(self) -> Iterator[str]:
@@ -1358,8 +1388,8 @@ class Report:
             touches = ", ".join(f"{n} {touch}" for touch in Touch if (n := sum(t.touch is touch for t in mine)))
             yield self.row(file, f"({touches})" if touches else "")
             if file in (FileClass.GENERATED, FileClass.BOOKKEEPING):
-                yield from (f"      {t.path}" for t in mine[:NAMED])
-                yield from ([f"      and {len(mine) - NAMED} more"] if len(mine) > NAMED else [])
+                yield from (f"      {t.path}" for t in mine[:COUPLING.named])
+                yield from ([f"      and {len(mine) - COUPLING.named} more"] if len(mine) > COUPLING.named else [])
         for count, file in ((Count.AREAS_BY_SOURCE, FileClass.SOURCE), (Count.AREAS, None)):
             yield self.row(count, ", ".join(spread.areas(file)))
         for count, file in ((Count.LANGUAGES_BY_SOURCE, FileClass.SOURCE), (Count.LANGUAGES, None)):
@@ -1379,10 +1409,11 @@ class Report:
         yield "3. WHAT EACH COST AT THE HEAD"
         for sites in self.card.sites:
             yield f"  {sites.thing}: {sites.summary}"
-            for site in sites.sites[:NAMED]:
+            for site in sites.sites[:COUPLING.named]:
                 at = "" if site.line is None else f":{site.line}"
                 yield f"    {site.path}{at}  {site.said}" + (f" ({sites.apart})" if site.apart else "")
-            yield from ([f"    and {len(sites.sites) - NAMED} more"] if len(sites.sites) > NAMED else [])
+            more = len(sites.sites) - COUPLING.named
+            yield from ([f"    and {more} more"] if more > 0 else [])
 
     def registrations(self) -> Iterator[str]:
         m = self.measured
@@ -1397,51 +1428,45 @@ class Report:
     def unread(self) -> Iterator[str]:
         yield ""
         for path in self.measured.unopened:
-            yield f"not read: {path} (coupling_metrics.UNOPENED): listed by path, its text never opened"
-        yield f"what the registration reader cannot see: {THIS}, its docstring (4)"
+            yield f"not read: {path} (Surveyed.unopened): listed by path, its text never opened"
+        yield f"what the registration reader cannot see: {__name__}, its docstring (4)"
 
 
 class Cli:
-    """`python -m tools.ci.quality.change_spread [--base REF] [--head REF] [--json] [--history N]`."""
+    """`[--base REF] [--head REF] [--json] [--history N]`: the scorecard of one change, printed."""
 
     @staticmethod
-    def main(argv: Sequence[str], root: pathlib.Path = REPO) -> int:
+    def main(argv: Sequence[str], repository: Repository, changes: Changes, surveyed: Surveyed,
+             declared: type[Declared]) -> int:
+        """Print one change's scorecard.
+
+        Args:
+            argv: The arguments.
+            repository: The repository the change is in.
+            changes: What the reading of a change is told of it.
+            surveyed: What the coupling gate reads of it.
+            declared: Its `Declared`, made once for each side of the change.
+
+        Returns:
+            0, or 2 when a commit named is not here.
+        """
         ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-        ap.add_argument("--base", help="the commit the change started from (default: as tools/ci/readers/change_base.py finds it)")
+        ap.add_argument("--base", help="the commit the change started from (default: as change_base.py finds it)")
         ap.add_argument("--head", help="the commit the change ends at (default: the working tree)")
         ap.add_argument("--json", action="store_true", help="print the scorecard as JSON")
-        ap.add_argument("--history", type=int, default=HISTORY, metavar="N",
-                        help=f"the yardstick's recent merges into {BASE_REF} (default {HISTORY}; 0 leaves it out)")
+        ap.add_argument("--history", type=int, default=SPREAD.history, metavar="N",
+                        help=f"the yardstick's recent merges into {repository.base} "
+                             f"(default {SPREAD.history}; 0 leaves it out)")
         args = ap.parse_args(argv)
-        tree = RepoTree(root)
+        tree = RepoTree(repository.root, repository.renames)
         try:
-            base, head = Cli.sides(tree, args.base, args.head)
+            base, head = Commits.sides(tree, args.base, args.head, repository.base)
         except (NoBase, Unknown) as refused:
             print(f"✗ change spread: {refused}")
             return 2
-        measured = Measure(tree, base, head).measured()
-        sites = Costs(Survey(Checkout(tree, head))).of(measured.introduced)
-        stick = Recent(tree, BASE_REF).yardstick(args.history) if args.history > 0 else None
+        measured = Measure(tree, base, head, changes, surveyed, declared).measured()
+        sites = Costs(Survey(Checkout(tree, head), surveyed)).of(measured.introduced)
+        stick = Recent(repository, changes, surveyed, declared).yardstick(args.history) if args.history > 0 else None
         card = Scorecard(measured=measured, sites=sites, yardstick=stick)
         print(card.model_dump_json(indent=2) if args.json else "\n".join(Report(card).lines()))
         return 0
-
-    @staticmethod
-    def sides(tree: RepoTree, base: str | None, head: str | None) -> tuple[str, str | None]:
-        """The two commits, resolved; the head None for the working tree."""
-        at = Cli.resolved(tree, head) if head is not None else None
-        if base is not None:
-            return Cli.resolved(tree, base), at
-        changes = ChangeBase(tree)
-        return (changes.fork_point() if at is None else changes.of_commit(at)), at
-
-    @staticmethod
-    def resolved(tree: RepoTree, ref: str) -> str:
-        found = tree.resolve(ref)
-        if found is None:
-            raise Unknown(f"{ref} names no commit here: fetch it")
-        return found
-
-
-if __name__ == "__main__":
-    sys.exit(Cli.main(sys.argv[1:]))

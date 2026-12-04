@@ -1,18 +1,14 @@
 """THE REPRESENTATION COUNT: for each table, how many hand-written declarations repeat its columns.
 
-The owner, 2026-12-02: "Say you have a database table Messages and you have a pipeline that ingests messages into
-that table. What you want is one domain model that matches the table expectation, or possibly 2,3 but what I am
-finding is that AI likes to create 100s of them", and he asked for "the CI updates to detect this".
-`tools/ci/quality/change_spread.py` and `tools/ci/quality/coupling_metrics.py` report what one change introduces and count files; this
-counts, as a standing fact of one tree, the declarations that say a table again.
+Concept duplication: a table is one concept, and what you want is one domain model that matches it, or possibly two
+or three, where a code base left alone grows hundreds. The coupling gate and the scorecard of one change report
+what a change introduces and count files; this counts, as a standing fact of one tree, the declarations that say a
+table again.
 
-THE TABLES are those `change_spread.Declared` reads from the models, at any commit: each class with a
-`__tablename__` (`coupling_metrics.EditSites`), with its columns as `column_audit.Tables` reads them, the base's
-`id`, `created_on` and `updated_on` included. The column audit reads the node's mirror and directory and the
-server's supervisory database; the node's spool is none of them, so its two tables have no columns here and are
-named as not read.
+THE TABLES are those the repository's `Declared` reads from its models, at any commit: each table it names, with
+its columns as it reads them. A table whose columns it does not read is named as not read.
 
-A DECLARATION is a named type with fields, hand-written or not, in any file under `minimum_set.PRODUCT_ROOTS`:
+A DECLARATION is a named type with fields, hand-written or not, in any file under `Changes.roots`:
   * Python: a class whose body declares annotated fields (a pydantic model, a dataclass, a TypedDict, a
     NamedTuple), `ClassVar`s left out, at any depth of classes, functions and `if`s;
   * TypeScript: an `interface`, or a `type` alias of an object literal or of an intersection of them and names;
@@ -20,19 +16,19 @@ A DECLARATION is a named type with fields, hand-written or not, in any file unde
 Its fields are the names it declares, plus its bases' where a base is declared in the repository in the same
 language: Python through the file's imports (`source_graph.PythonReader`), TypeScript through its imports and
 re-exports (`TypeScriptReader.origin`), Swift by its name where one declaration has it. Each language is read with
-the reader `tools/ci/readers/source_graph.py` already has: the syntax tree, or the tokens and their brackets.
+the reader `source_graph.py` already has: the syntax tree, or the tokens and their brackets.
 
-A REPRESENTATION of a table is a declaration that shares at least `AT_LEAST` of the table's columns, where the
-fields that meet a column are at least `SHARE` of the declaration's own. Names meet after their spelling is
-made one (`senderKey` is `sender_key`), and through `ALIASES`: a column, and another name its value is shown, in
-one named file, to travel under. A table's own row class, and any class derived from one, is no representation.
-A declaration that qualifies for several tables counts for the one it shares the most columns with; on a tie,
-for the one whose columns it covers the largest part of, then by the table's name.
+A REPRESENTATION of a table is a declaration that shares at least `REPRESENTATIONS.at_least` of the table's columns,
+where the fields that meet a column are at least `REPRESENTATIONS.share` of the declaration's own. Names meet after
+their spelling is made one (`orderKey` is `order_key`), and through the aliases (`Duplication.aliases`): a column, and
+another name its value is shown, in one named file, to travel under. A table's own row class, and any class derived from
+one, is no representation. A declaration that qualifies for several tables counts for the one it shares the most columns
+with; on a tie, for the one whose columns it covers the largest part of, then by the table's name.
 
-ALIASES MINED FROM MAPPING CODE (the owner, 2026-12-02: "Yes, build tier two"). A renamed copy is invisible to a
-count that matches names, so each place the code copies a value from one named field into another (a MAPPING SITE,
-`Site`) is read, and where the two names differ it is an alias (`Mined`): derived from the tree on every run,
-never stored. Only hand-written files are read. These forms, the most trusted first, and no other:
+ALIASES MINED FROM MAPPING CODE. A renamed copy is invisible to a count that matches names, so each place the code
+copies a value from one named field into another (a MAPPING SITE, `Site`) is read, and where the two names differ it
+is an alias (`Mined`): derived from the tree on every run, never stored. Only hand-written files are read. These
+forms, the most trusted first, and no other:
   1. Python, a construction by keyword, `Target(c=value.n)`, `Target` named through the file's imports or classes.
      Where it is a table's row class (or a class derived from one) or the table's generated model and `c` one of
      its columns, that column travels under `n`. Where it is any other declaration with a field `c` (its own or a
@@ -41,8 +37,8 @@ never stored. Only hand-written files are read. These forms, the most trusted fi
      where the same function says, without guessing, that `row` is a table's row class or generated model: a
      parameter or a local annotated with it (`X | None` and `Optional[X]` too), a local assigned from its
      constructor, or the variable of a `for` or a comprehension over a parameter or annotated local whose
-     annotation is a container of it, a tuple unpacked by position (`events: list[tuple[InboxCalendarEvent,
-     CalendarEntryRow]]`). A name bound any other way even once in the function (a plain assignment from
+     annotation is a container of it, a tuple unpacked by position (`events: list[tuple[OrderEvent,
+     OrderLineRow]]`). A name bound any other way even once in the function (a plain assignment from
      anything but a constructor, a `with`, a walrus, a `match`) is not known, nor is `self`. A site whose left
      side is not known is not read, and is counted (`Census.mapping`, `--report`); one whose left side is known
      to be any other declaration is not read either.
@@ -57,64 +53,55 @@ or declares at its top level; in Swift and TypeScript no capitalised name, which
 subscript, any other expression and a method (`event.times()`) are no mapping site. Names are spelt as one before
 they are compared; a site whose two names are one is a hop (below) and no alias.
 
-HOW A MINED ALIAS COUNTS: as an entry of `ALIASES` does, a field meeting a column, under the same `AT_LEAST` and
-`SHARE`, and held as narrowly as its site allows (`Mined.declaration`, `Mined.table`). One of 1's first half and of
-2 holds in the declaration the value is read off where the function says which, and in every declaration only
-where it does not. One of 1's second half, 3 or 4 holds in the declaration written alone: for the table of the
-value's row class where the function says which, and for every table with the column where it does not. So one
-stray `Foo(name=row.title)` makes `name` a `title` in `Foo`, and nowhere else. A field that is one of a table's
-columns meets that column alone (`ContactHandleRow(contact_id=held.id)` makes `id` no other name of `contact_id`),
-and a field meets one column: where one name carries two (`ThreadRow(started_at=m.sent_at, last_at=m.sent_at)`),
-the columns shared are the most a one-to-one meeting of fields and columns gives (`Table.meets`). Mining finds some
-of `ALIASES` by itself; `--report` names them, and each stays until the owner takes it out.
+HOW A MINED ALIAS COUNTS: as an entry of the aliases does, a field meeting a column, under the same
+`REPRESENTATIONS.at_least` and `REPRESENTATIONS.share`, and held as narrowly as its site allows (`Mined.declaration`,
+`Mined.table`). One of 1's first half and of 2 holds in the declaration the value is read off where the function says
+which, and in every declaration only where it does not. One of 1's second half, 3 or 4 holds in the declaration written
+alone: for the table of the value's row class where the function says which, and for every table with the column where
+it does not. So one stray `Foo(name=row.title)` makes `name` a `title` in `Foo`, and nowhere else. A field that is one
+of a table's columns meets that column alone (`CustomerRow(customer_id=held.id)` makes `id` no other name of
+`customer_id`), and a field meets one column: where one name carries two (`OrderRow(placed_at=c.made_at,
+last_at=c.made_at)`), the columns shared are the most a one-to-one meeting of fields and columns gives (`Table.meets`).
+Mining finds some of the aliases by itself; `--report` names them, and each stays until the repository takes it out.
 
 HOPS (the record's `hops`): for each table, the mapping sites that copy one of its columns between two
 declarations, a same-name copy included: into its row class or model, or out of a value the function says is one.
 Read where the table is known, so 3 and 4 count none.
 
-WRITTEN BY WHOM (`Written`): a file a generator of `tools/ci/generators/regen.py` writes (`coupling_metrics.GENERATED`, which
-names the models files too: their classes are rows) is GENERATED; a test or a test's helper
-(`minimum_set.SourceRule`, `tests_for.HARNESS`) is TEST. Both are reported apart, and neither is counted.
-`prototypes/matter-web/lib/mirror/copy.ts` is never read, by its name (`coupling_metrics.UNOPENED`: the owner's
-rule on that file).
+WRITTEN BY WHOM (`Written`): a file a generator writes (`Changes.generated`, which may name the models files
+too: their classes are rows) is GENERATED; a test or a test's helper (`SourceRule`, `Duplication.harness`) is
+TEST. Both are reported apart, and neither is counted. A file of `Surveyed.unopened` is never read.
 
-THE RECORD, `tools/ci/quality/representation_count.json`, holds each table and the hand-written declarations that represent
-it, by file and name; a table's count is their number, and it may only fall. It holds no alias: they are mined. `tools/ci/tests/test_representation_count.py`
-is red when a table has more than its record, naming each declaration the record does not, and when the record is
-not what the tree makes, until it is written again:
-
-    prototypes/server/.venv/bin/python -m tools.ci.quality.representation_count                    # held against the record
-    prototypes/server/.venv/bin/python -m tools.ci.generators.regen --write                           # lowers it; refuses a rise
-    prototypes/server/.venv/bin/python -m tools.ci.quality.representation_count --report [--at SHA]
-
+THE RECORD (`Keeping.record`) holds each table and the hand-written declarations that represent it, by file and
+name; a table's count is their number, and it may only fall. It holds no alias: they are mined. It is red when a
+table has more than its record, naming each declaration the record does not, and when the record is not what the
+tree makes, until it is written again; the command line hands the record back to be written (`Floor.answered`).
 A table that is new, or renamed, starts with nothing in the record: its first representation is a rise.
 
-TWO MORE MEASURES OF THE SAME CENSUS (the owner, 2026-12-02: "I am not worried about them unless they're
-duplicate and my interest is generally to reduce", and "if our new CI is measuring metrics and benchmarking the
-code health in a way that shows this and works to improve it over time, I think I am fine"):
+TWO MORE MEASURES OF THE SAME CENSUS, for a repository that means to reduce its declarations over time:
   * THE SAME FIELDS (`Census.same`, the record's `same`): each set of hand-written declarations of one language
-    that declare the same fields, `SAME_AT_LEAST` or more of them, whatever they describe. It may only fall, as a
-    table's count: a new set, or a new member of one, is a rise.
+    that declare the same fields, `REPRESENTATIONS.same_at_least` or more of them, whatever they describe. It may only
+    fall, as a table's count: a new set, or a new member of one, is a rise.
   * HOW MANY (`Census.counted`, the record's `declarations`): the hand-written declarations of each language. A
     measure, not a floor: it is held to the tree and written again as it moves, so every change shows it.
 A declaration with no field of its own is in neither: it is its base under another name, not a second shape.
 The hops (`Census.hops`) are a measure as HOW MANY is.
 
-WHAT IT CANNOT SEE, a sentence each (`tools/ci/tests/test_representation_count.py` holds each):
+WHAT IT CANNOT SEE, a sentence each (the count's tests hold each):
   * A shape with no name: a dictionary built field by field, a Swift `[String: Any]`, an object literal.
-  * A field renamed under a name neither `ALIASES` holds nor a mapping site shows: it meets no column, and its
-    declaration may fall under `AT_LEAST` or `SHARE`.
-  * Mapping code of another form: a positional argument (`HandleRef.of_card(kind, service, value)`), a value
-    through a call or a method (`entry.starts_at, entry.ends_at = event.times()`), an assignment whose left side's
-    type the function does not say (counted), or into a declaration that is no row class; a nested function's use
-    of its outer function's names; in Swift, an assignment between properties, a qualified type
-    (`Components.Schemas.Contact(…)`) and a type's own `init` whose labels are not its fields; in TypeScript, an
+  * A field renamed under a name neither the aliases hold nor a mapping site shows: it meets no column, and its
+    declaration may fall under `REPRESENTATIONS.at_least` or `REPRESENTATIONS.share`.
+  * Mapping code of another form: a positional argument (`Address.of(kind, street, city)`), a value through a call
+    or a method (`entry.starts_at, entry.ends_at = event.times()`), an assignment whose left side's type the
+    function does not say (counted), or into a declaration that is no row class; a nested function's use of its
+    outer function's names; in Swift, an assignment between properties, a qualified type
+    (`Components.Schemas.Customer(…)`) and a type's own `init` whose labels are not its fields; in TypeScript, an
     assignment between properties, and a literal whose type is not written beside it (a return, an argument, a
     cast `as T`). Neither of the two has a type reader that could say any of these without guessing.
   * Which row a Swift or TypeScript value is: none is known, so their aliases hold for every table with the
     column, and they count no hop.
   * A shape nested in another: an anonymous object type of a field is no declaration, and a type that splits a
-    table's columns over a field of another type (`sender: HandleRef`) shares only the half it declares.
+    table's columns over a field of another type (`buyer: CustomerRef`) shares only the half it declares.
   * A common word is a column wherever it is written: a declaration of `id`, `name` and `kind` meets a table that
     has those three, whatever it describes.
 """
@@ -123,54 +110,26 @@ from __future__ import annotations
 import ast
 import fnmatch
 import functools
-import pathlib
-import sys
 from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
+from types import MappingProxyType
 from typing import ClassVar
 
-from tools.ci.quality.change_spread import Declared, NamedToday
-from tools.ci.quality.coupling_metrics import (COMPONENTS, GENERATED, UNOPENED, WEB, PythonComponent, SwiftComponent,
-                                               TypeScriptComponent)
-from tools.ci.quality.floor_record import Finding, Floor, Frozen, Kept, Standing
-from tools.ci.quality.minimum_set import PRODUCT_ROOTS, SourceRule
-from tools.ci.generators.regen import TABLE_OBJECTS_FILE, VENV_PYTHON
-from tools.ci.readers.repo_tree import RepoTree
-from tools.ci.readers.source_graph import (SWIFT_MODIFIERS, Binding, Checkout, ListingReading, Path, PythonReader, ScopeReading,
-                                           SwiftListings, SwiftReader, SwiftWord, Token, TypeScriptListings, TypeScriptReader)
-from tools.ci.root import ON_A_FALL, REPO
-from tools.ci.suites.tests_for import HARNESS, PYTHON_ROOTS, Language
+from quality.change_spread import Declared, NamedToday
+from quality.coupling_metrics import Surveyed
+from quality.floor_record import Answer, Finding, Floor, Frozen, Keeping, Kept, Standing
+from regression_linter.config import Alias, Changes, Duplication, Repository
+from regression_linter.metrics import NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Antipattern, Better, Metric
+from regression_linter.readers.languages import Language
+from regression_linter.readers.repo_tree import RepoTree
+from regression_linter.readers.source_graph import (Binding, Checkout, ListingReading, Path, PythonReader, ScopeReading,
+                                                    SwiftListings, SwiftReader, SwiftWord, Token, TypeScriptListings,
+                                                    TypeScriptReader)
+from regression_linter.readers.sources import SourceRule
+from regression_linter.settings import REPRESENTATIONS, STRUCTURE, SWIFT
 
-THIS = "tools/ci/quality/representation_count.py"
-RECORD = "tools/ci/quality/representation_count.json"
-#: The one command that writes the record again, with every other bookkeeping file.
-LOCK_IN = f"{VENV_PYTHON} -m tools.ci.generators.regen --write"
-FALLEN = ON_A_FALL.format(command=LOCK_IN)
-#: A declaration represents a table when it shares at least this many of its columns...
-AT_LEAST = 3
-#: ...and the fields that meet one are at least this part of its own.
-SHARE = 0.6
-#: Declarations of one language have the same fields when they declare the same set of this many or more: two
-#: fields are too often a common pair (`name` and `version`) to say two types are one.
-SAME_AT_LEAST = 3
-#: Each language's files, by their suffixes, as the coupling gate reads them.
-SUFFIXES: Mapping[Language, tuple[str, ...]] = {
-    component.language: component.suffixes for component in (PythonComponent, TypeScriptComponent, SwiftComponent)}
-#: Where a Python import is looked for: the roots the tests' reader and the coupling gate's components use.
-PYTHON_IMPORT_ROOTS = tuple(dict.fromkeys([*PYTHON_ROOTS, *(root for component in COMPONENTS
-                                                            if component.language is Language.PYTHON
-                                                            for root in component.resolving())]))
-#: The Python containers a loop over yields one element type of (`Sequence[X]` yields `X`); a dictionary yields
-#: its keys, and is none of them.
-ELEMENTS = frozenset({"list", "List", "Sequence", "MutableSequence", "Iterable", "Iterator", "Collection", "set",
-                      "Set", "frozenset", "FrozenSet", "AbstractSet", "MutableSet"})
-#: The names a Python tuple type is written under: `tuple[X, ...]` yields `X`, and `tuple[A, B]` is unpacked by
-#: position.
-TUPLES = frozenset({"tuple", "Tuple"})
-#: The name `typing` writes an optional type under: `Optional[X]` is `X | None`.
-OPTIONAL = "Optional"
 #: The mark Swift and TypeScript write after a name to read it as present (`a!.b`), and the one before a `.` that
 #: reads past an absent value (`a?.b`).
 FORCED, CHAINED = "!", "?"
@@ -203,7 +162,7 @@ SWIFT_STORING = frozenset({Keyword.STRUCT, Keyword.CLASS})
 #: The Swift words that declare a property.
 SWIFT_PROPERTY = frozenset({SwiftWord.LET, SwiftWord.VAR})
 #: The Swift words that can follow `class` where it declares no type (`class func`, `class var`).
-SWIFT_NOT_A_NAME = SWIFT_MODIFIERS | {"func", "var", "let", "subscript", "init", "deinit", "typealias"}
+SWIFT_NOT_A_NAME = SWIFT.modifiers | {"func", "var", "let", "subscript", "init", "deinit", "typealias"}
 #: The Swift words that make a `var`'s braces observers of a stored value, not a getter.
 SWIFT_OBSERVERS = frozenset({Keyword.WILL_SET, Keyword.DID_SET})
 
@@ -211,35 +170,8 @@ SWIFT_OBSERVERS = frozenset({Keyword.WILL_SET, Keyword.DID_SET})
 class Written(StrEnum):
     """Who wrote a declaration's file."""
     HAND = "hand"            # a person: counted
-    GENERATED = "generated"  # a generator of tools/ci/generators/regen.py: reported apart
+    GENERATED = "generated"  # a generator: reported apart
     TEST = "test"            # a test or a test's helper: reported apart
-
-
-class Alias(Frozen):
-    """Another name a column's value travels under, and the file that shows it: both names are in it."""
-    table: str
-    column: str
-    name: str
-    shown_in: Path
-
-
-#: Each column known to leave under another name. Kept small and kept honest: each entry's file holds both names.
-ALIASES: tuple[Alias, ...] = (
-    # A card's or a book's handle carries its address as `value` (`HandleRef.of_card(kind, service, value)`).
-    Alias(table="handles", column="ext_id", name="value", shown_in="prototypes/node/node/domains/domains.py"),
-    # A sender is listed by the key and the name its messages carry (`SenderSeen(sender_key=t.ext_id, ...)`).
-    Alias(table="handles", column="ext_id", name="sender_key", shown_in="prototypes/node/node/tools/contacts.py"),
-    Alias(table="handles", column="name", name="sender_name", shown_in="prototypes/node/node/tools/contacts.py"),
-    # The Mac's address book names a card's parts as Contacts does (`given: card.givenName`, ...).
-    Alias(table="contacts", column="given", name="given_name",
-          shown_in="prototypes/app/Sources/MatterBoard/ContactsReader.swift"),
-    Alias(table="contacts", column="family", name="family_name",
-          shown_in="prototypes/app/Sources/MatterBoard/ContactsReader.swift"),
-    Alias(table="contacts", column="org", name="organization",
-          shown_in="prototypes/app/Sources/MatterBoard/ContactsReader.swift"),
-    # A flat message names its id at the source `msg_id` (`ext_id=old.msg_id`).
-    Alias(table="messages", column="ext_id", name="msg_id", shown_in="prototypes/node/node/store.py"),
-)
 
 
 class Spelling:
@@ -253,8 +185,8 @@ class Spelling:
             name: The name as its file writes it.
 
         Returns:
-            The name in snake case: `senderKey`, `SenderKey` and `sender_key` are `sender_key`; `messageID` is
-            `message_id` and `URLValue` `url_value`; a leading underscore is dropped.
+            The name in snake case: `orderKey`, `OrderKey` and `order_key` are `order_key`; `orderID` is
+            `order_id` and `URLValue` `url_value`; a leading underscore is dropped.
         """
         out: list[str] = []
         for at, ch in enumerate(name):
@@ -273,6 +205,17 @@ class Found(Frozen):
     own: tuple[str, ...]
     bases: tuple[str, ...]
 
+    def key(self, path: Path) -> str:
+        """Spell the declaration's key, as a base that names it is written (`bases`).
+
+        Args:
+            path: The file that declares it.
+
+        Returns:
+            `<path>:<name>`.
+        """
+        return f"{path}:{self.name}"
+
 
 class Declaration(Frozen):
     """One named type with fields, in one language, written by whom its file says."""
@@ -283,7 +226,7 @@ class Declaration(Frozen):
 
     @property
     def key(self) -> str:
-        return f"{self.path}:{self.found.name}"
+        return self.found.key(self.path)
 
 
 class Form(StrEnum):
@@ -357,13 +300,16 @@ class Side(ABC):
     #: The language it reads.
     language: ClassVar[Language]
 
-    def __init__(self, texts: Mapping[Path, str]) -> None:
+    def __init__(self, texts: Mapping[Path, str], roots: Sequence[str]) -> None:
         """Hold the language's files.
 
         Args:
             texts: Each file of the language, by its path, with its text.
+            roots: Where the language's names are resolved (`Component.resolving`): Python's import roots,
+                TypeScript's `@/` folder, none for Swift.
         """
         self.texts = texts
+        self.roots = tuple(roots)
 
     @abstractmethod
     def found(self, path: Path) -> list[Found]:
@@ -374,6 +320,17 @@ class Side(ABC):
 
         Returns:
             Every declaration of the file, its bases resolved where they can be.
+        """
+
+    @abstractmethod
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
+        """Name the closed sets the language's files declare.
+
+        Args:
+            found: Each file's declarations, as `found` read them.
+
+        Returns:
+            Each closed set, an enum as the language writes one: its file and its name.
         """
 
     @abstractmethod
@@ -395,14 +352,15 @@ class PythonSide(Side):
 
     language: ClassVar[Language] = Language.PYTHON
 
-    def __init__(self, texts: Mapping[Path, str]) -> None:
+    def __init__(self, texts: Mapping[Path, str], roots: Sequence[str]) -> None:
         """Hold the Python files, and the reader of their imports.
 
         Args:
             texts: Each Python file, by its path, with its text.
+            roots: Where a Python import is looked for.
         """
-        super().__init__(texts)
-        self.reader = PythonReader(texts, PYTHON_IMPORT_ROOTS)
+        super().__init__(texts, roots)
+        self.reader = PythonReader(texts, self.roots)
 
     def found(self, path: Path) -> list[Found]:
         """Read the classes of one Python file that annotate a field.
@@ -425,6 +383,37 @@ class PythonSide(Side):
             bases = [key for base in node.bases if (key := self.base(path, base, bound, top)) is not None]
             found.append(Found(name=name, line=node.lineno, own=own, bases=tuple(bases)))
         return found
+
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
+        """Name the Python enums: each class with a base written as one of `STRUCTURE.enum_roots` (`StrEnum`,
+        `enum.StrEnum`), and each class a base of which, followed through the file's imports, is one of those.
+
+        Args:
+            found: Each file's classes, as `found` read them.
+
+        Returns:
+            Each enum's file and name.
+        """
+        roots = {root.rpartition(".")[2] for root in STRUCTURE.enum_roots}
+        bases: dict[str, tuple[str, ...]] = {}
+        declared: dict[str, tuple[Path, str]] = {}
+        sets: set[str] = set()
+        for path, classes in found.items():
+            tree = self.reader.tree(path)
+            nodes = [] if tree is None else [node for _, node in self.classes(tree.body, "")]
+            for each, node in zip(classes, nodes):
+                key = each.key(path)
+                bases[key], declared[key] = each.bases, (path, each.name)
+                written = [base.id if type(base) is ast.Name else base.attr if type(base) is ast.Attribute else None
+                           for base in node.bases]
+                if roots.intersection(written):
+                    sets.add(key)
+        more = sets
+        while more:
+            more = {key for key, mine in bases.items() if key not in sets and sets.intersection(mine)}
+            sets |= more
+        enums = [declared[key] for key in sets]
+        return frozenset(enums)
 
     def mapped(self, path: Path, declared: frozenset[str]) -> tuple[tuple[Site, ...], int]:
         """Read the mapping sites of one Python file, forms 1 and 2 (`PythonMapping`).
@@ -727,7 +716,7 @@ class PythonMapping:
             value: The expression read.
 
         Returns:
-            Its last name when it is names joined by dots (`event.updated_at`, `card.source.ext_id`), the first no
+            Its last name when it is names joined by dots (`event.updated_at`, `order.source.ext_id`), the first no
             name the file binds; None for anything else.
         """
         match value:
@@ -907,7 +896,7 @@ class PythonMapping:
             case ast.BinOp(op=ast.BitOr(), left=inner, right=ast.Constant(value=None)) \
                     | ast.BinOp(op=ast.BitOr(), left=ast.Constant(value=None), right=inner):
                 return self.type_of(inner)
-            case ast.Subscript(value=container, slice=inner) if self.called(container) == OPTIONAL:
+            case ast.Subscript(value=container, slice=inner) if self.called(container) == "Optional":
                 return self.type_of(inner)
             case ast.Name() | ast.Attribute():
                 return self.declaration(annotation)
@@ -941,9 +930,13 @@ class PythonMapping:
         """
         match annotation:
             case ast.Subscript(value=container, slice=ast.Tuple(elts=[element, rest])) \
-                    if self.called(container) in TUPLES and self.rest(rest):
+                    if self.called(container) in REPRESENTATIONS.tuples and self.rest(rest):
                 return element
-            case ast.Subscript(value=container, slice=element) if self.called(container) in ELEMENTS:
+            # The Python containers a loop over yields one element type of (`Sequence[X]` yields `X`); a
+            # dictionary yields its keys, and is none of them.
+            case ast.Subscript(value=container, slice=element) if self.called(container) in {
+                    "list", "List", "Sequence", "MutableSequence", "Iterable", "Iterator", "Collection", "set", "Set",
+                    "frozenset", "FrozenSet", "AbstractSet", "MutableSet"}:
                 return element
         return None
 
@@ -978,7 +971,8 @@ class PythonMapping:
         """
         match element:
             case ast.Subscript(value=container, slice=ast.Tuple(elts=parts)) \
-                    if self.called(container) in TUPLES and len(parts) == count and not any(map(self.rest, parts)):
+                    if (self.called(container) in REPRESENTATIONS.tuples and len(parts) == count
+                        and not any(map(self.rest, parts))):
                 return list(parts)
         return [None] * count
 
@@ -1235,14 +1229,28 @@ class TypeScriptSide(Side):
 
     language: ClassVar[Language] = Language.TYPESCRIPT
 
-    def __init__(self, texts: Mapping[Path, str]) -> None:
+    def __init__(self, texts: Mapping[Path, str], roots: Sequence[str]) -> None:
         """Hold the TypeScript files, and the reader of their imports.
 
         Args:
             texts: Each TypeScript file, by its path, with its text.
+            roots: The folder `@/` stands for, first; none: `@/` resolves to nothing.
         """
-        super().__init__(texts)
-        self.reader = TypeScriptReader(texts, WEB)
+        super().__init__(texts, roots)
+        self.reader = TypeScriptReader(texts, next(iter(self.roots), ""))
+
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
+        """Name the TypeScript closed sets: each `enum`, and each `type` that is a union of string literals
+        (`ModuleSurface.enums`).
+
+        Args:
+            found: Each file's declarations; the files are what is read of it.
+
+        Returns:
+            Each one's file and name.
+        """
+        enums = [(path, name) for path in found for name in self.reader.surface(path).enums]
+        return frozenset(enums)
 
     def mapped(self, path: Path, declared: frozenset[str]) -> tuple[tuple[Site, ...], int]:
         """Read the mapping sites of one TypeScript file, form 4.
@@ -1417,13 +1425,14 @@ class SwiftSide(Side):
 
     language: ClassVar[Language] = Language.SWIFT
 
-    def __init__(self, texts: Mapping[Path, str]) -> None:
+    def __init__(self, texts: Mapping[Path, str], roots: Sequence[str]) -> None:
         """Hold the Swift files, and each one's structs and classes once read.
 
         Args:
             texts: Each Swift file, by its path, with its text.
+            roots: None are read: a Swift module names no file.
         """
-        super().__init__(texts)
+        super().__init__(texts, roots)
         self.reader = SwiftReader(texts)
         self.shapes: dict[Path, tuple[tuple[str, int, tuple[str, ...], tuple[str, ...]], ...]] = {}
 
@@ -1468,6 +1477,18 @@ class SwiftSide(Side):
             found.append(Found(name=name, line=line, own=own, bases=tuple(keys)))
         return found
 
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
+        """Name the Swift enums (`SwiftReader.enums`).
+
+        Args:
+            found: Each file's declarations; the files are what is read of it.
+
+        Returns:
+            Each one's file and name.
+        """
+        enums = [(path, each.name) for path in found for each in self.reader.enums(path)]
+        return frozenset(enums)
+
     def mapped(self, path: Path, declared: frozenset[str]) -> tuple[tuple[Site, ...], int]:
         """Read the mapping sites of one Swift file, form 3.
 
@@ -1493,13 +1514,14 @@ SIDES: Mapping[Language, type[Side]] = {side.language: side for side in (PythonS
 
 
 class Table(Frozen):
-    """One table: its name, its row class and module, its columns, and each other name its columns are known to
-    leave as (`ALIASES`), with the columns it carries."""
+    """One table: its name, its row class and module, its columns, each other name its columns are known to leave
+    as (the aliases), with the columns it carries, and the file a generator writes its model in (None: none)."""
     name: str
     row: str
     module: Path
     columns: frozenset[str]
     carried: Mapping[str, frozenset[str]]
+    row_models: Path | None = None
 
     @property
     def key(self) -> str:
@@ -1507,9 +1529,9 @@ class Table(Frozen):
         return f"{self.module}:{self.row}"
 
     @property
-    def model(self) -> str:
-        """The key its generated model has, where the tree has one."""
-        return f"{TABLE_OBJECTS_FILE}:{self.row.removesuffix('Row')}"
+    def model(self) -> str | None:
+        """The key its generated model has, where a generator writes one; None where none does."""
+        return None if self.row_models is None else f"{self.row_models}:{self.row.removesuffix('Row')}"
 
     def meets(self, fields: frozenset[str]) -> tuple[frozenset[str], frozenset[str]]:
         """Say which columns a declaration's fields share with the table.
@@ -1591,7 +1613,8 @@ class Table(Frozen):
             if alias.table in (None, self.name) and alias.column in self.columns:
                 carried.setdefault(alias.name, set()).add(alias.column)
         held = {name: frozenset(columns) for name, columns in carried.items()}
-        return Table(name=self.name, row=self.row, module=self.module, columns=self.columns, carried=held)
+        return Table(name=self.name, row=self.row, module=self.module, columns=self.columns, carried=held,
+                     row_models=self.row_models)
 
 
 class Representation(Frozen):
@@ -1626,20 +1649,24 @@ class Representation(Frozen):
 class Census:
     """One tree's tables, its declarations in the three languages, and which represent which table."""
 
-    def __init__(self, checkout: Checkout, aliases: Sequence[Alias] = ALIASES, mine: bool = True) -> None:
+    def __init__(self, checkout: Checkout, surveyed: Surveyed, changes: Changes, duplication: Duplication,
+                 declared: type[Declared], mine: bool = True) -> None:
         """Hold what a census of one tree reads.
 
         Args:
             checkout: The tree read: its files and their texts, at a commit or as they are.
-            aliases: The other names columns travel under (`ALIASES`); a test passes others.
+            surveyed: The repository's components (each language's roots) and its unopened files.
+            changes: Its roots, its generated files, and where its Python imports are found.
+            duplication: The other names its columns travel under, its generated models' file, its tests' helpers.
+            declared: Its `Declared`: what the tree declares, its tables and their columns among them.
             mine: Whether the aliases mapping code shows count too (`mined`); the sites and the hops are read either
                 way.
         """
-        self.checkout = checkout
-        self.aliases = tuple(aliases)
+        self.checkout, self.surveyed, self.changes, self.duplication = checkout, surveyed, changes, duplication
+        self.aliases = duplication.aliases
         self.mine = mine
-        self.declared = Declared(checkout)
-        self.rule = SourceRule(REPO)
+        self.declared = declared(checkout)
+        self.rule = SourceRule(checkout.tree.root)
 
     @functools.cached_property
     def tables(self) -> Mapping[str, Table]:
@@ -1657,22 +1684,23 @@ class Census:
                 if alias.table == name:
                     carried.setdefault(alias.name, set()).add(alias.column)
             held = {a: frozenset(c) for a, c in carried.items()}
-            found[name] = Table(name=name, row=row, module=module, columns=columns[(module, row)], carried=held)
+            found[name] = Table(name=name, row=row, module=module, columns=columns[(module, row)], carried=held,
+                                row_models=self.duplication.row_models)
         return found
 
     @functools.cached_property
     def unread(self) -> tuple[str, ...]:
-        """The tables whose columns the column audit does not read."""
+        """The tables whose columns the repository's `Declared` does not read."""
         names = [name for key, name in self.declared.tables.items() if key not in self.declared.columns]
         return tuple(sorted(names))
 
     @functools.cached_property
     def paths(self) -> Mapping[Language, tuple[Path, ...]]:
-        """Each language's files under the product roots, but those never opened."""
+        """Each language's files under the repository's roots (`Changes.roots`), but those never opened."""
         found: dict[Language, tuple[Path, ...]] = {}
-        for language, suffixes in SUFFIXES.items():
-            kept = [p for p in self.checkout.files if p.split("/")[0] in PRODUCT_ROOTS
-                    and p.endswith(suffixes) and p not in UNOPENED]
+        for language in Language:
+            kept = [p for p in self.checkout.files if p.split("/")[0] in self.changes.roots
+                    and p.endswith(language.config.suffixes) and self.surveyed.opened(p)]
             found[language] = tuple(kept)
         return found
 
@@ -1683,20 +1711,31 @@ class Census:
             path: The file's path.
 
         Returns:
-            GENERATED for a file a generator of `tools/ci/generators/regen.py` writes, TEST for a test or a test's helper, and
-            HAND for any other.
+            GENERATED for a file a generator writes (`Changes.generated`), TEST for a test or a test's helper
+            (`Duplication.harness`), and HAND for any other.
         """
-        generated = (fnmatch.fnmatchcase(path, pattern) for pattern in GENERATED)
+        generated = (fnmatch.fnmatchcase(path, pattern) for pattern in self.changes.generated)
         if any(generated):
             return Written.GENERATED
-        if self.rule.is_test(path) or path.startswith(HARNESS):
+        if self.rule.is_test(path) or path.startswith(self.duplication.harness):
             return Written.TEST
         return Written.HAND
 
     @functools.cached_property
+    def roots(self) -> Mapping[Language, tuple[str, ...]]:
+        """Where each language's names are resolved: Python's import roots (`Changes.import_roots`, then each Python
+        component's), and each other language's components' (`Component.resolving`)."""
+        found: dict[Language, list[str]] = {language: [] for language in Language}
+        found[Language.PYTHON] += self.changes.import_roots
+        for component in self.surveyed.components:
+            found[component.language] += component.resolving()
+        return {language: tuple(dict.fromkeys(roots)) for language, roots in found.items()}
+
+    @functools.cached_property
     def sides(self) -> Mapping[Language, Side]:
         """Each language's reader, over its files (`paths`)."""
-        return {language: SIDES[language](self.checkout.texts(paths)) for language, paths in self.paths.items()}
+        return {language: SIDES[language](self.checkout.texts(paths), self.roots[language])
+                for language, paths in self.paths.items()}
 
     @functools.cached_property
     def declarations(self) -> Mapping[str, Declaration]:
@@ -1891,7 +1930,7 @@ class Census:
         candidates: list[Representation] = []
         for table in self.tables.values():
             columns, met = self.table_for(declaration.key, table).meets(fields)
-            if len(columns) >= AT_LEAST and len(met) >= SHARE * len(fields):
+            if len(columns) >= REPRESENTATIONS.at_least and len(met) >= REPRESENTATIONS.share * len(fields):
                 candidates.append(Representation(table=table.name, declaration=declaration,
                                                  columns=tuple(sorted(columns)), of_columns=len(table.columns),
                                                  fields=len(fields), met=len(met)))
@@ -1936,12 +1975,12 @@ class Census:
 
     @functools.cached_property
     def same(self) -> tuple[tuple[str, ...], ...]:
-        """Each set of shapes (`shapes`) of one language that declare the same fields, `SAME_AT_LEAST` or more:
-        their keys, in order."""
+        """Each set of shapes (`shapes`) of one language that declare the same fields, `REPRESENTATIONS.same_at_least`
+        or more: their keys, in order."""
         sets: dict[tuple[Language, frozenset[str]], list[str]] = {}
         for declaration in self.shapes:
             fields = self.fields(declaration.key)
-            if len(fields) >= SAME_AT_LEAST:
+            if len(fields) >= REPRESENTATIONS.same_at_least:
                 sets.setdefault((declaration.language, fields), []).append(declaration.key)
         shared = [tuple(sorted(keys)) for keys in sets.values() if len(keys) > 1]
         return tuple(sorted(shared))
@@ -1956,8 +1995,8 @@ class Census:
             Its generated model, where the tree has one, or else its row class, with the file it is in.
         """
         row = self.tables[table]
-        if row.model in self.declarations:
-            return f"`{row.model.rpartition(':')[2]}` in {TABLE_OBJECTS_FILE}"
+        if row.model is not None and row.model in self.declarations:
+            return f"`{row.model.rpartition(':')[2]}` in {row.row_models}"
         return f"its row class `{row.row}` in {row.module}"
 
 
@@ -1966,13 +2005,29 @@ class TwoTablesOneName(Exception):
 
 
 class Record(Kept):
-    """What `tools/ci/quality/representation_count.json` holds: each table and its hand-written representations, each set of
-    declarations with the same fields (`Census.same`), how many declarations each language has (`Census.counted`),
-    and each table's hops (`Census.hops`)."""
+    """What the count's record holds: each table and its hand-written representations, each set of declarations
+    with the same fields (`Census.same`), how many declarations each language has (`Census.counted`), and each
+    table's hops (`Census.hops`). It is handed back to be written (`Floor.answered`), never dumped."""
     tables: dict[str, tuple[str, ...]]
     same: tuple[tuple[str, ...], ...]
     declarations: dict[str, int]
     hops: dict[str, int]
+
+    #: What each number of the record says of itself (`regression_linter.metrics`).
+    metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
+        "tables": Metric(
+            antipattern=Antipattern.DUPLICATION, source=PRAGMATIC_PROGRAMMER, better=Better.LOWER,
+            advice="Use the table's generated model, or its row class, where a declaration repeats its columns; a "
+                   "shape that needs fewer of them takes the model and reads the fields it needs.",
+            not_a_fix="Renaming the copied fields so they no longer meet the columns, which hides the copy and keeps "
+                      "the second representation."),
+        "same": Metric(
+            antipattern=Antipattern.DATA_CLUMPS, source=REFACTORING, better=Better.LOWER,
+            advice="Keep one of the declarations that hold the same fields, and have the others use it.",
+            not_a_fix="Adding a field to one of them so the sets differ, which keeps both shapes."),
+        "declarations": NOT_JUDGED,
+        "hops": NOT_JUDGED,
+    })
 
     @classmethod
     def of(cls, census: Census) -> Record:
@@ -1991,53 +2046,49 @@ class Record(Kept):
             tables[name] = tuple(sorted(entries))
         return cls(tables=tables, same=census.same, declarations=dict(census.counted), hops=dict(census.hops))
 
-    def dump(self, path: pathlib.Path) -> None:
-        """Write the record (`floor_record.Kept.text`).
-
-        Args:
-            path: The record's file.
-        """
-        path.write_text(self.text(), encoding="utf-8")
-
 
 class Verdict(Standing):
-    """How the tree stands against the record (`floor_record.Standing`): a table with more representations than
-    its record is a rise, and so is a new set with the same fields; a language's count and a table's hops are
+    """How the tree stands against the record (`floor_record.Standing`): a table with more representations than its
+    record is a rise, and so is a new set with the same fields; a language's count and a table's hops are
     measures."""
 
     @classmethod
-    def of(cls, census: Census, record: Record) -> Verdict:
+    def of(cls, census: Census, record: Record, keeping: Keeping) -> Verdict:
         """Hold a tree's census against the record.
 
         Args:
             census: The tree's census.
             record: The record it is held against.
+            keeping: How the repository keeps the record: what is said on a fall, and the command that writes it.
 
         Returns:
             Each thing that does not stand as the record says: the tables (`by_table`), the sets with the same
             fields (`by_fields`), and the measures (`by_measure`), in that order.
         """
         now = Record.of(census)
-        found = cls.by_table(census, now, record)
+        fallen = keeping.fallen.format(command=keeping.lock_in)
+        found = cls.by_table(census, now, record, keeping)
         found += cls.by_fields(now, record)
         rose = [finding for finding, _ in found if finding is Finding.ROSE]
         if not rose and now.same != record.same:
-            found.append((Finding.FELL, f"FELL the same fields: {len(record.same)} sets -> {len(now.same)}. {FALLEN}"))
-        found += cls.by_measure(now, record)
+            found.append((Finding.FELL, f"FELL the same fields: {len(record.same)} sets -> {len(now.same)}. {fallen}"))
+        found += cls.by_measure(now, record, keeping)
         return cls(findings=tuple(found))
 
     @staticmethod
-    def by_table(census: Census, now: Record, record: Record) -> list[tuple[Finding, str]]:
+    def by_table(census: Census, now: Record, record: Record, keeping: Keeping) -> list[tuple[Finding, str]]:
         """Hold each table's representations against the record's.
 
         Args:
             census: The tree's census, which says each representation that arrived.
             now: The record the tree makes.
             record: The record it is held against.
+            keeping: How the repository keeps the record: what is said on a fall, and the command that writes it.
 
         Returns:
             A rise, naming each declaration that arrived; a fall; other declarations named; and a table gone.
         """
+        fallen = keeping.fallen.format(command=keeping.lock_in)
         found: list[tuple[Finding, str]] = []
         for table, entries in now.tables.items():
             floor = record.tables.get(table, ())
@@ -2048,10 +2099,10 @@ class Verdict(Standing):
                     f"ROSE {table}: {len(entries)} hand-written declarations repeat its columns, the record holds "
                     f"{len(floor)}. Use the table's model instead, {census.model_of(table)}:", *named])))
             elif len(entries) < len(floor):
-                found.append((Finding.FELL, f"FELL {table}: {len(floor)} -> {len(entries)}. {FALLEN}"))
+                found.append((Finding.FELL, f"FELL {table}: {len(floor)} -> {len(entries)}. {fallen}"))
             elif arrived:
-                found.append((Finding.MOVED, f"MOVED {table}: the record names other declarations; {LOCK_IN}"))
-        found += [(Finding.GONE, f"GONE {table}: no such table now; {LOCK_IN}") for table in record.tables
+                found.append((Finding.MOVED, f"MOVED {table}: the record names other declarations; {keeping.lock_in}"))
+        found += [(Finding.GONE, f"GONE {table}: no such table now; {keeping.lock_in}") for table in record.tables
                   if table not in now.tables]
         return found
 
@@ -2079,22 +2130,23 @@ class Verdict(Standing):
         return found
 
     @staticmethod
-    def by_measure(now: Record, record: Record) -> list[tuple[Finding, str]]:
+    def by_measure(now: Record, record: Record, keeping: Keeping) -> list[tuple[Finding, str]]:
         """Hold the measures against the record's: each language's count and each table's hops.
 
         Args:
             now: The record the tree makes.
             record: The record it is held against.
+            keeping: How the repository keeps the record: the command that writes it.
 
         Returns:
             One finding for each language whose count moved, then one for each table whose hops moved, by name.
         """
         found = [(Finding.COUNTED, f"COUNTED {language}: {record.declarations.get(language, 0)} -> {count} "
-                                   f"hand-written declarations; {LOCK_IN}")
+                                   f"hand-written declarations; {keeping.lock_in}")
                  for language, count in now.declarations.items() if record.declarations.get(language) != count]
         tables = record.hops.keys() | now.hops.keys()
         found += [(Finding.COUNTED, f"COUNTED hops of {table}: {record.hops.get(table, 0)} -> {now.hops.get(table, 0)} "
-                                    f"mapping sites; {LOCK_IN}")
+                                    f"mapping sites; {keeping.lock_in}")
                   for table in sorted(tables) if record.hops.get(table) != now.hops.get(table)]
         return found
 
@@ -2155,17 +2207,18 @@ class Report:
         hold, and the tables whose columns are not read."""
         counts = (f"{language} {count}" for language, count in self.census.counted.items())
         yield "\nhand-written declarations with a field of their own: " + ", ".join(counts)
-        yield f"\nthe same fields, {SAME_AT_LEAST} or more, in one language ({len(self.census.same)} sets):"
+        yield (f"\nthe same fields, {REPRESENTATIONS.same_at_least} or more, in one language "
+               f"({len(self.census.same)} sets):")
         yield from (f"  {', '.join(keys)}" for keys in self.census.same)
         yield "\ngenerated, not counted:"
         generated = self.census.of(Written.GENERATED)
         yield from (f"  {name}: {r.said()}" for name in sorted(generated) for r in generated[name])
         if self.census.unread:
-            yield f"\ntables whose columns are not read (no database of tools/ci/quality/column_audit.py): {', '.join(self.census.unread)}"
+            yield f"\ntables whose columns are not read (the repository's Declared reads none): {', '.join(self.census.unread)}"
 
     def mapping(self) -> Iterator[str]:
         """The mapping sites: the aliases they show, by table, each with the file and lines that show it; the
-        entries of `ALIASES` they show too; the assignments not read; and the hops, the most first."""
+        entries of the aliases they show too; the assignments not read; and the hops, the most first."""
         sites, skipped = self.census.mapping
         mined = self.census.mined
         kinds = ((m.site.language, m.site.form) for m in mined)
@@ -2178,7 +2231,7 @@ class Report:
             held = [m for m in mined if (m.table or "") == table]
             yield f"  {table or 'every table with the column'} ({len(held)})"
             yield from (f"    {m.said()}" for m in held)
-        yield "\nentries of ALIASES a mapping site shows too (the owner's to take out, or keep):"
+        yield "\nentries of the aliases a mapping site shows too (to take out, or keep):"
         yield from (f"  {a.table}.{a.column} <- {a.name} ({a.shown_in})" for a in self.census.found_alone)
         yield f"\nassignments between attributes not read, their left side's type not said in the function: {skipped}"
         yield "\nhops, the mapping sites that copy a table's column, the most first:"
@@ -2199,30 +2252,33 @@ class Report:
 
 
 class Cli:
-    """`python -m tools.ci.quality.representation_count [--write | --report [--at SHA]]`."""
+    """`[--write | --init | --report [--at SHA]]`: the count held against its record, answered as text and the
+    record to write."""
 
     @staticmethod
-    def main(argv: Sequence[str], root: pathlib.Path = REPO) -> int:
+    def main(argv: Sequence[str], repository: Repository, changes: Changes, surveyed: Surveyed,
+             duplication: Duplication, declared: type[Declared], keeping: Keeping) -> Answer:
         """Answer the command line.
 
         Args:
             argv: The command line's arguments, without the program's name.
-            root: The repository's root, whose tree is read and whose record is held.
+            repository: The repository whose tree is read and whose record is held.
+            changes: Its roots, generated files and Python import roots.
+            surveyed: Its components and unopened files.
+            duplication: Its aliases, generated models' file and tests' helpers.
+            declared: Its `Declared`.
+            keeping: How it keeps the record.
 
         Returns:
-            The exit code (`floor_record.Floor.answer`).
+            What was said, the exit code (`floor_record.Floor.answered`), and the record to write where one is.
         """
         ap = Floor.parser((__doc__ or "").splitlines()[0], "print every table and its representations")
         ap.add_argument("--at", metavar="SHA", help="with --report: the tree of a commit, not the working tree")
         args = ap.parse_args(argv)
-        census = Census(NamedToday(RepoTree(root), args.at))
-        path = root / RECORD
-        floor = Floor(path, RECORD, "Use the table's model instead.")
+        checkout = NamedToday(RepoTree(repository.root, repository.renames), args.at)
+        census = Census(checkout, surveyed, changes, duplication, declared)
+        floor = Floor.kept(repository.root, keeping)
         now = Record.of(census)
-        standing = Verdict.of(census, Record.load(floor.path)) if floor.standing() else None
-        return floor.answer(report=args.report, init=args.init, write=args.write, lines=Report(census).lines(),
-                            now=now, standing=standing)
-
-
-if __name__ == "__main__":
-    sys.exit(Cli.main(sys.argv[1:]))
+        standing = Verdict.of(census, Record.load(floor.path), keeping) if floor.standing() else None
+        return floor.answered(report=args.report, init=args.init, write=args.write, lines=Report(census).lines(),
+                              now=now, standing=standing)

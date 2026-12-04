@@ -17,17 +17,15 @@ from enum import StrEnum
 
 import pytest
 
-from regression_linter.changes.files import FileClass, Spread, Touch
-from regression_linter.changes.spread import (Cli, Count, Declared, Document, Measure, Measured, Recent, Registration,
-                                              ThingKind)
+from quality.change_spread import (Cli, Count, Declared, Document, FileClass, Measure, Measured, Recent, Registration,
+                                   Spread, ThingKind, Touch)
+from quality.coupling_metrics import (Application, Defined, EditSites, PythonComponent, Surveyed, SwiftComponent,
+                                      Tables, TypeScriptComponent)
 from regression_linter.config import Allowance, Area, Changes, Repository
 from regression_linter.config import TestFolders as Folders
-from regression_linter.coupling.metrics import (Application, Defined, EditSites, PythonComponent, Surveyed,
-                                                SwiftComponent, Tables, TypeScriptComponent)
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import (Checkout, ListingKind, PythonReader, SwiftReader,
-                                                    TypeScriptReader)
+from regression_linter.readers.source_graph import Checkout, ListingKind, PythonReader, SwiftReader, TypeScriptReader
 from regression_linter.settings import PYTHON
 
 SETUP = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
@@ -257,7 +255,7 @@ SCORECARD = f"""change spread: {{base}} → {{head}}
   adding the module {SHOP}/widgets.py cost 0 registrations in 0 files
   registrations                                6  places, in 6 files
 
-what the registration reader cannot see: regression_linter.changes.spread, its docstring (4)
+what the registration reader cannot see: quality.change_spread, its docstring (4)
 """
 
 

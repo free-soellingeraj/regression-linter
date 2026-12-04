@@ -24,7 +24,7 @@ from enum import StrEnum
 from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
-from regression_linter.floors import Frozen
+from quality.floor_record import Frozen
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
 from regression_linter.settings import DICTIONARIES
 

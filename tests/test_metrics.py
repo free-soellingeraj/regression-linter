@@ -6,11 +6,10 @@ from __future__ import annotations
 import pytest
 from pydantic import BaseModel, ValidationError
 
+from quality import coupling_metrics as coupling
+from quality.change_spread import COUNT_METRICS, FILE_METRICS, Count, FileClass
+from quality.representation_count import Record
 from regression_linter import metrics
-from regression_linter.changes.files import FILE_METRICS, FileClass
-from regression_linter.changes.spread import COUNT_METRICS, Count
-from regression_linter.coupling import metrics as coupling
-from regression_linter.duplication.representations import Record
 from regression_linter.metrics import NO_SOURCE, Better, Metric
 
 ADVICE = "split the function into named steps"

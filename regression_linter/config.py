@@ -10,7 +10,7 @@ from __future__ import annotations
 import pathlib
 from typing import NewType
 
-from regression_linter.floors import Frozen
+from quality.floor_record import Frozen
 from regression_linter.readers.languages import Language
 
 #: A file's path from the repo root, with `/` between parts.

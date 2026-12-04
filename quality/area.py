@@ -32,8 +32,8 @@ from typing import ClassVar
 
 from pydantic import Field
 
+from quality.floor_record import Frozen
 from quality.table import BadSettings, Settings
-from regression_linter.floors import Frozen
 from regression_linter.metrics import Metric
 from regression_linter.readers.languages import Language
 from regression_linter.settings import PYTHON
