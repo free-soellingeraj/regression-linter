@@ -32,6 +32,9 @@ RIPPLE_EFFECT_ANALYSIS = ('Yau, Collofello and MacGregor, "Ripple Effect Analysi
                           "COMPSAC (1978)")
 ENTERPRISE_PATTERNS = ('Fowler, with Rice, Foemmel, Hieatt, Mee and Stafford, "Patterns of Enterprise Application '
                        'Architecture" (2002): the pattern Repository')
+PRAGMATIC_PROGRAMMER = ('Hunt and Thomas, "The Pragmatic Programmer: From Journeyman to Master" (1999): the DRY '
+                        "principle, that every piece of a system's knowledge has one authoritative, unambiguous "
+                        "representation, database schemas included")
 
 
 class Better(StrEnum):
@@ -47,6 +50,7 @@ class Antipattern(StrEnum):
     REPEATED_SWITCHES = "repeated switches"    # REFACTORING; "switch statements" in its first edition
     DEPENDENCY_CYCLE = "dependency cycle"      # CLEAN_ARCHITECTURE, what its principle forbids
     RIPPLE_EFFECT = "ripple effect"            # RIPPLE_EFFECT_ANALYSIS
+    DATA_CLUMPS = "data clumps"                # REFACTORING
 
 
 class Metric(Frozen):

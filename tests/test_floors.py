@@ -6,7 +6,7 @@ import pathlib
 
 import pytest
 
-from regression_linter.floors import Answer, Finding, Floor, Kept, Standing, Written
+from regression_linter.floors import Answer, Finding, Floor, HandedBack, Keeping, Kept, Standing, Written
 
 
 class Tally(Kept):
@@ -93,6 +93,37 @@ def test_an_answer_prints_what_it_said_and_returns_its_code(capsys: pytest.Captu
     answer = Answer(code=1, said="ROSE copies: 1 -> 2", writes=(Written(path="floors/record.json", text="{}\n"),))
     assert answer.shown() == 1 and capsys.readouterr().out == "ROSE copies: 1 -> 2\n"
     assert answer.writes[0].path == "floors/record.json" and Answer(code=0, said="").writes == ()
+
+
+class Handed(Kept):
+    """A made-up record of the package: it has no writer of its own."""
+    counts: dict[str, int]
+
+
+HANDED = Handed(counts={"long functions": 2})
+KEEPING = Keeping(record="floors/record.json", lock_in="python -m tools.floor --write", instead=INSTEAD,
+                  fallen="fell: {command}")
+
+
+def test_answered_hands_the_record_back_and_writes_nothing(tmp_path: pathlib.Path) -> None:
+    floor = Floor.kept(tmp_path, KEEPING)
+    begun = floor.answered(report=False, init=True, write=False, lines=[], now=HANDED, standing=None)
+    assert begun.code == 0 and begun.writes == (Written(path=KEEPING.record, text=HANDED.text()),)
+    assert not floor.standing(), "the floor wrote nothing"
+    fell = floor.held(HANDED, FELL, write=True)
+    assert fell.code == 0 and fell.writes == begun.writes and "FELL copies" in fell.said
+    rose = floor.held(HANDED, ROSE, write=True)
+    assert rose.code == 1 and rose.writes == () and rose.said.startswith("REFUSED") and INSTEAD in rose.said
+    held = floor.answered(report=False, init=False, write=False, lines=[], now=HANDED, standing=FELL)
+    assert held.code == 1 and held.writes == ()
+    said = floor.answered(report=True, init=False, write=True, lines=["copies 2", "sites 1"], now=HANDED, standing=ROSE)
+    assert said == Answer(code=0, said="copies 2\nsites 1")
+
+
+def test_a_record_of_the_package_refuses_to_write_itself(tmp_path: pathlib.Path) -> None:
+    with pytest.raises(HandedBack, match="handed back"):
+        HANDED.dump(tmp_path / "record.json")
+    assert not (tmp_path / "record.json").exists()
 
 
 def test_the_flags_are_one_at_a_time() -> None:

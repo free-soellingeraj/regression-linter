@@ -40,6 +40,23 @@ class Changes(Frozen):
     import_roots: tuple[str, ...] = ()
 
 
+class Alias(Frozen):
+    """Another name a column's value travels under, and the file that shows it: both names are in it."""
+    table: str
+    column: str
+    name: str
+    shown_in: str
+
+
+class Duplication(Frozen):
+    """What the representation count is told of a repository: the other names its columns are known to travel
+    under; the file a generator writes each table's model in (None: none is generated); and the folders of its
+    tests' helpers, whose declarations are a test's."""
+    aliases: tuple[Alias, ...] = ()
+    row_models: str | None = None
+    harness: tuple[str, ...] = ()
+
+
 class TestFolders(Frozen):
     """Where one language's tests are: a file of the language under one of these folders that the language calls a
     test."""

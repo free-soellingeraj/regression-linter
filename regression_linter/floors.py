@@ -10,9 +10,11 @@ is here, once:
     there is none (`--init`), write it again unless a count would rise (`--write`), and hold the tree to it (no
     flag).
 
-What each counts, and what a rise is, stays its own. So does the line that writes its file (`Kept.dump`): the
-repository that uses a count writes its own records, so a check there can find every writer in its own source, and
-this module writes none.
+What each counts, and what a rise is, stays its own. So does the line that writes its file: the repository that
+uses a count writes its own records, so a check there can find every writer in its own source, and this module
+writes none. A count of the package answers with an `Answer` whose `writes` the repository writes
+(`Floor.answered`); a count the repository keeps itself writes through its record's own `Kept.dump`
+(`Floor.answer`).
 """
 from __future__ import annotations
 
@@ -38,6 +40,10 @@ class Finding(StrEnum):
 
 class Frozen(BaseModel):
     model_config = ConfigDict(frozen=True)
+
+
+class HandedBack(Exception):
+    """A record of the package was asked to write itself: it is handed back to its caller, which writes it."""
 
 
 class Keeping(Frozen):
@@ -90,13 +96,18 @@ class Kept(Frozen, ABC):
         """The record as its file's text."""
         return json.dumps(self.model_dump(mode="json"), indent=1, sort_keys=True) + "\n"
 
-    @abstractmethod
     def dump(self, path: pathlib.Path) -> None:
-        """Write `text()` to the record's file: each tool's own line (the module's header says why).
+        """Write `text()` to the record's file: each tool's own line, in a record the repository keeps itself (the
+        module's header says why). A record of the package is handed back (`Floor.answered`), never dumped.
 
         Args:
             path: The record's file.
+
+        Raises:
+            HandedBack: Always, here; a record the repository keeps itself overrides this.
         """
+        raise HandedBack(f"{type(self).__name__} is handed back to be written, never dumped: write Answer.writes "
+                         f"to {path}")
 
 
 class Standing(Frozen):
@@ -130,6 +141,20 @@ class Floor:
         self.path = path
         self.name = name
         self.instead = instead
+
+    @classmethod
+    def kept(cls, root: pathlib.Path, keeping: Keeping) -> Floor:
+        """Name a record as the repository that uses a count keeps it: its name is its path from the root, which is
+        where `answered`'s writes go.
+
+        Args:
+            root: The repository's root.
+            keeping: How it keeps the record.
+
+        Returns:
+            The floor of that record.
+        """
+        return cls(root / keeping.record, keeping.record, keeping.instead)
 
     @staticmethod
     def parser(description: str, report: str) -> argparse.ArgumentParser:
@@ -168,15 +193,8 @@ class Floor:
         Returns:
             The exit code: 0 when the tree is as recorded, or what was asked was done.
         """
-        if report:
-            print(*lines, sep="\n")
-            return 0
-        if init:
-            return self.begin(now)
-        if standing is None:
-            print(f"{self.name} is absent; --init writes it")
-            return 1
-        return self.hold(now, standing, write=write)
+        answered = self.answered(report=report, init=init, write=write, lines=lines, now=now, standing=standing)
+        return self.carried_out(answered, now)
 
     def begin(self, now: Kept) -> int:
         """Make the record where there is none (`--init`), and refuse where there is one.
@@ -187,12 +205,7 @@ class Floor:
         Returns:
             The exit code: 0 when it was written.
         """
-        if self.path.exists():
-            print(f"{self.name} exists; --write, which refuses a rise, writes it again")
-            return 1
-        now.dump(self.path)
-        print(f"wrote {self.name}")
-        return 0
+        return self.carried_out(self.begun(now), now)
 
     def hold(self, now: Kept, standing: Standing, *, write: bool) -> int:
         """Hold the tree to the record, and write it again where asked unless a count would rise.
@@ -205,12 +218,73 @@ class Floor:
         Returns:
             The exit code: 0 when the tree is as recorded, or the record was written.
         """
-        if write and standing.rises:
-            print(f"REFUSED: writing would raise a count. {self.instead}\n{standing.said()}")
-            return 1
-        if write:
+        return self.carried_out(self.held(now, standing, write=write), now)
+
+    def carried_out(self, answered: Answer, now: Kept) -> int:
+        """Write the record through its own `dump` where the answer writes it, then print what it said.
+
+        Args:
+            answered: The answer.
+            now: The record the tree makes.
+
+        Returns:
+            The answer's exit code.
+        """
+        if answered.writes:
             now.dump(self.path)
-            print(standing.said() or f"{self.name} already matches the tree")
-            return 0
-        print(standing.said() or f"{self.name} matches the tree")
-        return 0 if standing.ok else 1
+        return answered.shown()
+
+    def answered(self, *, report: bool, init: bool, write: bool, lines: Iterable[str], now: Kept,
+                 standing: Standing | None) -> Answer:
+        """Answer the command line, by its flag, writing nothing: a record to write is handed back.
+
+        Args:
+            report: Whether `--report` was given: `lines` are said and nothing is judged.
+            init: Whether `--init` was given: the record is made where there is none.
+            write: Whether `--write` was given: the record is written again unless a count would rise.
+            lines: What `--report` says.
+            now: The record the tree makes.
+            standing: How the tree stands against the record, or None where there is no record yet.
+
+        Returns:
+            What was said, the exit code (0 when the tree is as recorded, or what was asked is to be done), and the
+            record to write, under `name`, where one is.
+        """
+        if report:
+            return Answer(code=0, said="\n".join(lines))
+        if init:
+            return self.begun(now)
+        if standing is None:
+            return Answer(code=1, said=f"{self.name} is absent; --init writes it")
+        return self.held(now, standing, write=write)
+
+    def begun(self, now: Kept) -> Answer:
+        """Hand back the record where there is none (`--init`), and refuse where there is one.
+
+        Args:
+            now: The record the tree makes.
+
+        Returns:
+            The answer: the record to write, or the refusal.
+        """
+        if self.path.exists():
+            return Answer(code=1, said=f"{self.name} exists; --write, which refuses a rise, writes it again")
+        return Answer(code=0, said=f"wrote {self.name}", writes=(Written(path=self.name, text=now.text()),))
+
+    def held(self, now: Kept, standing: Standing, *, write: bool) -> Answer:
+        """Hold the tree to the record, and hand the record back where asked unless a count would rise.
+
+        Args:
+            now: The record the tree makes.
+            standing: How the tree stands against the record.
+            write: Whether to write the record again (`--write`).
+
+        Returns:
+            The answer: 0 when the tree is as recorded, or the record is handed back to be written.
+        """
+        if write and standing.rises:
+            return Answer(code=1, said=f"REFUSED: writing would raise a count. {self.instead}\n{standing.said()}")
+        if write:
+            return Answer(code=0, said=standing.said() or f"{self.name} already matches the tree",
+                          writes=(Written(path=self.name, text=now.text()),))
+        return Answer(code=0 if standing.ok else 1, said=standing.said() or f"{self.name} matches the tree")

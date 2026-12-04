@@ -10,6 +10,7 @@ from regression_linter import metrics
 from regression_linter.changes.files import FILE_METRICS, FileClass
 from regression_linter.changes.spread import COUNT_METRICS, Count
 from regression_linter.coupling import metrics as coupling
+from regression_linter.duplication.representations import Record
 from regression_linter.metrics import NO_SOURCE, Better, Metric
 
 ADVICE = "split the function into named steps"
@@ -45,13 +46,21 @@ def coupling_models() -> list[type[BaseModel]]:
 
 #: The tools whose numbers are the members of a closed set, each with what its members say of themselves.
 NUMBER_SETS = ((FileClass, FILE_METRICS), (Count, COUNT_METRICS))
+#: The records each of whose fields is a number.
+RECORDS = (Record,)
 
 
 def declared() -> list[tuple[str, str, Metric]]:
     """Every metric the package declares, by its model or set and its field or member."""
-    fields = [(model.__name__, name, model.metrics[name]) for model in coupling_models() for name in model.metrics]
+    models = [*coupling_models(), *RECORDS]
+    fields = [(model.__name__, name, model.metrics[name]) for model in models for name in model.metrics]
     members = [(numbers.__name__, member.name, held[member]) for numbers, held in NUMBER_SETS for member in held]
     return [*fields, *members]
+
+
+def test_every_number_of_a_record_declares_its_metric() -> None:
+    for record in RECORDS:
+        assert set(record.metrics) == set(record.model_fields), record.__name__
 
 
 def test_every_number_of_the_scorecard_declares_its_metric() -> None:

@@ -66,3 +66,25 @@ document's fields) and describes itself once more in `regression_linter.config.C
 | `--head REF [--base REF]` | a commit's change |
 | `--json` | the same scorecard, as JSON |
 | `--history N` | beside each number, its median over the last N merges into the base branch (0: none) |
+
+## The representation count: concept duplication
+
+`regression_linter.duplication.representations` counts, for each table, the hand-written declarations in Python,
+TypeScript and Swift that repeat its columns, and the sets of declarations of one language that declare the same
+fields. Both may only fall. Columns renamed on the way are caught through `Duplication.aliases` and through the
+mapping code that copies a column into another name, read from the tree on every run. How many declarations each
+language has, and the mapping sites that copy a column, are measures: shown as they move, never refused.
+
+    from regression_linter.duplication.representations import Cli
+
+    answer = Cli.main(sys.argv[1:], REPOSITORY, CHANGES, SURVEYED, DUPLICATION, MyDeclared, REPRESENTATIONS)
+    for written in answer.writes:
+        (REPOSITORY.root / written.path).write_text(written.text, encoding="utf-8")
+    sys.exit(answer.shown())
+
+| Flag | Does |
+|---|---|
+| (none) | holds the tree to the record: exit 1 on a rise, a fall not yet written, or a record that is not the tree's |
+| `--write` | hands the record back to be written, and refuses a rise |
+| `--init` | hands the record back where there is none |
+| `--report [--at SHA]` | every table and its representations, the same fields, and the aliases the mapping code shows |
