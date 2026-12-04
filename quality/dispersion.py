@@ -121,10 +121,10 @@ class Dispersion:
                 side.reader.parsed.update(tree.trees)
             found = {path: side.found(path) for path in sorted(texts)}
             sets = side.closed_sets(found)
-            for path, _, name in sorted(key.rpartition(":") for key in sets):
+            for path, name in sorted(sets):
                 yield Placed(path=path, language=language, kind=Kind.ENUM, name=name)
             for path, declared in found.items():
-                models = [each.name for each in declared if each.own and f"{path}:{each.name}" not in sets]
+                models = [each.name for each in declared if each.own and (path, each.name) not in sets]
                 for name in models:
                     yield Placed(path=path, language=language, kind=Kind.MODEL, name=name)
 
@@ -147,13 +147,14 @@ class Dispersion:
                  Number.ENUMS_OUTSIDE_HOME),
                 (Kind.MODEL, homes.models, Number.MODELS, Number.MODEL_FILES, Number.MODEL_FOLDERS,
                  Number.MODELS_OUTSIDE_HOME)):
-            per_file = Counter(each.path for each in placed if each.kind is kind)
-            totals[count], files[count] = sum(per_file.values()), dict(sorted(per_file.items()))
-            totals[spread] = len(per_file)
-            totals[folders] = len({pathlib.PurePosixPath(path).parent for path in per_file})
+            paths = [each.path for each in placed if each.kind is kind]
+            per_file = Counter(paths)
+            held_in = {pathlib.PurePosixPath(path).parent for path in per_file}
+            totals[count], files[count] = len(paths), dict(sorted(per_file.items()))
+            totals[spread], totals[folders] = len(per_file), len(held_in)
             if home:
-                away = {path: held for path, held in sorted(per_file.items())
-                        if not any(Exclusion.matches(pattern, path) for pattern in home)}
+                at_home = Exclusion(patterns=home, generated=False)
+                away = {path: held for path, held in sorted(per_file.items()) if not at_home.leaves_out(path)}
                 totals[outside], files[outside] = sum(away.values()), away
         return Counted(totals=totals, files=files)
 
@@ -174,14 +175,15 @@ class DuplicationArea(Area):
             language that has a reader of declarations.
         """
         placed = tuple(Dispersion.placed(tree))
-        groups = [(f"{self.name}.", placed)]
-        groups += [(f"{self.name}.{language}.", tuple(each for each in placed if each.language is language))
-                   for language in SIDES]
         out = []
-        for prefix, mine in groups:
+        for language in (None, *SIDES):
+            mine = [each for each in placed if language is None or each.language is language]
+            group = self.name if language is None else f"{self.name}.{language}"
             counted = Dispersion.counted(mine, tree.settings.homes)
-            out += [Measured(name=prefix + number, total=total, files=counted.files.get(number, {}),
-                             metric=number.metric) for number, total in counted.totals.items()]
+            for number, total in counted.totals.items():
+                name = f"{group}.{number}"
+                out.append(Measured(name=name, total=total, files=counted.files.get(number, {}),
+                                    metric=number.metric))
         return out
 
 

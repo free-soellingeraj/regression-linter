@@ -32,7 +32,7 @@
     "quality/pin_guard.py": 9,
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 11,
-    "quality/representation_count.py": 123,
+    "quality/representation_count.py": 124,
     "quality/stdlib_logger_ratchet.py": 2,
     "quality/stored_members.py": 80,
     "quality/structure_ratchet.py": 127,
@@ -59,7 +59,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1483
+   "total": 1484
   },
   {
    "files": {
@@ -575,7 +575,6 @@
     "quality/counts/registry.py": 1,
     "quality/coupling_metrics.py": 124,
     "quality/dictionary_arguments.py": 4,
-    "quality/dispersion.py": 6,
     "quality/floor_record.py": 11,
     "quality/minimum_shape.py": 57,
     "quality/models_layout.py": 13,
@@ -597,7 +596,7 @@
     "regression_linter/readers/change_base.py": 3,
     "regression_linter/readers/languages.py": 2,
     "regression_linter/readers/repo_tree.py": 23,
-    "regression_linter/readers/source_graph.py": 123,
+    "regression_linter/readers/source_graph.py": 122,
     "regression_linter/readers/sources.py": 2
    },
    "metric": {
@@ -608,7 +607,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.calculations_in_calls",
-   "total": 884
+   "total": 877
   },
   {
    "files": {
@@ -942,7 +941,7 @@
     "quality/counts/registry.py": 1,
     "quality/coupling_metrics.py": 78,
     "quality/dictionary_arguments.py": 4,
-    "quality/dispersion.py": 3,
+    "quality/dispersion.py": 2,
     "quality/floor_record.py": 8,
     "quality/made_of.py": 1,
     "quality/minimum_shape.py": 42,
@@ -952,7 +951,7 @@
     "quality/pin_guard.py": 7,
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 17,
-    "quality/representation_count.py": 49,
+    "quality/representation_count.py": 46,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 47,
     "quality/structure_ratchet.py": 37,
@@ -977,7 +976,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 612
+   "total": 608
   },
   {
    "files": {

@@ -609,7 +609,8 @@ class SurfaceReading:
         if not held or held[0][:2] != (Lexeme.MARK, "="):
             return False
         rest = [token for token in held[1:] if token[:2] != (Lexeme.MARK, "|")]
-        return len(rest) >= 2 and all(kind is Lexeme.TEXT for kind, _, _ in rest)
+        literals = [kind is Lexeme.TEXT for kind, _, _ in rest]
+        return len(rest) >= 2 and all(literals)
 
     def from_at(self, i: int) -> str | None:
         """The specifier of a `from "<specifier>"` at `i`; None when there is none."""
