@@ -613,17 +613,17 @@
    "files": {
     "quality/annotation_ratchet.py": 1,
     "quality/change_profile.py": 3,
-    "quality/change_spread.py": 4,
+    "quality/change_spread.py": 1,
     "quality/column_audit.py": 16,
     "quality/counts/__init__.py": 1,
     "quality/counts/annotations.py": 1,
     "quality/counts/outside.py": 1,
     "quality/counts/regexes.py": 1,
     "quality/counts/representations.py": 1,
-    "quality/coupling_metrics.py": 19,
+    "quality/coupling_metrics.py": 2,
     "quality/dictionary_arguments.py": 1,
     "quality/dispersion.py": 1,
-    "quality/floor_record.py": 1,
+    "quality/floor_record.py": 2,
     "quality/minimum_shape.py": 33,
     "quality/models_layout.py": 4,
     "quality/node_image_check.py": 15,
@@ -633,8 +633,8 @@
     "quality/regex_ratchet.py": 1,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 7,
-    "quality/structure_ratchet.py": 38,
-    "quality/table.py": 9,
+    "quality/structure_ratchet.py": 34,
+    "quality/table.py": 1,
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
@@ -651,7 +651,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 321
+   "total": 290
   },
   {
    "files": {
@@ -911,14 +911,10 @@
   },
   {
    "files": {
-    "quality/change_spread.py": 3,
-    "quality/coupling_metrics.py": 5,
     "quality/minimum_shape.py": 2,
     "quality/node_image_check.py": 2,
     "quality/pii_pipe.py": 16,
-    "quality/table.py": 7,
-    "quality/ways_in.py": 1,
-    "regression_linter/settings.py": 1
+    "quality/ways_in.py": 1
    },
    "metric": {
     "advice": "declare it once, in the application's settings file, and import it; a value more than one application needs is written from one definition, never typed again",
@@ -928,7 +924,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.repeated_constants",
-   "total": 37
+   "total": 21
   },
   {
    "files": {

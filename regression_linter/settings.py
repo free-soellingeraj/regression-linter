@@ -14,12 +14,11 @@ group through that pairing. Another language is another group there.
 """
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from quality.floor_record import Closed
 
 
-class SettingsGroup(BaseModel):
+class SettingsGroup(Closed):
     """One group of settings: frozen, and refusing a field it does not declare."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
 
 
 class AnnotationsSettings(SettingsGroup):
