@@ -40,6 +40,37 @@ class Frozen(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+class Keeping(Frozen):
+    """How the repository that uses a count keeps its record: the record's path from its root, the command that
+    writes it again, what to do in place of raising the count, and what is said on a fall (with `{command}`)."""
+    record: str
+    lock_in: str
+    instead: str
+    fallen: str
+
+
+class Written(Frozen):
+    """One file the caller is asked to write: its path from the repository's root, and its text."""
+    path: str
+    text: str
+
+
+class Answer(Frozen):
+    """What a command line answered: its exit code, what it said, and the files its caller is to write."""
+    code: int
+    said: str
+    writes: tuple[Written, ...] = ()
+
+    def shown(self) -> int:
+        """Print what was said.
+
+        Returns:
+            The exit code.
+        """
+        print(self.said)
+        return self.code
+
+
 class Kept(Frozen, ABC):
     """A record as its file holds it: JSON, its keys in order, so two writings of one tree are one text."""
 

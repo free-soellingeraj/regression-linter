@@ -1,7 +1,9 @@
 """THE CONFIGURATION: what a repository that uses the package hands it, as models the package declares.
 
 The package reads nothing of a repository from a module constant: the repository binds these models once, in a
-settings module of its own, and hands each tool the group it reads.
+settings module of its own, and hands each tool the group it reads. A group whose fields are one tool's own models
+is declared beside them, in that tool's module (the coupling gate's `Surveyed`), so that no module of the package
+and this one import each other.
 """
 from __future__ import annotations
 
@@ -9,9 +11,34 @@ import pathlib
 from typing import NewType
 
 from regression_linter.floors import Frozen
+from regression_linter.readers.languages import Language
 
 #: A file's path from the repo root, with `/` between parts.
 RepoPath = NewType("RepoPath", str)
+
+
+class Allowance(Frozen):
+    """One file a rule allows, and why."""
+    path: str
+    reason: str
+
+
+class TestFolders(Frozen):
+    """Where one language's tests are: a file of the language under one of these folders that the language calls a
+    test."""
+    language: Language
+    folders: tuple[str, ...]
+
+    def holds_test(self, path: str) -> bool:
+        """Whether a file is one of these tests.
+
+        Args:
+            path: The file, from the repository's root.
+
+        Returns:
+            True when it is under one of the folders and is a test of the language.
+        """
+        return path.startswith(self.folders) and self.language.is_test(path)
 
 
 class Rename(Frozen):

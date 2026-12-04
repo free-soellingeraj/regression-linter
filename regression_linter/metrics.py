@@ -3,8 +3,9 @@ better, how to drive it down, and how the number falls with no gain.
 
 Every metric of the package declares these five, as data, so a person or a coding assistant reading a number that
 rose can read, beside it, what the number is evidence of and what to do about it. A metric whose antipattern no
-published work is known to name says so in its `source`, in plain words (`NO_SOURCE`), and its `antipattern` is
-None until one is found and checked.
+published work is known to name has None for it; one drawn from no published work says so in its `source`, in
+plain words (`NO_SOURCE`). The works are named once, here, and each was checked against a published copy or
+the publisher's listing before it was written.
 """
 from __future__ import annotations
 
@@ -16,6 +17,21 @@ from regression_linter.floors import Frozen
 
 #: A metric's `source` when no published work is known to name what it measures.
 NO_SOURCE = "No published source is known for this measure; it is held on its own reasoning."
+#: The published works metrics are drawn from.
+REFACTORING = ('Fowler and Beck, in Fowler, "Refactoring: Improving the Design of Existing Code", 2nd edition '
+               "(2018), the catalogue of smells")
+DESIGN_STRUCTURE = ('MacCormack, Rusnak and Baldwin, "Exploring the Structure of Complex Software Designs: An '
+                    'Empirical Study of Open Source and Proprietary Code", Management Science (2006)')
+LARGE_SCALE_CPP = ('Lakos, "Large-Scale C++ Software Design" (1996): the normalised cumulative component '
+                   "dependency")
+DESIGN_QUALITY_METRICS = ('Martin, "OO Design Quality Metrics: An Analysis of Dependencies" (1994): afferent and '
+                          "efferent coupling")
+CLEAN_ARCHITECTURE = ('Martin, "Clean Architecture" (2017), chapter 14, "Component Coupling": the Acyclic '
+                      "Dependencies Principle")
+RIPPLE_EFFECT_ANALYSIS = ('Yau, Collofello and MacGregor, "Ripple Effect Analysis of Software Maintenance", '
+                          "COMPSAC (1978)")
+ENTERPRISE_PATTERNS = ('Fowler, with Rice, Foemmel, Hieatt, Mee and Stafford, "Patterns of Enterprise Application '
+                       'Architecture" (2002): the pattern Repository')
 
 
 class Better(StrEnum):
@@ -27,6 +43,10 @@ class Better(StrEnum):
 class Antipattern(StrEnum):
     """Each antipattern a metric measures, by its name in the literature. A member arrives with the first metric
     that names it."""
+    SHOTGUN_SURGERY = "shotgun surgery"        # REFACTORING
+    REPEATED_SWITCHES = "repeated switches"    # REFACTORING; "switch statements" in its first edition
+    DEPENDENCY_CYCLE = "dependency cycle"      # CLEAN_ARCHITECTURE, what its principle forbids
+    RIPPLE_EFFECT = "ripple effect"            # RIPPLE_EFFECT_ANALYSIS
 
 
 class Metric(Frozen):

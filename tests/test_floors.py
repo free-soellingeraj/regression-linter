@@ -6,7 +6,7 @@ import pathlib
 
 import pytest
 
-from regression_linter.floors import Finding, Floor, Kept, Standing
+from regression_linter.floors import Answer, Finding, Floor, Kept, Standing, Written
 
 
 class Tally(Kept):
@@ -87,6 +87,12 @@ def test_load_reads_back_what_dump_wrote(tmp_path: pathlib.Path) -> None:
     path = tmp_path / "record.json"
     NOW.dump(path)
     assert Tally.load(path) == NOW
+
+
+def test_an_answer_prints_what_it_said_and_returns_its_code(capsys: pytest.CaptureFixture[str]) -> None:
+    answer = Answer(code=1, said="ROSE copies: 1 -> 2", writes=(Written(path="floors/record.json", text="{}\n"),))
+    assert answer.shown() == 1 and capsys.readouterr().out == "ROSE copies: 1 -> 2\n"
+    assert answer.writes[0].path == "floors/record.json" and Answer(code=0, said="").writes == ()
 
 
 def test_the_flags_are_one_at_a_time() -> None:

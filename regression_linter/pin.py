@@ -101,10 +101,11 @@ class Pin:
 
         Raises:
             StaleEngine: When the installed package is not the pinned commit, naming both and the command that
-                installs the pinned one.
+                installs the pinned one. That command forces the install: pip keeps an installed distribution
+                whose version is the one asked for, whatever commit it came from.
         """
         pinned = cls.pinned(pin_file)
         installed = cls.installed()
         if installed != pinned:
             raise StaleEngine(f"the pin names {pinned}, and the installed package is {installed or 'from no commit'}; "
-                              f"install the pinned one: pip install -r {pin_file}")
+                              f"install the pinned one: pip install --force-reinstall --no-deps -r {pin_file}")

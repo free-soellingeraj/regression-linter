@@ -1,3 +1,48 @@
 # regression-linter
 
 The regression linter is a CI tool that helps solve shotgun surgery and concept duplication.  The approach produces a set of metrics drawn from code quality and engineering literature that are related to specific antipatterns.  AI coding systems are better at regressing variables than they are at following if/then statements.  This library solves the problem of AI slop by providing a set of quantitative metrics the AI can use to attack anti-patterns in a more direct manner versus traditional linters and CI.
+
+## Install
+
+The package is installed from this repository by commit; it is not on PyPI.
+
+    pip install "regression_linter @ git+<this repository's address>@<commit>"
+
+A repository that uses it pins that one line in a requirements file of its own, and refuses any other installed
+commit: `regression_linter.pin.Pin.enforce(<that file>)` raises `StaleEngine`, naming both commits and the command
+that installs the pinned one.
+
+## The package hands back text; the repository writes it
+
+The package reads nothing of a repository from a constant and writes no file of it. A repository describes itself
+once, in a settings module of its own, from the models of `regression_linter.config` and of each tool. Each command
+line answers with an `Answer`: what it said, its exit code, and the files (`Written`) the repository's own script
+writes.
+
+## The coupling gate: shotgun surgery, as a state of the tree
+
+`regression_linter.coupling.metrics` reads each component (Python, TypeScript or Swift) into a graph of which file
+depends on which, and keeps its numbers in a record the repository holds: propagation cost, cycles, imports across
+a boundary, every file that names a table or a closed set, and every place that lists a set's members.
+
+    import sys
+
+    from regression_linter.coupling.metrics import Cli
+
+    from settings import COUPLING, REPOSITORY, SURVEYED   # the repository's own Keeping, Repository and Surveyed
+
+    answer = Cli.main(sys.argv[1:], REPOSITORY, SURVEYED, COUPLING, "floors/coupling.schema.json")
+    for written in answer.writes:
+        (REPOSITORY.root / written.path).write_text(written.text, encoding="utf-8")
+    sys.exit(answer.shown())
+
+| Flag | Does |
+|---|---|
+| `--write` | hands back the record and its schema, to be written |
+| `--check` | exit 1 when either file is not what the tree makes |
+| `--base [REF]` | compares the working tree with REF, or with where HEAD's change started; exit 1 when a gated number got worse |
+| `--sites [NAME]` | the tables and closed sets with the most edit sites, or the one named NAME, with their files |
+
+Each number carries its rule on its field (which way is better; whether a worse value fails the change or is only
+reported) and its `Metric` beside its model: the antipattern it measures, the published work it is drawn from, how
+to drive it down, and what is no fix (`regression_linter.metrics`).

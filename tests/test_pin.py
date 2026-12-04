@@ -57,4 +57,5 @@ def test_enforce_refuses_a_package_installed_from_a_folder(tmp_path: pathlib.Pat
     with pytest.raises(StaleEngine) as refused:
         Pin.enforce(path)
     said = str(refused.value)
-    assert PINNED in said and "from no commit" in said and "pip install -r " + str(path) in said
+    assert PINNED in said and "from no commit" in said
+    assert "pip install --force-reinstall --no-deps -r " + str(path) in said
