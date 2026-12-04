@@ -61,7 +61,8 @@ caller's choice.
 
 ## Settings
 
-None are needed. A repository may say more in its `pyproject.toml`:
+None are needed. The defaults, and every other fixed value of the code, are in `regression_linter/settings.py`. A
+repository may say more in its `pyproject.toml`:
 
     [tool.regression-linter]
     extend-exclude = ["vendor/", "web/lib/strings.ts"]   # left out besides the defaults

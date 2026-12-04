@@ -1,8 +1,8 @@
 """DICTIONARY ARGUMENTS: every parameter typed as a dictionary.
 
 A dictionary handed to a function is a domain model with no name: nothing says which keys it has, and nothing checks
-them. A parameter is counted when its annotation names a dictionary type anywhere in it (`DICTIONARIES`): alone,
-beside `None`, or inside a list, a tuple or an iterable. Every `def` and `async def` of a module counts, at any
+them. A parameter is counted when its annotation names a dictionary type anywhere in it (`DICTIONARIES.dictionaries`):
+alone, beside `None`, or inside a list, a tuple or an iterable. Every `def` and `async def` of a module counts, at any
 depth; `*args` and `**kwargs` are not parameters here.
 
 Each is one of three kinds (`Kind`), by the outermost dictionary its annotation names:
@@ -26,6 +26,7 @@ from typing import ClassVar
 from quality.area import Area, Measured, Tree
 from regression_linter.floors import Frozen
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
+from regression_linter.settings import DICTIONARIES
 
 #: What the count of parameters typed as a dictionary with no shape says of itself.
 NO_SHAPE = Metric(
@@ -33,12 +34,9 @@ NO_SHAPE = Metric(
     advice="say the shape: a model with named, typed fields in place of the dictionary",
     not_a_fix="a type alias for the same dictionary, or `Mapping[str, Any]` in place of `dict`")
 
-#: The names a dictionary type is written under.
-DICTIONARIES = frozenset({"dict", "Dict", "Mapping", "MutableMapping", "OrderedDict", "defaultdict",
-                          "MappingProxyType"})
 #: What a value is when it says no shape of ours: text, numbers, anything at all, and containers of them.
 LOOSE = frozenset({"Any", "object", "str", "int", "float", "bool", "bytes", "None", "list", "List", "tuple",
-                   "Tuple", "set", "frozenset", "Sequence", "Iterable", *DICTIONARIES})
+                   "Tuple", "set", "frozenset", "Sequence", "Iterable", *DICTIONARIES.dictionaries})
 
 
 class Kind(StrEnum):
@@ -120,9 +118,9 @@ class Annotation:
         while waiting:
             each = waiting.pop(0)
             match each:
-                case ast.Subscript(value=head) if cls.name(head) in DICTIONARIES:
+                case ast.Subscript(value=head) if cls.name(head) in DICTIONARIES.dictionaries:
                     return each
-                case ast.Name() | ast.Attribute() if cls.name(each) in DICTIONARIES:
+                case ast.Name() | ast.Attribute() if cls.name(each) in DICTIONARIES.dictionaries:
                     return each
                 case ast.Attribute():
                     continue                                         # a module's prefix names no type

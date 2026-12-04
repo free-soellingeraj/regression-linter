@@ -22,6 +22,7 @@ from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
+from regression_linter.settings import REGEXES
 
 #: What the count of regex sites says of itself.
 SITES = Metric(
@@ -30,17 +31,6 @@ SITES = Metric(
            "meaning; keep a pattern only where the format is the pattern",
     not_a_fix="building the pattern at run time, or matching by hand with string methods")
 
-#: The `re`/`regex` functions that take a pattern. `escape` authors nothing; `purge` takes none.
-RE_FUNCS: frozenset[str] = frozenset(
-    {"compile", "search", "match", "fullmatch", "findall", "finditer", "sub", "subn", "split"})
-#: The modules whose functions above are regex engines.
-RE_MODULES: frozenset[str] = frozenset({"re", "regex"})
-#: SQLAlchemy `.op(...)` operators that hand their right-hand side to Postgres as a POSIX regex.
-DB_REGEX_OPS: frozenset[str] = frozenset({"~", "~*", "!~", "!~*"})
-#: SQLAlchemy column methods whose first argument is a regex.
-DB_REGEX_METHODS: frozenset[str] = frozenset({"regexp_match", "regexp_replace"})
-#: A pattern longer than this is cut in the key and suffixed with a digest of the whole.
-KEY_PATTERN_CHARS = 60
 
 
 @dataclasses.dataclass(frozen=True)
@@ -68,11 +58,11 @@ def _short(text: str, n: int) -> str:
 
 
 def key_of(path: str, qualname: str, func: str, pattern: str) -> str:
-    """`path::qualname::func::pattern`, the pattern cut to `KEY_PATTERN_CHARS` plus a digest."""
+    """`path::qualname::func::pattern`, the pattern cut to `REGEXES.key_pattern_chars` plus a digest."""
     flat = pattern.replace("\n", "\\n")
-    if len(flat) > KEY_PATTERN_CHARS:
+    if len(flat) > REGEXES.key_pattern_chars:
         digest = hashlib.sha1(pattern.encode("utf-8")).hexdigest()[:8]
-        flat = f"{flat[:KEY_PATTERN_CHARS]}…{digest}"
+        flat = f"{flat[:REGEXES.key_pattern_chars]}…{digest}"
     return f"{path}::{qualname}::{func}::{flat}"
 
 
@@ -89,12 +79,12 @@ class _Scope:
         for node in tree.body:
             if isinstance(node, ast.Import):
                 for a in node.names:
-                    if a.name in RE_MODULES:
+                    if a.name in REGEXES.re_modules:
                         self.re_aliases.add(a.asname or a.name)
             elif isinstance(node, ast.ImportFrom):
-                if node.module in RE_MODULES:
+                if node.module in REGEXES.re_modules:
                     for a in node.names:
-                        if a.name in RE_FUNCS:
+                        if a.name in REGEXES.re_funcs:
                             self.re_funcs[a.asname or a.name] = a.name
                 else:
                     for a in node.names:
@@ -111,11 +101,12 @@ def _regex_call(call: ast.Call, scope: _Scope) -> tuple[str, ast.expr | None] | 
     """(`func` label, pattern expression) when `call` hands a pattern to a regex engine."""
     f = call.func
     if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) \
-            and f.value.id in scope.re_aliases and f.attr in RE_FUNCS:
+            and f.value.id in scope.re_aliases and f.attr in REGEXES.re_funcs:
         return f"{f.value.id}.{f.attr}", _first_arg(call, "pattern")
     if isinstance(f, ast.Name) and f.id in scope.re_funcs:
         return f"re.{scope.re_funcs[f.id]}", _first_arg(call, "pattern")
-    if isinstance(f, ast.Attribute) and f.attr in DB_REGEX_METHODS:
+    # SQLAlchemy column methods whose first argument is a regex.
+    if isinstance(f, ast.Attribute) and f.attr in {"regexp_match", "regexp_replace"}:
         return f.attr, _first_arg(call, "pattern")
     if isinstance(f, ast.Call) and isinstance(f.func, ast.Attribute) and f.func.attr == "op" \
             and len(f.args) == 1:
@@ -129,7 +120,8 @@ def _db_ops(expr: ast.expr) -> tuple[str, ...]:
     """The regex operators an `.op(...)` argument can evaluate to: a constant, or a conditional
     between constants (`"~*" if ignore_case else "~"`). Empty when it is not a regex operator."""
     if isinstance(expr, ast.Constant):
-        return (expr.value,) if expr.value in DB_REGEX_OPS else ()
+        # SQLAlchemy `.op(...)` operators that hand their right-hand side to Postgres as a POSIX regex.
+        return (expr.value,) if expr.value in {"~", "~*", "!~", "!~*"} else ()
     if isinstance(expr, ast.IfExp):
         both = _db_ops(expr.body) + _db_ops(expr.orelse)
         return both if len(both) == 2 else ()

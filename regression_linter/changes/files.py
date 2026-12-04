@@ -33,13 +33,10 @@ from regression_linter.readers.languages import Language, Named
 from regression_linter.readers.repo_tree import ChangeKind, RepoTree
 from regression_linter.readers.source_graph import Checkout, Path
 from regression_linter.readers.sources import SourceRule
+from regression_linter.settings import CHANGE_FILES
 
-#: The area of a file directly in the repository's root.
-ROOT_AREA = "(root)"
 #: What makes a file prose.
 DOCS_SUFFIX, DOCS_FOLDER = ".md", "docs/"
-#: A change over this many files is left out of the yardstick, as too wide to say anything of one change.
-WIDEST = 200
 
 
 class Touch(StrEnum):
@@ -105,8 +102,8 @@ class Spread(Frozen):
 
     def counted(self) -> bool:
         """Whether the yardstick counts it: it changes a Python, Swift or TypeScript file, and no more than
-        `WIDEST` files."""
-        return any(t.language is not None for t in self.touched) and len(self.touched) <= WIDEST
+        `CHANGE_FILES.widest` files."""
+        return any(t.language is not None for t in self.touched) and len(self.touched) <= CHANGE_FILES.widest
 
 
 class Unknown(Exception):
@@ -247,7 +244,7 @@ class Classes:
         parts = pathlib.PurePosixPath(path).parts
         if parts[0] in self.changes.roots and len(parts) > 2:
             return SourceRule.top_folder(path)
-        return parts[0] if len(parts) > 1 else ROOT_AREA
+        return parts[0] if len(parts) > 1 else "(root)"
 
     @staticmethod
     def language(path: Path) -> Language | None:

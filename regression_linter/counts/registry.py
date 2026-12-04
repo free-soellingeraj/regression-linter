@@ -21,8 +21,6 @@ from regression_linter.counts import Count, Moved, Names, Numbers, Reading
 from regression_linter.floors import Frozen
 from regression_linter.readers.repo_tree import RepoTree
 
-#: The checkout's folder in its scratch folder.
-CHECKED_OUT = "tree"
 
 
 class Unread(Exception):
@@ -124,7 +122,7 @@ class Elsewhere:
             The folder.
         """
         with tempfile.TemporaryDirectory(prefix="counts-") as scratch:
-            folder = pathlib.Path(scratch) / CHECKED_OUT
+            folder = pathlib.Path(scratch) / "tree"
             Elsewhere.git(tree, "worktree", "add", "--detach", str(folder), sha)
             try:
                 yield folder

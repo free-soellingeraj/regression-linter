@@ -14,13 +14,14 @@ import pytest
 
 from regression_linter.changes.files import FileClass, Touch, Touched
 from regression_linter.changes.made_of import Diff, Kind, PythonLines, Row, SwiftLines, Tallying, TypeScriptLines
-from regression_linter.changes.profile import (END, END_MARK, HEADING, ChangeProfile, Description, Markdown, Profile,
-                                               PullRequest, PullRequests, Writer, Writers)
+from regression_linter.changes.profile import (END, ChangeProfile, Description, Markdown, Profile, PullRequest,
+                                               PullRequests, Writer, Writers)
 from regression_linter.config import Changes, RepoPath, Repository
 from regression_linter.counts import Count, Moved, Reading, Tally, Unnamed
 from regression_linter.counts.registry import Counts
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
+from regression_linter.settings import PROFILE
 
 PYTHON = '''"""A module."""
 from __future__ import annotations
@@ -262,7 +263,7 @@ def test_the_section_shows_the_counts_that_moved_and_what_got_worse() -> None:
     measure = Moved(number=Number.HOPS, before=391, after=380, touched_before=None, touched_after=None, neutral=True)
     section = Markdown.section(profile(worse, still, measure), "main")
     lines = section.split("\n")
-    assert lines[0] == HEADING and lines[-1] == END
+    assert lines[0] == PROFILE.heading and lines[-1] == END
     assert "| Functions over 25 lines | 104 | 106 | +2 | 1 → 3 |" in lines
     assert "| Mapping sites that copy a column | 391 | 380 | -11 |  |" in lines
     assert not [line for line in lines if "Dataclasses" in line]
@@ -388,7 +389,7 @@ def test_a_pull_request_that_cannot_be_profiled_stops_none_of_the_others(
     monkeypatch.setattr(PullRequests, "edit", staticmethod(edited))
     code = PullRequests.write_all(RepoTree(repo.root), repository, COUNTS, CHANGES)
     said = capsys.readouterr().out.split("\n")
-    assert code == 1 and list(written) == [2] and HEADING in written[2]
+    assert code == 1 and list(written) == [2] and PROFILE.heading in written[2]
     assert said[:3] == ["#1: not written", "#2: wrote its profile", "Not profiled:"]
     assert said[3].startswith("#1: ") and "validation error for Readings" in said[3]
 
@@ -402,7 +403,7 @@ def test_no_pull_request_is_written_for_a_repository_with_no_github_name(
 
 def test_the_section_takes_the_place_of_the_one_there_and_changes_nothing_else() -> None:
     body = "Intro.\n\n## Profile\n\nold\n" + END + "\n\n## After\n\nkept\n"
-    section = f"{HEADING}\n\nnew\n{END}"
+    section = f"{PROFILE.heading}\n\nnew\n{END}"
     replaced = Description.with_section(body, section)
     assert replaced == "Intro.\n\n## Profile\n\nnew\n" + END + "\n\n## After\n\nkept\n"
     assert Description.with_section(replaced, section) == replaced
@@ -411,7 +412,7 @@ def test_the_section_takes_the_place_of_the_one_there_and_changes_nothing_else()
 
 def test_a_section_an_older_version_ended_another_way_is_still_replaced() -> None:
     """Its last line starts as every version's does; what follows the mark is that version's own."""
-    older = f"{END_MARK}: written by an older tool -->"
+    older = f"{PROFILE.end_mark}: written by an older tool -->"
     body = "Intro.\n\n## Profile\n\nold\n" + older + "\n\n## After\n\nkept\n"
-    replaced = Description.with_section(body, f"{HEADING}\n\nnew\n{END}")
+    replaced = Description.with_section(body, f"{PROFILE.heading}\n\nnew\n{END}")
     assert replaced == "Intro.\n\n## Profile\n\nnew\n" + END + "\n\n## After\n\nkept\n"

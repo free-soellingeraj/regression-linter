@@ -17,14 +17,8 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from regression_linter.readers.languages import Language
+from regression_linter.settings import READING
 
-#: What the numbers leave out by default, as ruff's `exclude` is: tests and their helpers, migrations, type
-#: declaration files; and, where `EXCLUDE_GENERATED` holds, the files `.gitattributes` marks generated. A
-#: repository's `exclude` replaces both; its `extend-exclude` adds to them. What git ignores is never read: the tree
-#: is the files git tracks.
-EXCLUDE_DEFAULT = ("tests/", "test/", "__tests__/", "Tests/", "testing/", "test_*.py", "*_test.py", "conftest.py",
-                   "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "*Tests.swift", "migrations/", "*.d.ts")
-EXCLUDE_GENERATED = True
 
 
 class BadSettings(ValueError):
@@ -48,7 +42,7 @@ class Exclusion(BaseModel):
         Returns:
             The default patterns and the generated files' rule.
         """
-        return Exclusion(patterns=EXCLUDE_DEFAULT, generated=EXCLUDE_GENERATED)
+        return Exclusion(patterns=READING.exclude_default, generated=True)
 
     def leaves_out(self, path: str) -> bool:
         """Say whether a file is left out by a pattern.

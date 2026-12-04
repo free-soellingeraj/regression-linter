@@ -25,8 +25,6 @@ from regression_linter.coupling.metrics import (Component, Numbers, PythonCompon
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Checkout
 
-#: The part that is every area.
-ALL = "all"
 
 
 class UnknownPart(ValueError):
@@ -102,10 +100,10 @@ def parts() -> tuple[str, ...]:
     Returns:
         `all`, then each area's name.
     """
-    return (ALL, *Area.registry())
+    return ("all", *Area.registry())
 
 
-def build(root: pathlib.Path, part: str = ALL, settings: Settings | None = None) -> RegressionData:
+def build(root: pathlib.Path, part: str = "all", settings: Settings | None = None) -> RegressionData:
     """Build the regression data of a repository's tree, or of a folder in it. Nothing is written.
 
     Args:
@@ -121,10 +119,10 @@ def build(root: pathlib.Path, part: str = ALL, settings: Settings | None = None)
         UnknownPart: When no area has the part's name.
     """
     areas = Area.registry()
-    if part != ALL and part not in areas:
+    if part != "all" and part not in areas:
         raise UnknownPart(f"no part {part!r}; the parts are {', '.join(parts())}")
     tree = Tree(root, settings)
-    chosen = list(areas.values()) if part == ALL else [areas[part]]
+    chosen = list(areas.values()) if part == "all" else [areas[part]]
     found = sorted((each for area in chosen for each in area.measure(tree)), key=Measured.named)
     return RegressionData(scope=tree.scope, part=part, files=len(tree.paths), unparsed=tree.unparsed,
                           metrics=tuple(found))

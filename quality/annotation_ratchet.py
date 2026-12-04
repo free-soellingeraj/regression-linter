@@ -21,16 +21,13 @@ from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
+from regression_linter.settings import ANNOTATIONS
 
 #: What the count of functions not fully annotated says of itself.
 UNANNOTATED = Metric(
     antipattern=None, source=NO_SOURCE, better=Better.LOWER,
     advice="annotate every parameter and the return, `-> None` included; a route handler's return is exempt",
     not_a_fix="an annotation of `Any` or `object` where the type is known")
-#: Decorator attributes that make a function a FastAPI HTTP route, whose return annotation
-#: FastAPI reads as the response model. Websocket routes are deliberately absent.
-ROUTE_VERBS: frozenset[str] = frozenset(
-    {"get", "post", "put", "patch", "delete", "head", "options", "trace", "api_route"})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -60,7 +57,7 @@ class Signature:
 def _is_route(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     for dec in fn.decorator_list:
         if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
-                and dec.func.attr in ROUTE_VERBS):
+                and dec.func.attr in ANNOTATIONS.route_verbs):
             return True
     return False
 
