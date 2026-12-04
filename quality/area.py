@@ -364,8 +364,9 @@ class Area(ABC):
 
     @staticmethod
     def registry() -> dict[str, Area]:
-        """Every area, by its name: each class extending `Area` in a file of `quality/`, found in the files' syntax
-        and imported (a file of `quality/` that defines none is never imported), and any other already imported.
+        """Every area, by its name: each class extending `Area` in a file of `quality/` or of the `regression_linter`
+        package beside it, found in the files' syntax and imported (a file that defines none is never imported), and
+        any other already imported.
 
         Returns:
             One instance of each, by name, sorted.
@@ -373,13 +374,18 @@ class Area(ABC):
         Raises:
             ValueError: When two areas have one name.
         """
-        folder = pathlib.Path(__file__).parent
-        for path in sorted(folder.glob("*.py")):
-            classes = [node for node in ast.parse(path.read_text(encoding="utf-8")).body
-                       if isinstance(node, ast.ClassDef)
+        here = pathlib.Path(__file__)
+        folders = (here.parent, here.parent.parent / READING.package)
+        files = [path for folder in folders for path in sorted(folder.rglob("*.py")) if path != here]
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            if f"({READING.base})" not in text:
+                continue
+            classes = [node for node in ast.parse(text).body if isinstance(node, ast.ClassDef)
                        and any(isinstance(base, ast.Name) and base.id == READING.base for base in node.bases)]
-            if classes and path.stem != pathlib.Path(__file__).stem:
-                importlib.import_module(f"{__package__}.{path.stem}")
+            if classes:
+                dotted = ".".join(path.relative_to(here.parent.parent).with_suffix("").parts)
+                importlib.import_module(dotted)
         found: dict[str, Area] = {}
         for each in Area.__subclasses__():
             if each.name in found:

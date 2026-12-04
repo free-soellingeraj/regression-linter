@@ -447,6 +447,8 @@ class ModuleSurface(NamedTuple):
     literals: Mapping[str, frozenset[str]]
     #: `(namespace, name)` for each `<namespace>.<name>` its code writes on an `import * as`.
     qualified: frozenset[tuple[str, str]]
+    #: Each closed set it declares at its top level: an `enum`, or a `type` union of string literals.
+    enums: frozenset[str] = frozenset()
 
 
 class TypeScriptReader:
@@ -552,6 +554,8 @@ class SurfaceReading:
         self.everything_from: list[str] = []
         self.declared: set[str] = set()
         self.holding: dict[str, list[Token]] = {}
+        #: The keyword each name was first declared with.
+        self.keywords: dict[str, str] = {}
 
     def at(self, i: int) -> Token:
         """The token at `i`; an empty mark outside the file."""
@@ -577,7 +581,33 @@ class SurfaceReading:
         return ModuleSurface(imports=self.imports, namespaces=self.namespaces, exports=self.exports,
                              everything_from=tuple(self.everything_from), declared=frozenset(self.declared),
                              literals={name: self.literals(name, frozenset()) for name in self.holding},
-                             qualified=self.qualified())
+                             qualified=self.qualified(), enums=self.enums())
+
+    def enums(self) -> frozenset[str]:
+        """Name the closed sets the file declares at its top level: each `enum`, and each `type` that is a union of
+        two or more string literals (`type Size = "small" | "large"`).
+
+        Returns:
+            Their names.
+        """
+        found = [name for name, keyword in self.keywords.items()
+                 if keyword == "enum" or (keyword == "type" and self.literal_union(self.holding.get(name, [])))]
+        return frozenset(found)
+
+    @staticmethod
+    def literal_union(held: Sequence[Token]) -> bool:
+        """Say whether a `type` declaration's text, from after its name, is `=` and a union of string literals.
+
+        Args:
+            held: Its tokens.
+
+        Returns:
+            True for `= "a" | "b"` (a leading `|` allowed), two literals or more and nothing else.
+        """
+        if not held or held[0][:2] != (Lexeme.MARK, "="):
+            return False
+        rest = [token for token in held[1:] if token[:2] != (Lexeme.MARK, "|")]
+        return len(rest) >= 2 and all(kind is Lexeme.TEXT for kind, _, _ in rest)
 
     def from_at(self, i: int) -> str | None:
         """The specifier of a `from "<specifier>"` at `i`; None when there is none."""
@@ -645,6 +675,7 @@ class SurfaceReading:
         if kind is not Lexeme.WORD or keyword in ("declare", "async") or name == "enum":
             return i + 1  # a modifier, `const enum`, or no name: the next word is read on its own
         self.declared.add(name)
+        self.keywords.setdefault(name, keyword)
         if keyword not in SOURCE_GRAPH.ts_holding:
             return i + 2
         end = self.statement_end(i + 2, braced=keyword == "enum")

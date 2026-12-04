@@ -32,6 +32,7 @@ class AreaNames(SettingsGroup):
     structure: str = "structure"
     type_variables: str = "type_variables"
     coupling: str = "coupling"
+    duplication: str = "duplication"
 
 
 class ChangeBaseSettings(SettingsGroup):
@@ -83,6 +84,16 @@ class DataSettings(SettingsGroup):
     all: str = "all"
     #: The key of `[tool.regression-linter]` that names the coupling components.
     components: str = "components"
+
+
+class DispersionSettings(SettingsGroup):
+    """How far the enums and the data models are spread."""
+    #: The standard library's enum classes, by the name a base is written under.
+    enum_bases: frozenset[str] = frozenset({"Enum", "StrEnum", "IntEnum", "Flag", "IntFlag"})
+    #: The name of the group of every language's numbers.
+    all_languages: str = "all"
+    #: The key of `[tool.regression-linter]` that names each kind's homes.
+    homes: str = "homes"
 
 
 class DictionariesSettings(SettingsGroup):
@@ -153,6 +164,8 @@ class ReadingSettings(SettingsGroup):
     generated: str = "linguist-generated"
     #: The name every area's class extends, as the registry reads it in a file's syntax.
     base: str = "Area"
+    #: The package beside `quality/` whose files the registry also reads for areas.
+    package: str = "regression_linter"
     #: What the numbers leave out by default, as ruff's `exclude` is: tests and their helpers, migrations, type
     #: declaration files; and, where `exclude_generated` holds, the files `.gitattributes` marks generated. A
     #: repository's `exclude` replaces both; its `extend-exclude` adds to them. What git ignores is never read: the tree
@@ -427,6 +440,7 @@ COUNTS = CountsSettings()
 COUPLING = CouplingSettings()
 DATA = DataSettings()
 DICTIONARIES = DictionariesSettings()
+DISPERSION = DispersionSettings()
 MADE_OF = MadeOfSettings()
 PIN = PinSettings()
 PROFILE = ProfileSettings()
