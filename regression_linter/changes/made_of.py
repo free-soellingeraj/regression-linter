@@ -12,7 +12,7 @@ import io
 import tokenize
 from abc import ABC, abstractmethod
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, assert_never
 
@@ -20,7 +20,7 @@ from regression_linter.changes.files import FileClass, Sides, Spread, Touched
 from regression_linter.floors import Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Comments, Lexeme, Token, Tokens, TokenWalk
-from regression_linter.settings import MADE_OF
+from regression_linter.settings import SWIFT, TYPESCRIPT
 
 #: Python's tokens that are no code.
 NO_CODE = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT,
@@ -321,6 +321,7 @@ class Pairs:
 
 class BraceLines(TokenWalk, ABC):
     """A Swift or TypeScript file's boilerplate and declarations, from its tokens."""
+    language: ClassVar[Language]
     #: The declaring words; a bodiless declaration ends at the next one.
     DECLARING: ClassVar[frozenset[str]]
 
@@ -424,7 +425,8 @@ class BraceLines(TokenWalk, ABC):
 
 class SwiftLines(BraceLines):
     """A Swift file."""
-    DECLARING = MADE_OF.swift_functions | MADE_OF.swift_types
+    language = Language.SWIFT
+    DECLARING = SWIFT.functions | SWIFT.types
 
     def declaration(self, at: int) -> Span | None:
         """Find the function or type a word declares.
@@ -439,10 +441,10 @@ class SwiftLines(BraceLines):
         word, follows = self.word(at), self.word(ahead)
         if word is None or self.mark(behind) == Mark.DOT:
             return None
-        if word in MADE_OF.swift_functions:
+        if word in SWIFT.functions:
             name = follows if word == "func" and follows is not None else word
             return self.span(at, Kind.FUNCTION, name)
-        if (word in MADE_OF.swift_types and follows is not None
+        if (word in SWIFT.types and follows is not None
                 and follows not in {"var", "let", "static", "final", "override"}):
             return self.span(at, Kind.CLASS, follows)
         return None
@@ -461,7 +463,8 @@ class SwiftLines(BraceLines):
 
 class TypeScriptLines(BraceLines):
     """A TypeScript file: a function is a brace after a named parameter list, or after an arrow bound to a name."""
-    DECLARING = MADE_OF.ts_types
+    language = Language.TYPESCRIPT
+    DECLARING = TYPESCRIPT.types
 
     def declaration(self, at: int) -> Span | None:
         """Find the type a word declares, or the function a brace opens.
@@ -474,7 +477,7 @@ class TypeScriptLines(BraceLines):
         """
         ahead, behind = at + 1, at - 1
         word, follows = self.word(at), self.word(ahead)
-        if word in MADE_OF.ts_types and follows is not None and self.mark(behind) != Mark.DOT:
+        if word in TYPESCRIPT.types and follows is not None and self.mark(behind) != Mark.DOT:
             return self.span(at, Kind.CLASS, follows)
         if self.mark(at) == Mark.OPEN_BRACE:
             return self.function(at)
@@ -585,6 +588,10 @@ class TypeScriptLines(BraceLines):
         return None
 
 
+#: The reading of each language read from its tokens. A language with none here, and no syntax tree, is not read.
+BRACED: Mapping[Language, type[BraceLines]] = {kind.language: kind for kind in (SwiftLines, TypeScriptLines)}
+
+
 class Readers:
     """Which reading a file takes."""
 
@@ -597,19 +604,15 @@ class Readers:
             text: Its text.
 
         Returns:
-            Its lines; None for a file that is no code or test, or in no reader's language.
+            Its lines: Python's from its syntax tree, any other language's from its tokens (`BRACED`); None for a
+            file that is no code or test, or in no reader's language.
         """
         if touched.file not in READ or touched.language is None:
             return None
-        match touched.language:
-            case Language.PYTHON:
-                return PythonLines.of(text)
-            case Language.SWIFT:
-                return SwiftLines(text).read()
-            case Language.TYPESCRIPT:
-                return TypeScriptLines(text).read()
-            case _:
-                assert_never(touched.language)
+        if touched.language is Language.PYTHON:
+            return PythonLines.of(text)
+        braced = BRACED.get(touched.language)
+        return None if braced is None else braced(text).read()
 
 
 class Diff:

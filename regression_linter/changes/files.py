@@ -33,7 +33,7 @@ from regression_linter.readers.languages import Language, Named
 from regression_linter.readers.repo_tree import ChangeKind, RepoTree
 from regression_linter.readers.source_graph import Checkout, Path
 from regression_linter.readers.sources import SourceRule
-from regression_linter.settings import CHANGE_FILES
+from regression_linter.settings import CHANGE_FILES, PYTHON
 
 #: What makes a file prose.
 DOCS_SUFFIX, DOCS_FOLDER = ".md", "docs/"
@@ -181,7 +181,7 @@ class Checks:
         if not paths:
             return frozenset()
         patterns = [part for p in paths for part in ("-e", pathlib.PurePosixPath(p).name)]
-        found = self.tree.grep(["-l", "-F", *patterns, *([self.sha] if self.sha else []), "--", "*.py"])
+        found = self.tree.grep(["-l", "-F", *patterns, *([self.sha] if self.sha else []), "--", "*" + PYTHON.module])
         hits = [line.partition(":")[2] if self.sha else line for line in found.splitlines()]
         checks = [p for p in hits if self.rule.is_test(p) or p.startswith(self.checks)]
         named = frozenset(n for text in self.checkout.texts(checks).values() for n in Named.of(text))
@@ -248,7 +248,7 @@ class Classes:
 
     @staticmethod
     def language(path: Path) -> Language | None:
-        return next((language for language in Language if language.is_code(path)), None)
+        return Language.of(path)
 
 
 class Commits:

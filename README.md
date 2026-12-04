@@ -81,6 +81,19 @@ repository may say more in its `pyproject.toml`:
     domains = "services/shop/shop/domains.py"
     settings = "services/shop/shop/settings.py"
 
+## Languages
+
+Python, TypeScript and Swift. Each has one config, its group in `regression_linter/settings.py` (`PYTHON`,
+`TYPESCRIPT`, `SWIFT`): the suffixes of its files, what its tests are called, what of it is left out by default, and
+the words its readers look for. What is one language's is written there and nowhere else.
+
+Another language is its name in `Language` and its line in `CONFIGS` (`regression_linter/readers/languages.py`), and
+its group in the settings. With those its files are read and counted, its tests are left out, and
+`structure.text_key_reads`, which reads tokens alone, reads it. A measure that reads a language's syntax keeps one
+reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `COMPONENTS` for
+`coupling.*`. A language is read by that measure once it has a reader there. The other metrics read Python's syntax
+tree.
+
 ## `quality/`
 
 `quality/` is the original tooling, from the repository it was written for, with that repository's records. Six of

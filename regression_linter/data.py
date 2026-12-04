@@ -19,10 +19,8 @@ from enum import StrEnum
 from typing import ClassVar
 
 from quality.area import Area, Measured, RegressionData, Tree, text
-from quality.table import ComponentSetting, Settings
-from regression_linter.coupling.metrics import (Component, Numbers, PythonComponent, Survey, Surveyed, SwiftComponent,
-                                                TypeScriptComponent)
-from regression_linter.readers.languages import Language
+from quality.table import BadSettings, ComponentSetting, Settings
+from regression_linter.coupling.metrics import COMPONENTS, Component, Numbers, Survey, Surveyed
 from regression_linter.readers.source_graph import Checkout
 
 
@@ -83,15 +81,16 @@ class CouplingArea(Area):
             name: Its name, as a member of the repository's set of components.
 
         Returns:
-            The component.
+            The component, of its language's kind (`COMPONENTS`), which takes of the setting what it reads.
+
+        Raises:
+            BadSettings: When the coupling numbers have no reader for its language.
         """
-        match given.language:
-            case Language.PYTHON:
-                return PythonComponent(name=name, folders=given.folders, import_roots=given.import_roots)
-            case Language.TYPESCRIPT:
-                return TypeScriptComponent(name=name, folders=given.folders, app=given.app)
-            case Language.SWIFT:
-                return SwiftComponent(name=name, folders=given.folders)
+        kind = COMPONENTS.get(given.language)
+        if kind is None:
+            raise BadSettings(f"component {given.name}: the coupling numbers read {', '.join(sorted(COMPONENTS))}, "
+                              f"not {given.language}")
+        return kind(name=name, **given.model_dump(exclude={"name", "language"}))
 
 
 def parts() -> tuple[str, ...]:

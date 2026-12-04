@@ -42,7 +42,7 @@ from quality.area import Area, Measured, Tree
 from quality.table import Application, ModuleKind, Structure
 from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
-from regression_linter.settings import ANNOTATIONS, STRUCTURE
+from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, TYPESCRIPT
 
 
 #: What a literal, or arithmetic of literals, works out to (`RepeatedConstants`), and the arithmetic, by Python's own
@@ -73,13 +73,6 @@ class Measure(StrEnum):
     TEXT_KEYED_DICTIONARIES = "text_keyed_dictionaries"
     REPEATED_CONSTANTS = "repeated_constants"
     TEXT_KEY_READS = "text_key_reads"
-
-
-#: A file's language by its suffix; anything else in the population is Python.
-SUFFIX_LANGUAGE: Mapping[str, Language] = {".ts": Language.TYPESCRIPT, ".tsx": Language.TYPESCRIPT,
-                                           ".swift": Language.SWIFT}
-
-
 
 
 BUILTIN_NAMES = frozenset(dir(builtins))
@@ -167,7 +160,8 @@ class Source(BaseModel):
 
     @functools.cached_property
     def language(self) -> Language:
-        return SUFFIX_LANGUAGE.get(pathlib.PurePosixPath(self.path).suffix, Language.PYTHON)
+        """The language that measures the file; a file no language's suffixes name is Python (a script)."""
+        return Language.measured(self.path) or Language.PYTHON
 
     @functools.cached_property
     def tree(self) -> ast.Module:
@@ -176,7 +170,7 @@ class Source(BaseModel):
 
     @functools.cached_property
     def is_package(self) -> bool:
-        return pathlib.PurePosixPath(self.path).name == "__init__.py"
+        return pathlib.PurePosixPath(self.path).name == PYTHON.package
 
     @functools.cached_property
     def dotted(self) -> str:
@@ -185,7 +179,7 @@ class Source(BaseModel):
         root = self.application.import_root
         rel = pathlib.PurePosixPath(self.path)
         rel = rel if root in (".", "") else rel.relative_to(root)
-        parts = rel.with_suffix("").parts if rel.suffix == ".py" else rel.parts
+        parts = rel.with_suffix("").parts if rel.suffix == PYTHON.module else rel.parts
         named = parts[:-1] if self.is_package else parts
         return ".".join(named)
 
@@ -534,16 +528,9 @@ class TypeScriptLexer(Lexer):
             case TsToken.NAME:
                 before = statements[at - 1][2] if at else ""
                 after = statements[at + 1][2] if at + 1 < len(statements) else ""
-                # TypeScript's reserved and contextual keywords; not one where it is a member's name, after an
-                # access or before a key's colon (or `?:`).
-                is_keyword = (text in {
-                    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
-                    "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false",
-                    "finally", "for", "from", "function", "if", "implements", "import", "in", "infer", "instanceof",
-                    "interface", "is", "keyof", "let", "namespace", "new", "null", "of", "private", "protected",
-                    "public", "readonly", "return", "satisfies", "static", "super", "switch", "this", "throw",
-                    "true", "try", "type", "typeof", "undefined", "unique", "var", "void", "while", "with", "yield"}
-                    and before not in {".", "?."} and after not in {":", "?"})
+                # A keyword, but not where it is a member's name: after an access or before a key's colon (or `?:`).
+                is_keyword = (text in TYPESCRIPT.keywords
+                              and before not in {".", "?."} and after not in {":", "?"})
                 return Lexer.word(row, text, is_keyword), depth
             case _:
                 # TypeScript's braces open blocks as well as objects, so only these count as brackets for `=`.
@@ -560,7 +547,7 @@ class TypeScriptLexer(Lexer):
                      if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == ("export", "const")
                      and toks[2][0] is TsToken.NAME and toks[3][1] == STRUCTURE.assignment
                      and toks[4][0] is TsToken.STRING
-                     and (len(toks) == 5 or toks[5][1] == STRUCTURE.ts_statement_end)}
+                     and (len(toks) == 5 or toks[5][1] == TYPESCRIPT.statement_end)}
         at = 0
         while at < len(raw):
             row, kind, text = raw[at]
@@ -569,10 +556,10 @@ class TypeScriptLexer(Lexer):
             if (kind is TsToken.NAME and text == "import" and starts_line
                     and follower not in {"(", "."}):
                 while at < len(raw) and raw[at][1] is not TsToken.STRING \
-                        and raw[at][2] != STRUCTURE.ts_statement_end:
+                        and raw[at][2] != TYPESCRIPT.statement_end:
                     at += 1
                 at += 1
-                if at < len(raw) and raw[at][2] == STRUCTURE.ts_statement_end:
+                if at < len(raw) and raw[at][2] == TYPESCRIPT.statement_end:
                     at += 1
                 continue
             if row not in data_rows:
@@ -647,7 +634,9 @@ class Population(BaseModel):
         names: set[str] = set()
         for app in self.structure.applications:
             root = self.root / app.import_root
-            names |= {p.stem for p in root.glob("*.py")} | {p.parent.name for p in root.glob("*/__init__.py")}
+            held = sorted(root.iterdir()) if root.is_dir() else []
+            names |= {p.stem for p in held if p.suffix == PYTHON.module}
+            names |= {p.name for p in held if (p / PYTHON.package).is_file()}
         ours = names - sys.stdlib_module_names
         return frozenset(ours)
 
@@ -660,8 +649,9 @@ class Population(BaseModel):
         if dotted in self.modules:
             return True
         rel = pathlib.Path(*dotted.split("."))
-        found = [(self.root / app.import_root / rel).with_suffix(".py").is_file()
-                 or (self.root / app.import_root / rel / "__init__.py").is_file() for app in self.structure.applications]
+        found = [(self.root / app.import_root / rel).with_suffix(PYTHON.module).is_file()
+                 or (self.root / app.import_root / rel / PYTHON.package).is_file()
+                 for app in self.structure.applications]
         return any(found)
 
     @functools.cached_property
