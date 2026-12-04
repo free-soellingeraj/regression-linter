@@ -1,0 +1,2697 @@
+{
+ "prototypes/app/Sources/MatterBoard/AccountScopedSource.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoard/AppVersion.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoard/Auth.swift": {
+  "text_key_reads": 9
+ },
+ "prototypes/app/Sources/MatterBoard/ContactDelta.swift": {
+  "text_key_reads": 2
+ },
+ "prototypes/app/Sources/MatterBoard/CoverageBackfill.swift": {
+  "text_key_reads": 2
+ },
+ "prototypes/app/Sources/MatterBoard/EmailSignIn.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoard/GmailReader.swift": {
+  "text_key_reads": 68
+ },
+ "prototypes/app/Sources/MatterBoard/GoogleAccount.swift": {
+  "text_key_reads": 2
+ },
+ "prototypes/app/Sources/MatterBoard/GoogleCalendarReader.swift": {
+  "text_key_reads": 35
+ },
+ "prototypes/app/Sources/MatterBoard/GoogleContactsReader.swift": {
+  "text_key_reads": 17
+ },
+ "prototypes/app/Sources/MatterBoard/GoogleSignIn.swift": {
+  "text_key_reads": 19
+ },
+ "prototypes/app/Sources/MatterBoard/GoogleTokenManager.swift": {
+  "text_key_reads": 6
+ },
+ "prototypes/app/Sources/MatterBoard/IngestDelivery.swift": {
+  "text_key_reads": 4
+ },
+ "prototypes/app/Sources/MatterBoard/InstallLocation.swift": {
+  "text_key_reads": 2
+ },
+ "prototypes/app/Sources/MatterBoard/LocalDBSource.swift": {
+  "text_key_reads": 8
+ },
+ "prototypes/app/Sources/MatterBoard/LocalIdentity.swift": {
+  "text_key_reads": 4
+ },
+ "prototypes/app/Sources/MatterBoard/MS365SignIn.swift": {
+  "text_key_reads": 8
+ },
+ "prototypes/app/Sources/MatterBoard/MatterBoardApp.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoard/OwnerKey.swift": {
+  "text_key_reads": 4
+ },
+ "prototypes/app/Sources/MatterBoard/Reauth.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoard/SealedIngest.swift": {
+  "text_key_reads": 9
+ },
+ "prototypes/app/Sources/MatterBoard/SignInModel.swift": {
+  "text_key_reads": 2
+ },
+ "prototypes/app/Sources/MatterBoard/SourcesModel.swift": {
+  "text_key_reads": 2
+ },
+ "prototypes/app/Sources/MatterBoard/TelegramAccount.swift": {
+  "text_key_reads": 4
+ },
+ "prototypes/app/Sources/MatterBoard/TelegramSessionHealth.swift": {
+  "text_key_reads": 3
+ },
+ "prototypes/app/Sources/MatterBoard/TelegramSignIn.swift": {
+  "text_key_reads": 4
+ },
+ "prototypes/app/Sources/MatterBoard/Updates.swift": {
+  "text_key_reads": 7
+ },
+ "prototypes/app/Sources/MatterBoardSealed/EnvelopeBuilder.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoardSealed/IngestEvents.swift": {
+  "text_key_reads": 1
+ },
+ "prototypes/app/Sources/MatterBoardSealed/SealedProxy.swift": {
+  "text_key_reads": 7
+ },
+ "prototypes/app/Sources/MatterBoardVaultCheck/main.swift": {
+  "text_key_reads": 6
+ },
+ "prototypes/connectors/_shared/attachments.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "free_function_lines": 26,
+  "late_imports": 1,
+  "string_formats": 1,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 3
+ },
+ "prototypes/connectors/_shared/capabilities.py": {
+  "calculations_in_calls": 13,
+  "constants_outside_settings": 7,
+  "dataclasses": 1,
+  "free_function_lines": 38,
+  "string_formats": 14,
+  "text_key_reads": 5,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 7
+ },
+ "prototypes/connectors/_shared/card_rows.py": {
+  "text_keyed_dictionaries": 4,
+  "undocumented_arguments": 8
+ },
+ "prototypes/connectors/_shared/connector.py": {
+  "calculations_in_calls": 16,
+  "constants_outside_settings": 13,
+  "dataclasses": 3,
+  "free_function_lines": 171,
+  "late_imports": 2,
+  "long_functions": 3,
+  "string_formats": 1,
+  "text_key_reads": 6,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 42
+ },
+ "prototypes/connectors/_shared/connector_events.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 5,
+  "string_formats": 8,
+  "text_keyed_dictionaries": 6,
+  "undocumented_arguments": 18
+ },
+ "prototypes/connectors/_shared/ingest_delivery.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 6,
+  "free_function_lines": 204,
+  "late_imports": 3,
+  "long_functions": 4,
+  "string_formats": 4,
+  "text_key_reads": 12,
+  "text_keyed_dictionaries": 11,
+  "undocumented_arguments": 9
+ },
+ "prototypes/connectors/_shared/lifecycle.py": {
+  "constants_outside_settings": 2,
+  "free_function_lines": 29,
+  "late_imports": 2,
+  "repeated_constants": 1,
+  "text_keyed_dictionaries": 4,
+  "undocumented_arguments": 4
+ },
+ "prototypes/connectors/_shared/reactions.py": {
+  "constants_outside_settings": 1,
+  "free_function_lines": 27,
+  "late_imports": 1,
+  "repeated_constants": 1,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 2
+ },
+ "prototypes/connectors/_shared/read_only_guard.py": {
+  "calculations_in_calls": 49,
+  "constants_outside_settings": 5,
+  "long_functions": 2,
+  "string_formats": 33,
+  "undocumented_arguments": 30
+ },
+ "prototypes/connectors/gdrive/gdrive_connector.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 4,
+  "free_function_lines": 79,
+  "string_formats": 1,
+  "text_key_reads": 30,
+  "text_keyed_dictionaries": 9,
+  "undocumented_arguments": 2
+ },
+ "prototypes/connectors/ms365/ms365_connector.py": {
+  "calculations_in_calls": 60,
+  "constants_outside_settings": 24,
+  "free_function_lines": 879,
+  "late_imports": 7,
+  "long_functions": 8,
+  "repeated_constants": 1,
+  "string_formats": 40,
+  "text_key_reads": 222,
+  "text_keyed_dictionaries": 77,
+  "undocumented_arguments": 84
+ },
+ "prototypes/connectors/slack/slack_connector.py": {
+  "calculations_in_calls": 18,
+  "constants_outside_settings": 19,
+  "free_function_lines": 4,
+  "late_imports": 6,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "string_formats": 7,
+  "text_key_reads": 79,
+  "text_keyed_dictionaries": 39,
+  "undocumented_arguments": 47
+ },
+ "prototypes/connectors/telegram/telegram_connector.py": {
+  "calculations_in_calls": 65,
+  "constants_outside_settings": 13,
+  "duplicated_lines": 94,
+  "free_function_lines": 1087,
+  "late_imports": 15,
+  "long_functions": 13,
+  "repeated_constants": 5,
+  "string_formats": 24,
+  "text_key_reads": 81,
+  "text_keyed_dictionaries": 36,
+  "undocumented_arguments": 63
+ },
+ "prototypes/connectors/whatsapp-local/whatsapp_local.py": {
+  "calculations_in_calls": 17,
+  "constants_outside_settings": 10,
+  "free_function_lines": 129,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "string_formats": 25,
+  "text_key_reads": 47,
+  "text_keyed_dictionaries": 9,
+  "undocumented_arguments": 22
+ },
+ "prototypes/local/canary.py": {
+  "calculations_in_calls": 110,
+  "constants_outside_settings": 22,
+  "long_functions": 2,
+  "repeated_constants": 9,
+  "string_formats": 50,
+  "text_key_reads": 71,
+  "text_keyed_dictionaries": 14,
+  "undocumented_arguments": 30
+ },
+ "prototypes/local/canary_mailbox.py": {
+  "calculations_in_calls": 32,
+  "constants_outside_settings": 24,
+  "repeated_constants": 2,
+  "string_formats": 21,
+  "undocumented_arguments": 17
+ },
+ "prototypes/local/canary_ways_in.py": {
+  "calculations_in_calls": 51,
+  "constants_outside_settings": 16,
+  "long_functions": 2,
+  "repeated_constants": 7,
+  "string_formats": 38,
+  "text_key_reads": 9,
+  "text_keyed_dictionaries": 14,
+  "undocumented_arguments": 23
+ },
+ "prototypes/local/mb": {
+  "calculations_in_calls": 360,
+  "constants_outside_settings": 83,
+  "long_functions": 12,
+  "repeated_constants": 21,
+  "string_formats": 236,
+  "text_key_reads": 480,
+  "text_keyed_dictionaries": 156,
+  "undocumented_arguments": 153
+ },
+ "prototypes/local/mb_device.py": {
+  "calculations_in_calls": 80,
+  "constants_outside_settings": 22,
+  "long_functions": 3,
+  "repeated_constants": 7,
+  "string_formats": 56,
+  "text_key_reads": 9,
+  "text_keyed_dictionaries": 41,
+  "undocumented_arguments": 106
+ },
+ "prototypes/matter-web/app/bio/page.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/app/enterprise/page.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/app/layout.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/app/mirror/account/page.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/app/mirror/calendars/page.tsx": {
+  "duplicated_lines": 6
+ },
+ "prototypes/matter-web/app/mirror/contacts/page.tsx": {
+  "duplicated_lines": 10
+ },
+ "prototypes/matter-web/app/mirror/enterprise/page.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/app/mirror/fonts.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/app/mirror/mail/page.tsx": {
+  "duplicated_lines": 10
+ },
+ "prototypes/matter-web/app/page.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/app/s/[set]/page.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/AccountBadge.tsx": {
+  "duplicated_lines": 53,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/AiProcessingConsent.tsx": {
+  "string_formats": 8
+ },
+ "prototypes/matter-web/components/AppFrame.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/AssistantTurn.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/BoardCard.tsx": {
+  "duplicated_lines": 21,
+  "string_formats": 18
+ },
+ "prototypes/matter-web/components/BoardColumns.tsx": {
+  "string_formats": 9
+ },
+ "prototypes/matter-web/components/BoardColumnsPage.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/BoardMatterPane.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/BoardOutlineView.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/BoardSearch.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/BoardShell.tsx": {
+  "string_formats": 11
+ },
+ "prototypes/matter-web/components/BoardStateToggles.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/BoardViewSwitch.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/Build.tsx": {
+  "string_formats": 11
+ },
+ "prototypes/matter-web/components/CalendarEventCard.tsx": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/components/CardMenu.tsx": {
+  "duplicated_lines": 41,
+  "string_formats": 12
+ },
+ "prototypes/matter-web/components/CardStream.tsx": {
+  "duplicated_lines": 8,
+  "string_formats": 7
+ },
+ "prototypes/matter-web/components/ClaudeAccount.tsx": {
+  "string_formats": 10
+ },
+ "prototypes/matter-web/components/ConfirmWithCode.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/ConfirmWithGoogle.tsx": {
+  "duplicated_lines": 11
+ },
+ "prototypes/matter-web/components/Connect.tsx": {
+  "duplicated_lines": 11,
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/ContactReferenceCard.tsx": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/components/ControlBar.tsx": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/components/ConversationBubble.tsx": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/components/ConversationSection.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/Corrections.tsx": {
+  "duplicated_lines": 58,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/DeleteAllMatters.tsx": {
+  "string_formats": 5
+ },
+ "prototypes/matter-web/components/DeliverableCard.tsx": {
+  "duplicated_lines": 6,
+  "string_formats": 6
+ },
+ "prototypes/matter-web/components/DependentSwitcher.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/DetailDock.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/DetailHeader.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/Details.tsx": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/components/DraftSheet.tsx": {
+  "duplicated_lines": 23,
+  "string_formats": 7
+ },
+ "prototypes/matter-web/components/HistoryCopyButton.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/ItemLines.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/LaneLayer.tsx": {
+  "string_formats": 9
+ },
+ "prototypes/matter-web/components/LineageOverlay.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/Markdown.tsx": {
+  "duplicated_lines": 14,
+  "string_formats": 9
+ },
+ "prototypes/matter-web/components/MatterBoardByline.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/MatterBoardErrorPage.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/MatterChatPanel.tsx": {
+  "duplicated_lines": 25,
+  "string_formats": 5
+ },
+ "prototypes/matter-web/components/MatterDefinition.tsx": {
+  "duplicated_lines": 18,
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/MatterFiles.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/MessageList.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/MessageMedia.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/MessagePanel.tsx": {
+  "duplicated_lines": 6,
+  "string_formats": 5
+ },
+ "prototypes/matter-web/components/NarrativeLine.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/NewMatter.tsx": {
+  "duplicated_lines": 6
+ },
+ "prototypes/matter-web/components/NotepadSheet.tsx": {
+  "duplicated_lines": 8,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/ObligationWord.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/OnboardingSystemGraphic.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/OriginMark.tsx": {
+  "duplicated_lines": 11,
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/PeopleRecord.tsx": {
+  "duplicated_lines": 12,
+  "string_formats": 67
+ },
+ "prototypes/matter-web/components/ReferencePanel.tsx": {
+  "string_formats": 15
+ },
+ "prototypes/matter-web/components/RunTrace.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/Scrubber.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/SetConfig.tsx": {
+  "string_formats": 10
+ },
+ "prototypes/matter-web/components/SetTabs.tsx": {
+  "duplicated_lines": 16,
+  "string_formats": 31
+ },
+ "prototypes/matter-web/components/Setup.tsx": {
+  "duplicated_lines": 44,
+  "string_formats": 13
+ },
+ "prototypes/matter-web/components/SetupProgress.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/StreamFinder.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/TelegramReach.tsx": {
+  "string_formats": 6
+ },
+ "prototypes/matter-web/components/TermsStep.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/ThreadFix.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/ThreadPanel.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/ThreadsTogether.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/Ticker.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/Timeline.tsx": {
+  "duplicated_lines": 8,
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/TopicsRail.tsx": {
+  "string_formats": 5
+ },
+ "prototypes/matter-web/components/UserPicker.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/chips/MatterChip.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/chips/PersonChip.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/mirror/Account.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/AccountMenu.tsx": {
+  "duplicated_lines": 7
+ },
+ "prototypes/matter-web/components/mirror/Attestation.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/Calendars.tsx": {
+  "duplicated_lines": 29,
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/Contacts.tsx": {
+  "duplicated_lines": 49,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/mirror/ControlPage.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/mirror/Controller.tsx": {
+  "string_formats": 5
+ },
+ "prototypes/matter-web/components/mirror/DashAi.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/DashParts.tsx": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/mirror/DiagramParts.tsx": {
+  "string_formats": 11
+ },
+ "prototypes/matter-web/components/mirror/LandingDiagram.tsx": {
+  "string_formats": 39
+ },
+ "prototypes/matter-web/components/mirror/Mail.tsx": {
+  "duplicated_lines": 34
+ },
+ "prototypes/matter-web/components/mirror/MirrorShell.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/ObligationLog.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/SealedBoardSource.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/components/mirror/SealedPeopleSource.ts": {
+  "string_formats": 5,
+  "text_key_reads": 2
+ },
+ "prototypes/matter-web/components/mirror/Sharing.tsx": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/components/mirror/TriageLog.tsx": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/components/mirror/matterReads.ts": {
+  "text_key_reads": 1
+ },
+ "prototypes/matter-web/components/mirror/useControlData.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/adhd.ts": {
+  "string_formats": 6
+ },
+ "prototypes/matter-web/lib/api.ts": {
+  "string_formats": 56
+ },
+ "prototypes/matter-web/lib/apiBoardSource.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/arrivals.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/bio/media.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/boardOutline.ts": {
+  "duplicated_lines": 10,
+  "string_formats": 7,
+  "text_key_reads": 1
+ },
+ "prototypes/matter-web/lib/boardRefresh.ts": {
+  "duplicated_lines": 14
+ },
+ "prototypes/matter-web/lib/boardSource.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/boardState.ts": {
+  "duplicated_lines": 6
+ },
+ "prototypes/matter-web/lib/brief.ts": {
+  "string_formats": 8
+ },
+ "prototypes/matter-web/lib/browserLabel.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/build.ts": {
+  "duplicated_lines": 24,
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/cardState.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/channel.ts": {
+  "duplicated_lines": 12
+ },
+ "prototypes/matter-web/lib/claudeAccount.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/clientDownload.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/composer.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/conversations.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/corrections.ts": {
+  "string_formats": 5
+ },
+ "prototypes/matter-web/lib/coverage.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/dataviews.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/decisionCard.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/degraded.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/detail.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/deviceReadiness.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 10
+ },
+ "prototypes/matter-web/lib/draftSheet.ts": {
+  "duplicated_lines": 19,
+  "string_formats": 9
+ },
+ "prototypes/matter-web/lib/engagementCopy.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/files.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/historyCopy.ts": {
+  "string_formats": 9
+ },
+ "prototypes/matter-web/lib/installPlatform.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/laneGraph.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/links.ts": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/lib/matterHits.ts": {
+  "duplicated_lines": 28,
+  "string_formats": 5
+ },
+ "prototypes/matter-web/lib/meanwhile.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/messageMedia.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/messageStream.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/account.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/agents.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/arrivals.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/assistants.ts": {
+  "string_formats": 10
+ },
+ "prototypes/matter-web/lib/mirror/attestation.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/billing.ts": {
+  "string_formats": 11
+ },
+ "prototypes/matter-web/lib/mirror/calendars.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 7
+ },
+ "prototypes/matter-web/lib/mirror/connect.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/contacts.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/control.ts": {
+  "string_formats": 2,
+  "text_key_reads": 1
+ },
+ "prototypes/matter-web/lib/mirror/controller.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/copy.ts": {
+  "duplicated_lines": 78
+ },
+ "prototypes/matter-web/lib/mirror/dashboards.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/deletePreview.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/essay.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/holders.ts": {
+  "string_formats": 4,
+  "text_key_reads": 1
+ },
+ "prototypes/matter-web/lib/mirror/host.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/insight.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/install.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/keyHost.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/mail.ts": {
+  "duplicated_lines": 6,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/picture.ts": {
+  "string_formats": 14
+ },
+ "prototypes/matter-web/lib/mirror/plan.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/publicPages.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/robots.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/sessionHint.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/signInNext.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/mirror/slides.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/structuredData.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/time.ts": {
+  "string_formats": 9
+ },
+ "prototypes/matter-web/lib/mirror/upgrade.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/mirror/usage.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirror/vaultLink.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/mirrorHost.ts": {
+  "string_formats": 4
+ },
+ "prototypes/matter-web/lib/mirrorTestSource.ts": {
+  "string_formats": 8
+ },
+ "prototypes/matter-web/lib/narrative.ts": {
+  "duplicated_lines": 18,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/node/answers.generated.ts": {
+  "text_key_reads": 1
+ },
+ "prototypes/matter-web/lib/notepad.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/originLink.ts": {
+  "string_formats": 8
+ },
+ "prototypes/matter-web/lib/owner/errors.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/owner/fileReader.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/owner/keyPage.ts": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/lib/pageError.ts": {
+  "duplicated_lines": 8,
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/peopleRecord.ts": {
+  "string_formats": 45
+ },
+ "prototypes/matter-web/lib/planBudget.ts": {
+  "duplicated_lines": 12,
+  "string_formats": 8
+ },
+ "prototypes/matter-web/lib/proposals.ts": {
+  "duplicated_lines": 21,
+  "string_formats": 6
+ },
+ "prototypes/matter-web/lib/pyDict.ts": {
+  "string_formats": 7
+ },
+ "prototypes/matter-web/lib/recordPaging.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/run.ts": {
+  "string_formats": 5
+ },
+ "prototypes/matter-web/lib/server.ts": {
+  "string_formats": 16
+ },
+ "prototypes/matter-web/lib/serverAnswer.ts": {
+  "text_key_reads": 1
+ },
+ "prototypes/matter-web/lib/sets.ts": {
+  "duplicated_lines": 24,
+  "string_formats": 8
+ },
+ "prototypes/matter-web/lib/settingsNav.ts": {
+  "duplicated_lines": 7,
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/setup.ts": {
+  "string_formats": 3
+ },
+ "prototypes/matter-web/lib/setupProgress.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/storeSources.ts": {
+  "string_formats": 2
+ },
+ "prototypes/matter-web/lib/terms.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/timeline.ts": {
+  "string_formats": 8
+ },
+ "prototypes/matter-web/lib/useAddressable.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/useBoardOutline.ts": {
+  "string_formats": 1
+ },
+ "prototypes/matter-web/lib/wsFeed.ts": {
+  "duplicated_lines": 12
+ },
+ "prototypes/node/fleet/__main__.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 3,
+  "foreign_raises": 1,
+  "import_form": 1,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 2,
+  "undocumented_arguments": 8
+ },
+ "prototypes/node/fleet/activity.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "loose_models": 1,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/fleet/cloud.py": {
+  "free_function_lines": 6,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/fleet/console.py": {
+  "calculations_in_calls": 4,
+  "foreign_raises": 2,
+  "undocumented_arguments": 13
+ },
+ "prototypes/node/fleet/map.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "free_function_lines": 3,
+  "loose_models": 2,
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/fleet/process.py": {
+  "calculations_in_calls": 7,
+  "constants_outside_settings": 10,
+  "foreign_raises": 4,
+  "free_function_lines": 105,
+  "import_form": 3,
+  "long_functions": 1,
+  "loose_models": 2,
+  "text_key_reads": 1,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 22
+ },
+ "prototypes/node/fleet/web.py": {
+  "constants_outside_settings": 3,
+  "free_function_lines": 56,
+  "import_form": 1,
+  "long_functions": 1,
+  "loose_models": 3,
+  "string_formats": 1,
+  "text_key_reads": 4,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 12
+ },
+ "prototypes/node/inference/__main__.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 2,
+  "repeated_constants": 1,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/inference/cell.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 2,
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/inference/http.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 2,
+  "repeated_constants": 1,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 8
+ },
+ "prototypes/node/inference/shape.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 2,
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/keys/approvals.py": {
+  "calculations_in_calls": 3,
+  "undocumented_arguments": 18
+ },
+ "prototypes/node/keys/codes.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 10,
+  "repeated_constants": 1,
+  "undocumented_arguments": 8
+ },
+ "prototypes/node/keys/domains.py": {
+  "calculations_in_calls": 6,
+  "undocumented_arguments": 5
+ },
+ "prototypes/node/keys/errors.py": {
+  "calculations_in_calls": 2,
+  "string_formats": 2,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/keys/proofs.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 3,
+  "undocumented_arguments": 5
+ },
+ "prototypes/node/keys/records.py": {
+  "calculations_in_calls": 2,
+  "undocumented_arguments": 16
+ },
+ "prototypes/node/keys/service.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 2,
+  "long_functions": 3,
+  "undocumented_arguments": 14
+ },
+ "prototypes/node/keys/statements.py": {
+  "constants_outside_settings": 1,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/keys/vectors.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 2
+ },
+ "prototypes/node/node/acme.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 12,
+  "string_formats": 9,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 17
+ },
+ "prototypes/node/node/asking_ours.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 5,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "undocumented_arguments": 31
+ },
+ "prototypes/node/node/bucket.py": {
+  "calculations_in_calls": 19,
+  "constants_outside_settings": 4,
+  "foreign_raises": 9,
+  "free_function_lines": 21,
+  "long_functions": 2,
+  "loose_models": 4,
+  "string_formats": 6,
+  "undocumented_arguments": 34
+ },
+ "prototypes/node/node/calls.py": {
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/node/checks.py": {
+  "calculations_in_calls": 2,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/client/browser.py": {
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/node/client/channel.py": {
+  "calculations_in_calls": 2,
+  "undocumented_arguments": 17
+ },
+ "prototypes/node/node/client/directory.py": {
+  "calculations_in_calls": 1,
+  "foreign_raises": 2,
+  "loose_models": 4,
+  "string_formats": 1,
+  "undocumented_arguments": 9
+ },
+ "prototypes/node/node/client/keychain.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 1,
+  "free_function_lines": 11,
+  "string_formats": 1,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/client/pending.py": {
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/client/proxy.py": {
+  "long_functions": 1,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/client/record.py": {
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/client/recovery.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 5,
+  "undocumented_arguments": 7
+ },
+ "prototypes/node/node/client/setup.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 3,
+  "free_function_lines": 4,
+  "undocumented_arguments": 9
+ },
+ "prototypes/node/node/client/share.py": {
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/node/client/upkeep.py": {
+  "calculations_in_calls": 4,
+  "undocumented_arguments": 8
+ },
+ "prototypes/node/node/client/vault.py": {
+  "calculations_in_calls": 26,
+  "foreign_raises": 11,
+  "free_function_lines": 28,
+  "long_functions": 2,
+  "undocumented_arguments": 92
+ },
+ "prototypes/node/node/client/writer.py": {
+  "calculations_in_calls": 2,
+  "foreign_raises": 4,
+  "loose_models": 1,
+  "undocumented_arguments": 8
+ },
+ "prototypes/node/node/crypto.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "foreign_raises": 10,
+  "undocumented_arguments": 33
+ },
+ "prototypes/node/node/db.py": {
+  "calculations_in_calls": 12,
+  "constants_outside_settings": 15,
+  "foreign_raises": 15,
+  "free_function_lines": 112,
+  "import_form": 1,
+  "long_functions": 2,
+  "string_formats": 6,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 71
+ },
+ "prototypes/node/node/device_payload.py": {
+  "constants_outside_settings": 2,
+  "repeated_constants": 1,
+  "string_formats": 1,
+  "text_key_reads": 2
+ },
+ "prototypes/node/node/directory.py": {
+  "calculations_in_calls": 12,
+  "constants_outside_settings": 2,
+  "duplicated_lines": 18,
+  "foreign_raises": 19,
+  "free_function_lines": 4,
+  "import_form": 1,
+  "long_functions": 1,
+  "loose_models": 2,
+  "string_formats": 1,
+  "undocumented_arguments": 55
+ },
+ "prototypes/node/node/domains/bases.py": {
+  "constants_outside_settings": 5,
+  "repeated_constants": 2
+ },
+ "prototypes/node/node/domains/domains.py": {
+  "calculations_in_calls": 35,
+  "constants_outside_settings": 1,
+  "free_function_lines": 9,
+  "string_formats": 12,
+  "text_key_reads": 3,
+  "text_keyed_dictionaries": 8,
+  "undocumented_arguments": 29
+ },
+ "prototypes/node/node/domains/ids.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 1,
+  "foreign_raises": 2,
+  "string_formats": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/domains/tools.py": {
+  "calculations_in_calls": 1,
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/node/domains/types.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 2,
+  "text_keyed_dictionaries": 1
+ },
+ "prototypes/node/node/doors.py": {
+  "calculations_in_calls": 2,
+  "free_function_lines": 16,
+  "late_imports": 1,
+  "loose_models": 3,
+  "string_formats": 1,
+  "undocumented_arguments": 26
+ },
+ "prototypes/node/node/egress/jev.py": {
+  "constants_outside_settings": 3,
+  "string_formats": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/node/egress/local_model.py": {
+  "constants_outside_settings": 3,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/node/egress/model_server.py": {
+  "constants_outside_settings": 10,
+  "repeated_constants": 2,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/egress/reply.py": {
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/node/egress/routes.py": {
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/node/enums.py": {
+  "calculations_in_calls": 2,
+  "string_formats": 1,
+  "undocumented_arguments": 5
+ },
+ "prototypes/node/node/envelope_vectors.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "string_formats": 1,
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/node/errors.py": {
+  "calculations_in_calls": 14,
+  "constants_outside_settings": 1,
+  "string_formats": 14,
+  "undocumented_arguments": 17
+ },
+ "prototypes/node/node/filing/filer.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 10,
+  "long_functions": 1,
+  "undocumented_arguments": 12
+ },
+ "prototypes/node/node/filing/question.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 16,
+  "string_formats": 7,
+  "undocumented_arguments": 18
+ },
+ "prototypes/node/node/filing/record.py": {
+  "undocumented_arguments": 5
+ },
+ "prototypes/node/node/filing/rules.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 1,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/grant.py": {
+  "calculations_in_calls": 15,
+  "constants_outside_settings": 2,
+  "long_functions": 1,
+  "string_formats": 11,
+  "undocumented_arguments": 16
+ },
+ "prototypes/node/node/grant_vectors.py": {
+  "calculations_in_calls": 18,
+  "constants_outside_settings": 3,
+  "loose_models": 1,
+  "string_formats": 10,
+  "text_key_reads": 6,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/grants_ours.py": {
+  "constants_outside_settings": 4,
+  "undocumented_arguments": 10
+ },
+ "prototypes/node/node/guard.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 2,
+  "free_function_lines": 5,
+  "loose_models": 1,
+  "string_formats": 3,
+  "undocumented_arguments": 5
+ },
+ "prototypes/node/node/holders.py": {
+  "calculations_in_calls": 15,
+  "undocumented_arguments": 15
+ },
+ "prototypes/node/node/http.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 2,
+  "foreign_raises": 4,
+  "free_function_lines": 57,
+  "loose_models": 1,
+  "string_formats": 2,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 24
+ },
+ "prototypes/node/node/https.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 7,
+  "foreign_raises": 2,
+  "free_function_lines": 2,
+  "loose_models": 2,
+  "string_formats": 2,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/node/id_vectors.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 6,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 11,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/identity.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 6,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "undocumented_arguments": 10
+ },
+ "prototypes/node/node/local.py": {
+  "calculations_in_calls": 7,
+  "constants_outside_settings": 5,
+  "duplicated_lines": 8,
+  "foreign_raises": 1,
+  "free_function_lines": 15,
+  "long_functions": 1,
+  "loose_models": 3,
+  "string_formats": 2,
+  "text_key_reads": 2,
+  "undocumented_arguments": 39
+ },
+ "prototypes/node/node/log.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 53,
+  "free_function_lines": 19,
+  "undocumented_arguments": 7
+ },
+ "prototypes/node/node/migrations/__init__.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 5,
+  "foreign_raises": 1,
+  "free_function_lines": 43,
+  "text_key_reads": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 21
+ },
+ "prototypes/node/node/migrations/__main__.py": {
+  "constants_outside_settings": 2,
+  "string_formats": 1,
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/node/migrations/directory/env.py": {
+  "import_form": 1
+ },
+ "prototypes/node/node/migrations/mirror/env.py": {
+  "import_form": 1
+ },
+ "prototypes/node/node/migrations/spool/env.py": {
+  "import_form": 1
+ },
+ "prototypes/node/node/models/base.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 5,
+  "string_formats": 3,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 31
+ },
+ "prototypes/node/node/models/directory.py": {
+  "text_keyed_dictionaries": 6
+ },
+ "prototypes/node/node/models/mirror.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 3,
+  "string_formats": 4,
+  "text_keyed_dictionaries": 4
+ },
+ "prototypes/node/node/move.py": {
+  "foreign_raises": 1,
+  "free_function_lines": 32,
+  "loose_models": 2,
+  "string_formats": 2,
+  "undocumented_arguments": 3
+ },
+ "prototypes/node/node/node.py": {
+  "calculations_in_calls": 29,
+  "constants_outside_settings": 2,
+  "foreign_raises": 55,
+  "free_function_lines": 33,
+  "import_form": 2,
+  "long_functions": 10,
+  "loose_models": 1,
+  "string_formats": 3,
+  "text_key_reads": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 115
+ },
+ "prototypes/node/node/objects.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 6,
+  "foreign_raises": 4,
+  "free_function_lines": 10,
+  "loose_models": 1,
+  "string_formats": 2,
+  "undocumented_arguments": 22
+ },
+ "prototypes/node/node/objects_gcs.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 2,
+  "foreign_raises": 13,
+  "string_formats": 10,
+  "text_keyed_dictionaries": 4,
+  "undocumented_arguments": 12
+ },
+ "prototypes/node/node/obligations.py": {
+  "calculations_in_calls": 28,
+  "constants_outside_settings": 12,
+  "long_functions": 2,
+  "string_formats": 5,
+  "undocumented_arguments": 22
+ },
+ "prototypes/node/node/org_vectors.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 2,
+  "loose_models": 1,
+  "string_formats": 4,
+  "text_key_reads": 1,
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/node/parts.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 3,
+  "foreign_raises": 10,
+  "free_function_lines": 18,
+  "loose_models": 4,
+  "repeated_constants": 1,
+  "string_formats": 4,
+  "undocumented_arguments": 30
+ },
+ "prototypes/node/node/people.py": {
+  "calculations_in_calls": 20,
+  "constants_outside_settings": 9,
+  "string_formats": 2,
+  "undocumented_arguments": 28
+ },
+ "prototypes/node/node/personal.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 5,
+  "repeated_constants": 1,
+  "string_formats": 2,
+  "text_key_reads": 4,
+  "undocumented_arguments": 10
+ },
+ "prototypes/node/node/pins.py": {
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/node/protocol.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 1,
+  "undocumented_arguments": 20
+ },
+ "prototypes/node/node/repositories/__init__.py": {
+  "calculations_in_calls": 4,
+  "foreign_raises": 1,
+  "free_function_lines": 20,
+  "string_formats": 4,
+  "undocumented_arguments": 5
+ },
+ "prototypes/node/node/repositories/base.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 3,
+  "foreign_raises": 1,
+  "free_function_lines": 11,
+  "string_formats": 2,
+  "undocumented_arguments": 19
+ },
+ "prototypes/node/node/repositories/directory.py": {
+  "calculations_in_calls": 27,
+  "foreign_raises": 1,
+  "undocumented_arguments": 34
+ },
+ "prototypes/node/node/repositories/filters.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 1,
+  "string_formats": 2,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/repositories/matters.py": {
+  "calculations_in_calls": 74,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 41
+ },
+ "prototypes/node/node/repositories/mirror.py": {
+  "calculations_in_calls": 121,
+  "constants_outside_settings": 1,
+  "duplicated_lines": 12,
+  "foreign_raises": 3,
+  "free_function_lines": 3,
+  "import_form": 1,
+  "string_formats": 3,
+  "undocumented_arguments": 123
+ },
+ "prototypes/node/node/repositories/obligations.py": {
+  "calculations_in_calls": 14,
+  "undocumented_arguments": 8
+ },
+ "prototypes/node/node/repositories/scope.py": {
+  "calculations_in_calls": 9,
+  "undocumented_arguments": 19
+ },
+ "prototypes/node/node/repositories/spool.py": {
+  "calculations_in_calls": 23,
+  "foreign_raises": 1,
+  "loose_models": 1,
+  "undocumented_arguments": 19
+ },
+ "prototypes/node/node/repositories/threads.py": {
+  "calculations_in_calls": 52,
+  "undocumented_arguments": 28
+ },
+ "prototypes/node/node/repositories/views.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "free_function_lines": 27,
+  "string_formats": 1,
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/node/search.py": {
+  "calculations_in_calls": 7,
+  "constants_outside_settings": 9,
+  "foreign_raises": 1,
+  "long_functions": 2,
+  "loose_models": 1,
+  "undocumented_arguments": 12
+ },
+ "prototypes/node/node/settings.py": {
+  "repeated_constants": 2
+ },
+ "prototypes/node/node/store.py": {
+  "calculations_in_calls": 46,
+  "constants_outside_settings": 3,
+  "import_form": 2,
+  "long_functions": 5,
+  "string_formats": 2,
+  "undocumented_arguments": 54
+ },
+ "prototypes/node/node/threads.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 2,
+  "undocumented_arguments": 14
+ },
+ "prototypes/node/node/timeline.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 1,
+  "repeated_constants": 1,
+  "undocumented_arguments": 11
+ },
+ "prototypes/node/node/tls.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 8,
+  "string_formats": 2,
+  "undocumented_arguments": 16
+ },
+ "prototypes/node/node/tools/__init__.py": {
+  "calculations_in_calls": 1
+ },
+ "prototypes/node/node/tools/base.py": {
+  "calculations_in_calls": 16,
+  "constants_outside_settings": 1,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 25
+ },
+ "prototypes/node/node/tools/calendar.py": {
+  "calculations_in_calls": 8,
+  "undocumented_arguments": 4
+ },
+ "prototypes/node/node/tools/contacts.py": {
+  "calculations_in_calls": 5,
+  "undocumented_arguments": 7
+ },
+ "prototypes/node/node/tools/grants.py": {
+  "calculations_in_calls": 26,
+  "long_functions": 1,
+  "undocumented_arguments": 13
+ },
+ "prototypes/node/node/tools/matters.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 1,
+  "undocumented_arguments": 24
+ },
+ "prototypes/node/node/tools/obligations.py": {
+  "calculations_in_calls": 7,
+  "undocumented_arguments": 9
+ },
+ "prototypes/node/node/tools/owner.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 1,
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/node/tools/reads.py": {
+  "calculations_in_calls": 19,
+  "string_formats": 1,
+  "undocumented_arguments": 9
+ },
+ "prototypes/node/node/tools/share.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 2,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/tools/threads.py": {
+  "calculations_in_calls": 12,
+  "constants_outside_settings": 1,
+  "long_functions": 1,
+  "undocumented_arguments": 11
+ },
+ "prototypes/node/node/transparency.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 16,
+  "repeated_constants": 1,
+  "string_formats": 4,
+  "undocumented_arguments": 20
+ },
+ "prototypes/node/node/transparency_vectors.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 5,
+  "long_functions": 2,
+  "string_formats": 3,
+  "text_key_reads": 29,
+  "undocumented_arguments": 23
+ },
+ "prototypes/node/node/trust.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 6,
+  "foreign_raises": 9,
+  "free_function_lines": 32,
+  "repeated_constants": 1,
+  "string_formats": 1,
+  "undocumented_arguments": 34
+ },
+ "prototypes/node/node/trust_google.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 15,
+  "foreign_raises": 20,
+  "free_function_lines": 16,
+  "repeated_constants": 2,
+  "string_formats": 7,
+  "text_keyed_dictionaries": 4,
+  "undocumented_arguments": 18
+ },
+ "prototypes/node/node/upkeep_vectors.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 10,
+  "long_functions": 1,
+  "repeated_constants": 3,
+  "string_formats": 1,
+  "undocumented_arguments": 6
+ },
+ "prototypes/node/node/vectors.py": {
+  "calculations_in_calls": 107,
+  "constants_outside_settings": 33,
+  "foreign_raises": 1,
+  "long_functions": 4,
+  "loose_models": 21,
+  "repeated_constants": 8,
+  "string_formats": 30,
+  "text_key_reads": 11,
+  "text_keyed_dictionaries": 15,
+  "undocumented_arguments": 48
+ },
+ "prototypes/node/node/web_owner.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 9,
+  "repeated_constants": 8,
+  "string_formats": 1,
+  "text_key_reads": 1,
+  "undocumented_arguments": 2
+ },
+ "prototypes/node/node/web_tools.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 5,
+  "repeated_constants": 3,
+  "string_formats": 1,
+  "text_key_reads": 1,
+  "undocumented_arguments": 1
+ },
+ "prototypes/node/node/work.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 3,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "undocumented_arguments": 19
+ },
+ "prototypes/node/release/crates.py": {
+  "calculations_in_calls": 18,
+  "constants_outside_settings": 5,
+  "string_formats": 24,
+  "text_key_reads": 6,
+  "undocumented_arguments": 10
+ },
+ "prototypes/node/release/image_build.py": {
+  "calculations_in_calls": 16,
+  "constants_outside_settings": 7,
+  "repeated_constants": 1,
+  "string_formats": 22,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 12
+ },
+ "prototypes/node/release/notices.py": {
+  "calculations_in_calls": 22,
+  "constants_outside_settings": 10,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 19,
+  "text_key_reads": 1,
+  "undocumented_arguments": 9
+ },
+ "prototypes/node/vectors/__init__.py": {
+  "constants_outside_settings": 1
+ },
+ "prototypes/server/server/__main__.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 7,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "undocumented_arguments": 14
+ },
+ "prototypes/server/server/accounts.py": {
+  "constants_outside_settings": 1,
+  "repeated_constants": 1,
+  "undocumented_arguments": 16
+ },
+ "prototypes/server/server/ai/asks.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "string_formats": 1,
+  "undocumented_arguments": 4
+ },
+ "prototypes/server/server/ai/callers.py": {
+  "undocumented_arguments": 6
+ },
+ "prototypes/server/server/ai/connections.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 3,
+  "repeated_constants": 1,
+  "undocumented_arguments": 10
+ },
+ "prototypes/server/server/ai/door.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 2,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 1,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 18
+ },
+ "prototypes/server/server/ai/oauth.py": {
+  "calculations_in_calls": 13,
+  "constants_outside_settings": 18,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "string_formats": 17,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 35
+ },
+ "prototypes/server/server/ai/onboarding.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 1,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "undocumented_arguments": 9
+ },
+ "prototypes/server/server/ai/tools.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 1,
+  "string_formats": 2,
+  "undocumented_arguments": 17
+ },
+ "prototypes/server/server/app.py": {
+  "calculations_in_calls": 3,
+  "long_functions": 1,
+  "undocumented_arguments": 4
+ },
+ "prototypes/server/server/billing.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 9,
+  "repeated_constants": 3,
+  "string_formats": 5,
+  "undocumented_arguments": 18
+ },
+ "prototypes/server/server/billing_end.py": {
+  "calculations_in_calls": 7,
+  "constants_outside_settings": 3,
+  "long_functions": 1,
+  "string_formats": 4,
+  "undocumented_arguments": 12
+ },
+ "prototypes/server/server/billing_events.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 3,
+  "string_formats": 3,
+  "undocumented_arguments": 16
+ },
+ "prototypes/server/server/blocked_refunds.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 5,
+  "string_formats": 2,
+  "undocumented_arguments": 6
+ },
+ "prototypes/server/server/browsers.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 1,
+  "long_functions": 1,
+  "string_formats": 4,
+  "undocumented_arguments": 18
+ },
+ "prototypes/server/server/connect.py": {
+  "calculations_in_calls": 44,
+  "constants_outside_settings": 13,
+  "repeated_constants": 1,
+  "string_formats": 37,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 14
+ },
+ "prototypes/server/server/connect_codes.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 9
+ },
+ "prototypes/server/server/contact_form.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 2,
+  "string_formats": 1,
+  "undocumented_arguments": 7
+ },
+ "prototypes/server/server/db.py": {
+  "undocumented_arguments": 1
+ },
+ "prototypes/server/server/deletion.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 4,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "undocumented_arguments": 10
+ },
+ "prototypes/server/server/domains.py": {
+  "calculations_in_calls": 16,
+  "constants_outside_settings": 36,
+  "repeated_constants": 7,
+  "string_formats": 11,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 25
+ },
+ "prototypes/server/server/errors.py": {
+  "calculations_in_calls": 13,
+  "constants_outside_settings": 3,
+  "string_formats": 11,
+  "undocumented_arguments": 26
+ },
+ "prototypes/server/server/fleet.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 1,
+  "long_functions": 1,
+  "undocumented_arguments": 46
+ },
+ "prototypes/server/server/google_signin.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 2,
+  "repeated_constants": 2,
+  "undocumented_arguments": 6
+ },
+ "prototypes/server/server/ingest.py": {
+  "calculations_in_calls": 2,
+  "undocumented_arguments": 9
+ },
+ "prototypes/server/server/install.py": {
+  "constants_outside_settings": 4,
+  "repeated_constants": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 5
+ },
+ "prototypes/server/server/legal.py": {
+  "calculations_in_calls": 4,
+  "constants_outside_settings": 10,
+  "long_functions": 1,
+  "repeated_constants": 5,
+  "string_formats": 3,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 15
+ },
+ "prototypes/server/server/limits.py": {
+  "undocumented_arguments": 3
+ },
+ "prototypes/server/server/live.py": {
+  "constants_outside_settings": 3,
+  "undocumented_arguments": 8
+ },
+ "prototypes/server/server/logsetup.py": {
+  "constants_outside_settings": 1,
+  "undocumented_arguments": 5
+ },
+ "prototypes/server/server/mail.py": {
+  "constants_outside_settings": 4,
+  "string_formats": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 8
+ },
+ "prototypes/server/server/migrations/__init__.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "string_formats": 1,
+  "undocumented_arguments": 5
+ },
+ "prototypes/server/server/migrations/__main__.py": {
+  "undocumented_arguments": 1
+ },
+ "prototypes/server/server/models.py": {
+  "calculations_in_calls": 7,
+  "constants_outside_settings": 12,
+  "string_formats": 9,
+  "undocumented_arguments": 1
+ },
+ "prototypes/server/server/oidc.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 6,
+  "repeated_constants": 1,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 7
+ },
+ "prototypes/server/server/organisations.py": {
+  "calculations_in_calls": 4,
+  "undocumented_arguments": 8
+ },
+ "prototypes/server/server/owner.py": {
+  "calculations_in_calls": 26,
+  "constants_outside_settings": 10,
+  "long_functions": 2,
+  "repeated_constants": 1,
+  "string_formats": 14,
+  "undocumented_arguments": 70
+ },
+ "prototypes/server/server/owner_records.py": {
+  "calculations_in_calls": 3,
+  "undocumented_arguments": 12
+ },
+ "prototypes/server/server/owner_tools.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 1,
+  "string_formats": 1,
+  "undocumented_arguments": 2
+ },
+ "prototypes/server/server/releases.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 6,
+  "repeated_constants": 2,
+  "undocumented_arguments": 7
+ },
+ "prototypes/server/server/repositories.py": {
+  "calculations_in_calls": 74,
+  "undocumented_arguments": 57
+ },
+ "prototypes/server/server/sessions.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 5,
+  "repeated_constants": 2,
+  "undocumented_arguments": 23
+ },
+ "prototypes/server/server/shares.py": {
+  "calculations_in_calls": 21,
+  "constants_outside_settings": 2,
+  "long_functions": 3,
+  "repeated_constants": 1,
+  "string_formats": 15,
+  "undocumented_arguments": 43
+ },
+ "prototypes/server/server/signin.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 13,
+  "long_functions": 1,
+  "repeated_constants": 3,
+  "string_formats": 2,
+  "undocumented_arguments": 21
+ },
+ "prototypes/server/server/slack_relay.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 3
+ },
+ "prototypes/server/server/stripe_gateway.py": {
+  "calculations_in_calls": 30,
+  "constants_outside_settings": 19,
+  "repeated_constants": 1,
+  "string_formats": 7,
+  "text_key_reads": 50,
+  "text_keyed_dictionaries": 21,
+  "undocumented_arguments": 61
+ },
+ "tools/bugs.py": {
+  "calculations_in_calls": 33,
+  "constants_outside_settings": 2,
+  "free_function_lines": 206,
+  "long_functions": 2,
+  "string_formats": 38,
+  "text_key_reads": 87,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 7
+ },
+ "tools/casa/cleanup_scan_account.py": {
+  "calculations_in_calls": 32,
+  "constants_outside_settings": 1,
+  "duplicated_lines": 69,
+  "free_function_lines": 346,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 19,
+  "text_key_reads": 24,
+  "text_keyed_dictionaries": 4,
+  "undocumented_arguments": 8
+ },
+ "tools/casa/egress_sinks.py": {
+  "calculations_in_calls": 67,
+  "constants_outside_settings": 27,
+  "duplicated_lines": 12,
+  "free_function_lines": 360,
+  "long_functions": 2,
+  "repeated_constants": 4,
+  "string_formats": 61,
+  "text_key_reads": 17,
+  "text_keyed_dictionaries": 6,
+  "undocumented_arguments": 17
+ },
+ "tools/casa/google_scope_prose_check.py": {
+  "calculations_in_calls": 13,
+  "constants_outside_settings": 2,
+  "string_formats": 7,
+  "text_key_reads": 6
+ },
+ "tools/casa/manual/capture.py": {
+  "calculations_in_calls": 33,
+  "constants_outside_settings": 1,
+  "dataclasses": 1,
+  "free_function_lines": 375,
+  "long_functions": 4,
+  "string_formats": 36,
+  "text_key_reads": 34,
+  "text_keyed_dictionaries": 10,
+  "undocumented_arguments": 15
+ },
+ "tools/casa/manual/dynamic_code_scan.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 4,
+  "dataclasses": 1,
+  "duplicated_lines": 63,
+  "free_function_lines": 193,
+  "late_imports": 1,
+  "long_functions": 2,
+  "string_formats": 12,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 8
+ },
+ "tools/casa/manual/live_probe.py": {
+  "calculations_in_calls": 15,
+  "constants_outside_settings": 1,
+  "free_function_lines": 189,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 12,
+  "text_key_reads": 20,
+  "text_keyed_dictionaries": 7,
+  "undocumented_arguments": 13
+ },
+ "tools/casa/manual/process_launch_scan.py": {
+  "calculations_in_calls": 31,
+  "constants_outside_settings": 6,
+  "dataclasses": 1,
+  "duplicated_lines": 67,
+  "free_function_lines": 304,
+  "long_functions": 2,
+  "string_formats": 23,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 17
+ },
+ "tools/casa/manual/query_parameter_scan.py": {
+  "calculations_in_calls": 12,
+  "constants_outside_settings": 2,
+  "duplicated_lines": 24,
+  "free_function_lines": 75,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 11,
+  "undocumented_arguments": 3
+ },
+ "tools/casa/manual/sql_text_scan.py": {
+  "calculations_in_calls": 32,
+  "constants_outside_settings": 9,
+  "dataclasses": 1,
+  "duplicated_lines": 58,
+  "free_function_lines": 335,
+  "long_functions": 5,
+  "string_formats": 23,
+  "text_key_reads": 1,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 27
+ },
+ "tools/casa/manual/xml_boundary_scan.py": {
+  "calculations_in_calls": 24,
+  "constants_outside_settings": 6,
+  "dataclasses": 1,
+  "duplicated_lines": 25,
+  "free_function_lines": 120,
+  "long_functions": 2,
+  "repeated_constants": 1,
+  "string_formats": 18,
+  "text_key_reads": 3,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 11
+ },
+ "tools/casa/openapi_export.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 6,
+  "late_imports": 1,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "string_formats": 9,
+  "text_key_reads": 6,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 5
+ },
+ "tools/casa/operator_scan_account.py": {
+  "calculations_in_calls": 7,
+  "constants_outside_settings": 3,
+  "free_function_lines": 66,
+  "string_formats": 6,
+  "text_key_reads": 6,
+  "undocumented_arguments": 4
+ },
+ "tools/casa/provision_scan_account.py": {
+  "calculations_in_calls": 21,
+  "constants_outside_settings": 1,
+  "duplicated_lines": 79,
+  "free_function_lines": 150,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 14,
+  "text_key_reads": 7,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 8
+ },
+ "tools/casa/public_openapi.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 1,
+  "duplicated_lines": 6,
+  "free_function_lines": 62,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 9,
+  "text_key_reads": 4,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 3
+ },
+ "tools/casa/rate_limit_preflight.py": {
+  "calculations_in_calls": 11,
+  "constants_outside_settings": 3,
+  "duplicated_lines": 6,
+  "free_function_lines": 66,
+  "repeated_constants": 1,
+  "string_formats": 10,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 4
+ },
+ "tools/casa/retired.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 2,
+  "string_formats": 1,
+  "undocumented_arguments": 1
+ },
+ "tools/casa/sink_discovery.py": {
+  "calculations_in_calls": 12,
+  "constants_outside_settings": 8,
+  "string_formats": 4,
+  "undocumented_arguments": 16
+ },
+ "tools/casa/zap/aggregate.py": {
+  "calculations_in_calls": 32,
+  "constants_outside_settings": 2,
+  "free_function_lines": 273,
+  "long_functions": 2,
+  "string_formats": 26,
+  "text_key_reads": 22,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 4
+ },
+ "tools/casa/zap/dedupe_addons.py": {
+  "calculations_in_calls": 5,
+  "free_function_lines": 33,
+  "long_functions": 1,
+  "string_formats": 3,
+  "undocumented_arguments": 2
+ },
+ "tools/casa/zap/evidence_manifest.py": {
+  "calculations_in_calls": 31,
+  "constants_outside_settings": 1,
+  "duplicated_lines": 12,
+  "free_function_lines": 262,
+  "long_functions": 5,
+  "string_formats": 32,
+  "text_key_reads": 33,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 9
+ },
+ "tools/casa/zap/merge_conf.py": {
+  "calculations_in_calls": 32,
+  "constants_outside_settings": 2,
+  "free_function_lines": 167,
+  "long_functions": 2,
+  "string_formats": 30,
+  "undocumented_arguments": 3
+ },
+ "tools/casa/zap/redact_zap_log.py": {
+  "calculations_in_calls": 3,
+  "free_function_lines": 42,
+  "long_functions": 1,
+  "string_formats": 1,
+  "undocumented_arguments": 2
+ },
+ "tools/casa/zap/scan_openapi.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 2,
+  "duplicated_lines": 7,
+  "free_function_lines": 61,
+  "repeated_constants": 1,
+  "string_formats": 8,
+  "text_key_reads": 1,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 3
+ },
+ "tools/casa/zap/select_worker_count.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 7,
+  "free_function_lines": 95,
+  "long_functions": 1,
+  "repeated_constants": 1,
+  "string_formats": 2,
+  "undocumented_arguments": 3
+ },
+ "tools/ci/generators/definitions.py": {
+  "calculations_in_calls": 63,
+  "constants_outside_settings": 35,
+  "repeated_constants": 11,
+  "string_formats": 61,
+  "text_keyed_dictionaries": 7,
+  "undocumented_arguments": 39
+ },
+ "tools/ci/generators/edge_policy.py": {
+  "calculations_in_calls": 21,
+  "constants_outside_settings": 3,
+  "dataclasses": 2,
+  "free_function_lines": 115,
+  "long_functions": 1,
+  "string_formats": 22,
+  "text_key_reads": 9,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 10
+ },
+ "tools/ci/generators/manifest_sync.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 4,
+  "string_formats": 12,
+  "text_key_reads": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 15
+ },
+ "tools/ci/generators/regen.py": {
+  "calculations_in_calls": 19,
+  "constants_outside_settings": 24,
+  "long_functions": 1,
+  "repeated_constants": 5,
+  "string_formats": 60,
+  "text_key_reads": 1,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 21
+ },
+ "tools/ci/generators/server_routes.py": {
+  "calculations_in_calls": 26,
+  "constants_outside_settings": 12,
+  "long_functions": 2,
+  "repeated_constants": 1,
+  "string_formats": 16,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 14
+ },
+ "tools/ci/generators/table_objects.py": {
+  "calculations_in_calls": 41,
+  "constants_outside_settings": 18,
+  "repeated_constants": 1,
+  "string_formats": 36,
+  "undocumented_arguments": 23
+ },
+ "tools/ci/generators/vault_sources.py": {
+  "calculations_in_calls": 22,
+  "constants_outside_settings": 6,
+  "repeated_constants": 1,
+  "string_formats": 26,
+  "undocumented_arguments": 17
+ },
+ "tools/ci/quality/annotation_ratchet.py": {
+  "calculations_in_calls": 20,
+  "constants_outside_settings": 2,
+  "dataclasses": 2,
+  "duplicated_lines": 7,
+  "free_function_lines": 137,
+  "long_functions": 1,
+  "string_formats": 18,
+  "text_key_reads": 12,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 14
+ },
+ "tools/ci/quality/audit_verdict.py": {
+  "calculations_in_calls": 12,
+  "free_function_lines": 119,
+  "long_functions": 1,
+  "string_formats": 12,
+  "text_key_reads": 11,
+  "undocumented_arguments": 4
+ },
+ "tools/ci/quality/change_profile.py": {
+  "constants_outside_settings": 10,
+  "repeated_constants": 1,
+  "string_formats": 24
+ },
+ "tools/ci/quality/change_spread.py": {
+  "calculations_in_calls": 85,
+  "constants_outside_settings": 16,
+  "repeated_constants": 3,
+  "string_formats": 50,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 93
+ },
+ "tools/ci/quality/column_audit.py": {
+  "calculations_in_calls": 61,
+  "constants_outside_settings": 16,
+  "long_functions": 5,
+  "string_formats": 24,
+  "text_key_reads": 1,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 69
+ },
+ "tools/ci/quality/counts/__init__.py": {
+  "constants_outside_settings": 1
+ },
+ "tools/ci/quality/counts/annotations.py": {
+  "constants_outside_settings": 1
+ },
+ "tools/ci/quality/counts/outside.py": {
+  "constants_outside_settings": 1
+ },
+ "tools/ci/quality/counts/regexes.py": {
+  "constants_outside_settings": 1
+ },
+ "tools/ci/quality/counts/registry.py": {
+  "constants_outside_settings": 3,
+  "string_formats": 1
+ },
+ "tools/ci/quality/counts/representations.py": {
+  "constants_outside_settings": 1
+ },
+ "tools/ci/quality/coupling_metrics.py": {
+  "calculations_in_calls": 121,
+  "constants_outside_settings": 32,
+  "long_functions": 1,
+  "repeated_constants": 6,
+  "string_formats": 90,
+  "text_keyed_dictionaries": 5,
+  "undocumented_arguments": 106
+ },
+ "tools/ci/quality/dictionary_arguments.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 3,
+  "string_formats": 12
+ },
+ "tools/ci/quality/floor_record.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 1,
+  "string_formats": 7
+ },
+ "tools/ci/quality/made_of.py": {
+  "constants_outside_settings": 12,
+  "repeated_constants": 1,
+  "string_formats": 1
+ },
+ "tools/ci/quality/minimum_set.py": {
+  "calculations_in_calls": 30,
+  "constants_outside_settings": 17,
+  "repeated_constants": 3,
+  "string_formats": 27,
+  "undocumented_arguments": 29
+ },
+ "tools/ci/quality/minimum_shape.py": {
+  "calculations_in_calls": 57,
+  "constants_outside_settings": 33,
+  "long_functions": 1,
+  "repeated_constants": 2,
+  "string_formats": 42,
+  "undocumented_arguments": 48
+ },
+ "tools/ci/quality/models_layout.py": {
+  "calculations_in_calls": 13,
+  "constants_outside_settings": 4,
+  "repeated_constants": 1,
+  "string_formats": 6,
+  "undocumented_arguments": 24
+ },
+ "tools/ci/quality/node_image_check.py": {
+  "calculations_in_calls": 23,
+  "constants_outside_settings": 15,
+  "long_functions": 1,
+  "repeated_constants": 3,
+  "string_formats": 37,
+  "text_key_reads": 15,
+  "text_keyed_dictionaries": 8,
+  "undocumented_arguments": 20
+ },
+ "tools/ci/quality/pii_pipe.py": {
+  "calculations_in_calls": 196,
+  "constants_outside_settings": 120,
+  "long_functions": 7,
+  "repeated_constants": 16,
+  "string_formats": 83,
+  "text_keyed_dictionaries": 10,
+  "undocumented_arguments": 123
+ },
+ "tools/ci/quality/pin_guard.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 2,
+  "free_function_lines": 186,
+  "late_imports": 1,
+  "long_functions": 2,
+  "string_formats": 7,
+  "undocumented_arguments": 9
+ },
+ "tools/ci/quality/public_docs_ready.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 2,
+  "dataclasses": 1,
+  "free_function_lines": 21,
+  "string_formats": 2,
+  "undocumented_arguments": 2
+ },
+ "tools/ci/quality/regex_ratchet.py": {
+  "calculations_in_calls": 34,
+  "constants_outside_settings": 9,
+  "dataclasses": 2,
+  "duplicated_lines": 7,
+  "free_function_lines": 377,
+  "long_functions": 4,
+  "string_formats": 55,
+  "text_key_reads": 23,
+  "text_keyed_dictionaries": 4,
+  "undocumented_arguments": 27
+ },
+ "tools/ci/quality/representation_count.py": {
+  "constants_outside_settings": 9,
+  "string_formats": 46
+ },
+ "tools/ci/quality/stdlib_logger_ratchet.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 1,
+  "free_function_lines": 59,
+  "string_formats": 5,
+  "undocumented_arguments": 6
+ },
+ "tools/ci/quality/stored_members.py": {
+  "calculations_in_calls": 46,
+  "constants_outside_settings": 7,
+  "long_functions": 2,
+  "repeated_constants": 1,
+  "string_formats": 47,
+  "text_keyed_dictionaries": 5,
+  "undocumented_arguments": 62
+ },
+ "tools/ci/quality/structure_ratchet.py": {
+  "constants_outside_settings": 119,
+  "repeated_constants": 3,
+  "string_formats": 100,
+  "text_keyed_dictionaries": 3,
+  "undocumented_arguments": 51
+ },
+ "tools/ci/quality/type_variables.py": {
+  "calculations_in_calls": 15,
+  "constants_outside_settings": 2,
+  "string_formats": 2,
+  "undocumented_arguments": 9
+ },
+ "tools/ci/quality/vault_protocol.py": {
+  "calculations_in_calls": 13,
+  "constants_outside_settings": 12,
+  "long_functions": 1,
+  "string_formats": 18,
+  "undocumented_arguments": 12
+ },
+ "tools/ci/quality/ways_in.py": {
+  "calculations_in_calls": 14,
+  "constants_outside_settings": 7,
+  "repeated_constants": 1,
+  "string_formats": 9,
+  "text_key_reads": 6,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 20
+ },
+ "tools/ci/readers/change_base.py": {
+  "calculations_in_calls": 3,
+  "constants_outside_settings": 2,
+  "string_formats": 2,
+  "undocumented_arguments": 4
+ },
+ "tools/ci/readers/repo_tree.py": {
+  "calculations_in_calls": 23,
+  "constants_outside_settings": 4,
+  "string_formats": 16,
+  "undocumented_arguments": 28
+ },
+ "tools/ci/readers/source_graph.py": {
+  "calculations_in_calls": 122,
+  "constants_outside_settings": 25,
+  "long_functions": 2,
+  "string_formats": 6,
+  "undocumented_arguments": 118
+ },
+ "tools/ci/root.py": {
+  "constants_outside_settings": 1
+ },
+ "tools/ci/suites/connector_suites.py": {
+  "calculations_in_calls": 5,
+  "constants_outside_settings": 5,
+  "repeated_constants": 1,
+  "string_formats": 3,
+  "undocumented_arguments": 9
+ },
+ "tools/ci/suites/local_ci_attestation.py": {
+  "calculations_in_calls": 27,
+  "constants_outside_settings": 4,
+  "duplicated_lines": 14,
+  "free_function_lines": 145,
+  "late_imports": 1,
+  "long_functions": 2,
+  "repeated_constants": 1,
+  "string_formats": 18,
+  "text_key_reads": 22,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 8
+ },
+ "tools/ci/suites/local_ci_receipts.py": {
+  "calculations_in_calls": 30,
+  "constants_outside_settings": 4,
+  "dataclasses": 1,
+  "duplicated_lines": 14,
+  "free_function_lines": 251,
+  "long_functions": 2,
+  "string_formats": 30,
+  "text_key_reads": 19,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 23
+ },
+ "tools/ci/suites/tests_for.py": {
+  "calculations_in_calls": 21,
+  "constants_outside_settings": 9,
+  "repeated_constants": 1,
+  "string_formats": 13,
+  "undocumented_arguments": 19
+ },
+ "tools/evals/filing/cases.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 3,
+  "undocumented_arguments": 1
+ },
+ "tools/evals/filing/run.py": {
+  "calculations_in_calls": 10,
+  "constants_outside_settings": 5,
+  "repeated_constants": 1,
+  "string_formats": 4,
+  "undocumented_arguments": 6
+ },
+ "tools/evals/obligations/cases.py": {
+  "undocumented_arguments": 2
+ },
+ "tools/evals/obligations/run.py": {
+  "calculations_in_calls": 25,
+  "constants_outside_settings": 3,
+  "string_formats": 22,
+  "text_key_reads": 3,
+  "text_keyed_dictionaries": 12,
+  "undocumented_arguments": 13
+ },
+ "tools/evals/qwen_viability/candidates.py": {
+  "calculations_in_calls": 1,
+  "constants_outside_settings": 2,
+  "string_formats": 1
+ },
+ "tools/evals/qwen_viability/llama.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 9,
+  "repeated_constants": 1,
+  "string_formats": 12,
+  "text_key_reads": 10,
+  "text_keyed_dictionaries": 2,
+  "undocumented_arguments": 4
+ },
+ "tools/evals/qwen_viability/measure.py": {
+  "calculations_in_calls": 6,
+  "constants_outside_settings": 2,
+  "long_functions": 1,
+  "string_formats": 6,
+  "undocumented_arguments": 1
+ },
+ "tools/evals/qwen_viability/obligations.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 2,
+  "string_formats": 3,
+  "text_keyed_dictionaries": 5,
+  "undocumented_arguments": 4
+ },
+ "tools/evals/qwen_viability/report.py": {
+  "calculations_in_calls": 30,
+  "constants_outside_settings": 1,
+  "string_formats": 14,
+  "undocumented_arguments": 7
+ },
+ "tools/evals/threads/cases.py": {
+  "calculations_in_calls": 8,
+  "constants_outside_settings": 3,
+  "string_formats": 6,
+  "undocumented_arguments": 3
+ },
+ "tools/evals/threads/run.py": {
+  "calculations_in_calls": 27,
+  "constants_outside_settings": 5,
+  "long_functions": 1,
+  "string_formats": 7,
+  "undocumented_arguments": 16
+ },
+ "tools/migration_pins.py": {
+  "calculations_in_calls": 9,
+  "constants_outside_settings": 4,
+  "string_formats": 17,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 10
+ },
+ "tools/node_public.py": {
+  "calculations_in_calls": 21,
+  "constants_outside_settings": 14,
+  "repeated_constants": 1,
+  "string_formats": 36,
+  "text_key_reads": 12,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 31
+ },
+ "tools/node_split_parity.py": {
+  "calculations_in_calls": 14,
+  "constants_outside_settings": 2,
+  "string_formats": 5,
+  "text_key_reads": 2,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 5
+ },
+ "tools/node_split_probe.py": {
+  "calculations_in_calls": 22,
+  "constants_outside_settings": 7,
+  "long_functions": 1,
+  "string_formats": 10,
+  "text_key_reads": 8,
+  "text_keyed_dictionaries": 17,
+  "undocumented_arguments": 18
+ },
+ "tools/shared_operation.py": {
+  "calculations_in_calls": 14,
+  "free_function_lines": 132,
+  "long_functions": 1,
+  "string_formats": 12,
+  "text_key_reads": 11,
+  "text_keyed_dictionaries": 1,
+  "undocumented_arguments": 11
+ },
+ "tools/vault_channels.py": {
+  "calculations_in_calls": 2,
+  "constants_outside_settings": 1,
+  "repeated_constants": 1,
+  "string_formats": 3,
+  "undocumented_arguments": 2
+ }
+}

@@ -1,0 +1,613 @@
+{
+  "$defs": {
+    "BoundaryName": {
+      "description": "Each boundary between two components: the importer, then the imported.",
+      "enum": [
+        "server_to_node",
+        "node_to_server"
+      ],
+      "title": "BoundaryName",
+      "type": "string"
+    },
+    "ComponentName": {
+      "description": "Each component, by the name the stored file gives it.",
+      "enum": [
+        "node",
+        "server",
+        "connectors",
+        "tools",
+        "web",
+        "bridge",
+        "bridge_device_library"
+      ],
+      "title": "ComponentName",
+      "type": "string"
+    },
+    "Crossing": {
+      "additionalProperties": false,
+      "description": "The dependencies from one component's files into another's.",
+      "properties": {
+        "imports": {
+          "description": "Dependencies from a file of the importing component to a file of the imported one: one per ordered pair of files.",
+          "minimum": 0,
+          "title": "imports across it",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "fail",
+          "x-tolerance": 0.0
+        },
+        "files_importing": {
+          "description": "How many of the importing component's files import the other directly.",
+          "minimum": 0,
+          "title": "files that import across it",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "fail",
+          "x-tolerance": 0.0
+        }
+      },
+      "required": [
+        "imports",
+        "files_importing"
+      ],
+      "title": "Crossing",
+      "type": "object"
+    },
+    "EnumerationSites": {
+      "additionalProperties": false,
+      "description": "Every application's closed sets, and the places that list their members (`Enumerations`): what\nadding one member to a set costs. Reported, never failed, but for one count: the production sites\nwith a silent catch-all, which a change may not raise (2026-11-25).",
+      "properties": {
+        "sites": {
+          "description": "Places in production code, in any language, that list members of a closed set: a branch, a table, a ladder or a hand-written declaration (`ListingKind`). Context.",
+          "minimum": 0,
+          "title": "enumeration sites in production",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "test_sites": {
+          "description": "The same in tests, counted apart: a cost of adding a member, and no production edit. Context.",
+          "minimum": 0,
+          "title": "enumeration sites in tests",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "sets_enumerated": {
+          "description": "Closed sets that at least one production site lists. Context.",
+          "minimum": 0,
+          "title": "sets with an enumeration site in production",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "mean_must_edit": {
+          "description": "For each closed set, the production sites that name every one of its members and have no catch-all (`Cost.MUST`), averaged over every set: what adding one member costs beyond its declaration. Two decimals.",
+          "minimum": 0,
+          "title": "production sites that must be edited to add a member, on average",
+          "type": "number",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_must_edit": {
+          "description": "The largest of those counts.",
+          "minimum": 0,
+          "title": "most production sites that must be edited to add a member to one set",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "mean_should_look": {
+          "description": "For each set, the production sites that name some of its members, or have a catch-all that would take a new one (`Cost.LOOK`), averaged over every set. Two decimals.",
+          "minimum": 0,
+          "title": "production sites to look at when a member is added, on average",
+          "type": "number",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_should_look": {
+          "description": "The largest of those counts.",
+          "minimum": 0,
+          "title": "most production sites to look at for one set",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "mean_test_must_edit": {
+          "description": "For each set, the test sites that name every member with no catch-all, averaged over every set. Two decimals.",
+          "minimum": 0,
+          "title": "test sites that must be edited to add a member, on average",
+          "type": "number",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_test_must_edit": {
+          "description": "The largest of those counts.",
+          "minimum": 0,
+          "title": "most test sites that must be edited to add a member to one set",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "must_edit_in_more_than_one_language": {
+          "description": "Sets that cost more than one edit, in more than one language, to add a member to: their must-edit production sites are in two languages or three.",
+          "minimum": 0,
+          "title": "sets whose must-edit production sites are in more than one language",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "silent_catch_alls": {
+          "description": "Production branches and ladders whose catch-all (`default`, `case _`, a last `else`) returns, assigns, does nothing or falls through (`CatchAll.SILENT`): a new member takes it and nothing says so. The owner, 2026-11-25: \"get rid of catch-alls\". A change that adds one fails, over every set, new sets included.",
+          "minimum": 0,
+          "title": "production sites with a silent catch-all",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "fail",
+          "x-tolerance": 0.0
+        },
+        "loud_defaults": {
+          "description": "Production branches and ladders whose catch-all raises (`CatchAll.LOUD`: `raise`, `assert_never(x)`, `throw`, `fatalError`, `preconditionFailure`): a new member is refused loudly, so none is a catch-all (the reading of the session that wrote the gate, not the owner's words). Context.",
+          "minimum": 0,
+          "title": "production sites whose default raises",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "left_out_as_ambiguous": {
+          "description": "Swift and TypeScript places whose values are all members of more than one set the file names, or, in Swift, also all cases of an enum that is no set: the set is not named there, so each is left out rather than guessed. The size of that blind spot. Context.",
+          "minimum": 0,
+          "title": "places left out as ambiguous, not guessed",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "sets_named_by_an_unopened_file": {
+          "description": "Sets that a file of `UNOPENED` names through its import lines: its body is not read, so the TypeScript cost of each of these sets is a floor. Context.",
+          "minimum": 0,
+          "title": "sets named by a file the reader does not open",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        }
+      },
+      "required": [
+        "sites",
+        "test_sites",
+        "sets_enumerated",
+        "mean_must_edit",
+        "most_must_edit",
+        "mean_should_look",
+        "most_should_look",
+        "mean_test_must_edit",
+        "most_test_must_edit",
+        "must_edit_in_more_than_one_language",
+        "silent_catch_alls",
+        "loud_defaults",
+        "left_out_as_ambiguous",
+        "sets_named_by_an_unopened_file"
+      ],
+      "title": "EnumerationSites",
+      "type": "object"
+    },
+    "Language": {
+      "enum": [
+        "python",
+        "typescript",
+        "swift"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "Numbers": {
+      "additionalProperties": false,
+      "description": "One component's numbers, each a pure function of its files.",
+      "properties": {
+        "language": {
+          "$ref": "#/$defs/Language"
+        },
+        "files": {
+          "description": "Source files in the component. Context for the other numbers.",
+          "minimum": 0,
+          "title": "files",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "dependencies": {
+          "description": "Direct dependencies between those files: one per ordered pair of files. Context.",
+          "minimum": 0,
+          "title": "dependencies",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "propagation_cost": {
+          "description": "The share of the component an average file can reach by following dependencies, itself included (MacCormack, Rusnak and Baldwin, 2006). Reported only: an average over the files there are, it rises when leaf files are deleted with no dependency added. Four decimals.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "propagation cost",
+          "type": "number",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "against_balanced_tree": {
+          "description": "Lakos's normalised cumulative component dependency (1996): the total of what every file reaches, divided by the same total for a balanced binary tree of as many files. 1 is a tree; higher is more coupled, and components of different sizes compare. Two decimals.",
+          "minimum": 0,
+          "title": "against a balanced tree",
+          "type": "number",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_dependants": {
+          "description": "The largest number of files that depend directly on one file (afferent coupling; Martin, 1994).",
+          "minimum": 0,
+          "title": "most dependants",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_dependencies": {
+          "description": "The largest number of files one file depends on directly (efferent coupling; Martin, 1994).",
+          "minimum": 0,
+          "title": "most dependencies",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "widest_reach": {
+          "description": "The largest number of other files a change to one file can reach, through direct and indirect dependants.",
+          "minimum": 0,
+          "title": "widest reach",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "files_in_cycles": {
+          "description": "Files that sit in a dependency cycle: each can reach itself through others.",
+          "minimum": 0,
+          "title": "files in a cycle",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "fail",
+          "x-tolerance": 0.0
+        },
+        "largest_cycle_group": {
+          "description": "The size of the largest group of files that can all reach one another (MacCormack's core).",
+          "minimum": 0,
+          "title": "largest cycle group",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "fail",
+          "x-tolerance": 0.0
+        },
+        "cycle_groups": {
+          "description": "How many such groups there are. Context: breaking one large group into two small ones raises it.",
+          "minimum": 0,
+          "title": "cycle groups",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "cuts_to_acyclic_estimate": {
+          "description": "About how many dependencies would have to be removed to leave no cycle: the dependencies that point back up one depth-first walk of each group, not the minimum.",
+          "minimum": 0,
+          "title": "cuts to no cycle, estimated",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "package_cycle_cuts": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Python only, absent for the others. The same estimate over the component's sibling packages and top-level modules, each file folded into the first folder or module under the component's folder: a component can have no cycle between files and still have one between packages.",
+          "title": "cuts between packages",
+          "x-better": "lower",
+          "x-on-worse": "fail",
+          "x-tolerance": 0.0
+        },
+        "references_left_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Swift only, absent for the others. For each file, the file-scope functions and constants it uses that its reader cannot resolve without a type checker, counted once per file and name: a name declared at file scope in more than one file, or also declared in the using file as a member, a parameter or a local and not written under the module's name. Each is left out of the dependencies rather than guessed, so this is the size of that blind spot. Context.",
+          "title": "references left out as ambiguous",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        }
+      },
+      "required": [
+        "language",
+        "files",
+        "dependencies",
+        "propagation_cost",
+        "against_balanced_tree",
+        "most_dependants",
+        "most_dependencies",
+        "widest_reach",
+        "files_in_cycles",
+        "largest_cycle_group",
+        "cycle_groups",
+        "cuts_to_acyclic_estimate"
+      ],
+      "title": "Numbers",
+      "type": "object"
+    },
+    "SetSites": {
+      "additionalProperties": false,
+      "description": "Every application's closed sets, and the files that name them (`EditSites`).",
+      "properties": {
+        "sets": {
+          "description": "StrEnums the applications' sets modules declare. Context.",
+          "minimum": 0,
+          "title": "closed sets",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "mean_files_per_set": {
+          "description": "The files that name a set, in any component and language, averaged over the sets; the module that declares it is no site. Two decimals.",
+          "minimum": 0,
+          "title": "files naming a set, on average",
+          "type": "number",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_files_naming_one": {
+          "description": "The most files that name one set.",
+          "minimum": 0,
+          "title": "most files naming one set",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "named_in_more_than_one_language": {
+          "description": "Sets named in a language other than the Python that declares them: each is one fact a change keeps in step across languages.",
+          "minimum": 0,
+          "title": "sets named in more than one language",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        }
+      },
+      "required": [
+        "sets",
+        "mean_files_per_set",
+        "most_files_naming_one",
+        "named_in_more_than_one_language"
+      ],
+      "title": "SetSites",
+      "type": "object"
+    },
+    "TableSites": {
+      "additionalProperties": false,
+      "description": "One application's tables, and the files that name them (`EditSites`).",
+      "properties": {
+        "tables": {
+          "description": "Classes the application's models module declares with a __tablename__. Context.",
+          "minimum": 0,
+          "title": "tables",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "named_outside_repositories": {
+          "description": "Tables named by at least one file outside the application's repositories, in any component; the models module that declares them is no site.",
+          "minimum": 0,
+          "title": "tables named outside the repositories",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "pairs_outside_repositories": {
+          "description": "For each table, the files outside the repositories that name it, summed, whatever they do with it. The four counts below split it by what each pair does.",
+          "minimum": 0,
+          "title": "(table, file) pairs outside the repositories",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "statement_pairs": {
+          "description": "Those pairs where the file builds a statement on the table: it reads an attribute off the table's class (a column), or passes the class to a callable it imports from sqlalchemy. Reported here: the gate fails when the same count rises over the tables present on both sides of a change, so a table the change adds never fails it.",
+          "minimum": 0,
+          "title": "pairs outside the repositories that build a statement",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "construction_pairs": {
+          "description": "Those pairs where the file calls the class to make a row, and builds no statement on it. Context: where rows are made is not ruled.",
+          "minimum": 0,
+          "title": "pairs outside the repositories that make a row and build no statement",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "declaration_pairs": {
+          "description": "Those pairs where the file holds the class as a value (in a tuple, list, set or dict, assigned to a name, or passed to a call that is not sqlalchemy's or typing's), and neither makes a row nor builds a statement. Context.",
+          "minimum": 0,
+          "title": "pairs outside the repositories that hold the class as data and nothing more",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "annotation_pairs": {
+          "description": "Those pairs where every use of the class is a type: a parameter's, a return's, a variable's, a type argument. Context: a repository hands back the table's own typed rows (docs/plans/code-structure.md, D6), so an annotation on one is correct code.",
+          "minimum": 0,
+          "title": "pairs outside the repositories that only annotate",
+          "type": "integer",
+          "x-better": "neither",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        },
+        "most_files_naming_one": {
+          "description": "The most files that name one table, its repositories included.",
+          "minimum": 0,
+          "title": "most files naming one table",
+          "type": "integer",
+          "x-better": "lower",
+          "x-on-worse": "report",
+          "x-tolerance": 0.0
+        }
+      },
+      "required": [
+        "tables",
+        "named_outside_repositories",
+        "pairs_outside_repositories",
+        "statement_pairs",
+        "construction_pairs",
+        "declaration_pairs",
+        "annotation_pairs",
+        "most_files_naming_one"
+      ],
+      "title": "TableSites",
+      "type": "object"
+    },
+    "TablesName": {
+      "description": "Each application whose tables are counted, by the name the stored file gives them.",
+      "enum": [
+        "node_tables",
+        "server_tables"
+      ],
+      "title": "TablesName",
+      "type": "string"
+    }
+  },
+  "$id": "coupling_metrics.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The shape of tools/coupling_metrics.json. Every number in it is a pure function of the tree (no date, no commit, nothing counted from history), so the file changes only when the code's structure does, and its diff in a change is that change's effect. Each number says which way is better (x-better) and what the CI step does when a change makes it worse: x-on-worse is 'fail' or 'report', and x-tolerance is the share of its base value it may grow by before it fails. Both files are written by tools/ci/quality/coupling_metrics.py from its models, where that policy is declared once.",
+  "properties": {
+    "schema_version": {
+      "const": 7,
+      "default": 7,
+      "description": "Raised when a number is added, removed or redefined, so two files are compared only when they mean the same thing.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "readers": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "What read each language's dependencies: the first paragraph of the reader's own description in tools/source_graph.py.",
+      "propertyNames": {
+        "$ref": "#/$defs/Language"
+      },
+      "title": "Readers",
+      "type": "object"
+    },
+    "components": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Numbers"
+      },
+      "description": "One entry per component present in the tree: source files in one language, read as one dependency graph; tests, migrations and generated declarations left out.",
+      "propertyNames": {
+        "$ref": "#/$defs/ComponentName"
+      },
+      "title": "Components",
+      "type": "object"
+    },
+    "boundaries": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Crossing"
+      },
+      "description": "Dependencies that cross from one component into another, for each pair present.",
+      "propertyNames": {
+        "$ref": "#/$defs/BoundaryName"
+      },
+      "title": "Boundaries",
+      "type": "object"
+    },
+    "tables": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TableSites"
+      },
+      "description": "Edit sites of each application's tables, for each application whose models module is present: the files, in any component, that name a table.",
+      "propertyNames": {
+        "$ref": "#/$defs/TablesName"
+      },
+      "title": "Tables",
+      "type": "object"
+    },
+    "closed_sets": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SetSites"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Edit sites of every application's closed sets, in any component and language; absent when no sets module is present."
+    },
+    "enumeration_sites": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EnumerationSites"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The places that list each closed set's members, production and tests apart: what adding one member costs; absent when no sets module is present."
+    }
+  },
+  "required": [
+    "readers",
+    "components",
+    "boundaries",
+    "tables"
+  ],
+  "title": "Coupling and entanglement, per component",
+  "type": "object"
+}

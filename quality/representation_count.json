@@ -1,0 +1,441 @@
+{
+ "declarations": {
+  "python": 1148,
+  "swift": 426,
+  "typescript": 478
+ },
+ "hops": {
+  "access_counts": 0,
+  "access_log": 3,
+  "ai_connections": 10,
+  "ai_consents": 0,
+  "ai_sessions": 3,
+  "asks": 12,
+  "attachments": 3,
+  "calendar_attendees": 4,
+  "calendar_events": 23,
+  "calendar_rules": 1,
+  "calendars": 3,
+  "caller_instruments": 0,
+  "callers": 4,
+  "cells": 0,
+  "contact_handles": 5,
+  "contacts": 20,
+  "conversation_members": 1,
+  "conversations": 7,
+  "device_statements": 0,
+  "device_tokens": 0,
+  "devices": 11,
+  "drained": 0,
+  "file_callers": 6,
+  "file_parents": 1,
+  "file_upkeep": 0,
+  "files": 16,
+  "filings": 10,
+  "grant_matters": 1,
+  "grant_records": 20,
+  "grant_sources": 1,
+  "handles": 18,
+  "judge_choices": 0,
+  "key_log": 0,
+  "matter_notes": 2,
+  "matter_people": 2,
+  "matter_threads": 0,
+  "matterboard_ai_grants": 3,
+  "matterboard_billing_customers": 2,
+  "matterboard_billing_events": 0,
+  "matterboard_billing_subscriptions": 0,
+  "matterboard_blocked_refunds": 4,
+  "matterboard_connect_codes": 2,
+  "matterboard_device_handovers": 5,
+  "matterboard_mirror_browsers": 20,
+  "matterboard_mirror_grants": 3,
+  "matterboard_mirror_turn_offs": 8,
+  "matterboard_owner_records": 7,
+  "matterboard_rate_state": 0,
+  "matterboard_shares": 17,
+  "matterboard_signin_codes": 0,
+  "matterboard_sources": 0,
+  "matterboard_spent_id_tokens": 0,
+  "matters": 5,
+  "message_recipients": 2,
+  "message_trigrams": 0,
+  "messages": 29,
+  "migrations_run": 1,
+  "mirrors": 20,
+  "name_sightings": 2,
+  "name_trigrams": 1,
+  "nodes": 0,
+  "oauth_clients": 3,
+  "oauth_codes": 4,
+  "oauth_refresh_tokens": 1,
+  "obligation_messages": 0,
+  "obligation_reads": 0,
+  "obligations": 26,
+  "orgs": 5,
+  "pins": 3,
+  "removed_browsers": 0,
+  "removed_devices": 0,
+  "restart_copies": 0,
+  "revoked_grants": 0,
+  "share_bindings": 9,
+  "share_rules": 1,
+  "sources": 3,
+  "stopped_grants": 0,
+  "thread_links": 3,
+  "threads": 8,
+  "users": 7
+ },
+ "same": [
+  [
+   "prototypes/app/Sources/MatterBoard/BrowserApproval.swift:AskLink",
+   "prototypes/app/Sources/MatterBoard/OwnerDevicesSettings.swift:ArrivedDeviceAsk",
+   "prototypes/app/Sources/MatterBoard/ShareApproval.swift:ArrivedShareAsk"
+  ],
+  [
+   "prototypes/app/Sources/MatterBoard/BrowserApproval.swift:BrowserApprovals",
+   "prototypes/app/Sources/MatterBoard/OwnerDevicesSettings.swift:DeviceApprovals"
+  ],
+  [
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:CalendarPerson",
+   "prototypes/app/Sources/MatterBoardSealed/IngestEvents.swift:IngestPerson"
+  ],
+  [
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:IMessageEvent",
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:MessageCreatedEvent",
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:MessageDeletedEvent",
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:WhatsAppMessageEvent"
+  ],
+  [
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:MessageFrom",
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:WhatsAppMsgFrom"
+  ],
+  [
+   "prototypes/app/Sources/MatterBoardSealed/GeneratedJSON.swift:Members",
+   "prototypes/app/Sources/MatterBoardSealed/GeneratedJSON.swift:ModelEncoder"
+  ],
+  [
+   "prototypes/local/canary.py:Decided",
+   "prototypes/node/node/domains/domains.py:Decided"
+  ],
+  [
+   "prototypes/matter-web/lib/api.ts:PersonQuery",
+   "prototypes/matter-web/lib/boardSource.ts:PersonAsked"
+  ],
+  [
+   "prototypes/matter-web/lib/mirror/billing.ts:Statement",
+   "prototypes/matter-web/lib/types.ts:StatementWire"
+  ],
+  [
+   "prototypes/matter-web/lib/mirror/mail.ts:MailFileWire",
+   "prototypes/matter-web/lib/types.ts:MessageAttachment"
+  ],
+  [
+   "prototypes/matter-web/lib/peopleRecord.ts:MessagePage",
+   "prototypes/matter-web/lib/recordPaging.ts:PagerState"
+  ],
+  [
+   "prototypes/matter-web/lib/threadLanes.ts:LaneSegment",
+   "prototypes/matter-web/lib/threadLanes.ts:Segment"
+  ],
+  [
+   "prototypes/matter-web/lib/types.ts:Billing",
+   "prototypes/matter-web/lib/types.ts:BillingWire"
+  ],
+  [
+   "prototypes/matter-web/lib/types.ts:CalendarEvent",
+   "prototypes/matter-web/lib/types.ts:MatterCalendarEvent"
+  ],
+  [
+   "prototypes/node/node/client/vault.py:Rotated",
+   "prototypes/node/node/domains/domains.py:FinishedRotation"
+  ],
+  [
+   "prototypes/node/node/domains/domains.py:AiClientWho",
+   "prototypes/node/node/domains/domains.py:HolderRef"
+  ],
+  [
+   "prototypes/node/node/domains/domains.py:CalendarEvents",
+   "prototypes/node/node/domains/domains.py:Page",
+   "prototypes/node/node/tools/contacts.py:ContactSenders",
+   "prototypes/node/node/tools/contacts.py:ContactsFound",
+   "prototypes/node/node/tools/grants.py:SetAsideList",
+   "prototypes/node/node/tools/matters.py:DecidedMessages",
+   "prototypes/node/node/tools/matters.py:MattersList",
+   "prototypes/node/node/tools/matters.py:UnjudgedMessages",
+   "prototypes/node/node/tools/obligations.py:ObligationsList",
+   "prototypes/node/node/tools/reads.py:PeopleActive"
+  ],
+  [
+   "prototypes/node/node/domains/domains.py:RuleRepaired",
+   "prototypes/node/node/log.py:DatabaseRepaired"
+  ],
+  [
+   "prototypes/node/node/domains/domains.py:StartRefusal",
+   "prototypes/node/node/log.py:StartCheckRefused"
+  ],
+  [
+   "prototypes/node/node/errors.py:DatabaseAhead",
+   "prototypes/node/node/log.py:DatabaseAheadRefused"
+  ],
+  [
+   "prototypes/node/node/log.py:InboxDrained",
+   "prototypes/node/node/store.py:DrainReport"
+  ],
+  [
+   "prototypes/node/node/personal.py:PersonalModel",
+   "tools/ci/quality/pii_pipe.py:Personal.Model"
+  ],
+  [
+   "prototypes/node/node/tools/grants.py:SetAsideArgs",
+   "prototypes/node/node/tools/matters.py:MattersArgs",
+   "prototypes/node/node/tools/matters.py:UnfiledArgs",
+   "prototypes/node/node/tools/matters.py:UnjudgedArgs"
+  ],
+  [
+   "prototypes/server/server/domains.py:ChangedFrame",
+   "prototypes/server/server/domains.py:PingFrame"
+  ],
+  [
+   "prototypes/server/server/domains.py:ContactBody",
+   "prototypes/server/server/domains.py:ContactMessage"
+  ],
+  [
+   "tools/evals/qwen_viability/candidates.py:Spec",
+   "tools/evals/qwen_viability/llama.py:Candidate"
+  ]
+ ],
+ "tables": {
+  "access_counts": [],
+  "access_log": [
+   "prototypes/app/Sources/MatterBoardSealed/OwnerReader.swift:FileAskEntry",
+   "prototypes/node/node/domains/domains.py:ToolOutcome",
+   "prototypes/node/node/log.py:RequestServed",
+   "prototypes/node/node/tools/grants.py:AskedEntry"
+  ],
+  "ai_connections": [
+   "prototypes/matter-web/lib/types.ts:OutlineConversation",
+   "prototypes/node/node/domains/domains.py:AiReader",
+   "prototypes/node/node/tools/grants.py:AiOut"
+  ],
+  "ai_consents": [],
+  "ai_sessions": [],
+  "asks": [
+   "prototypes/app/Sources/MatterBoardSealed/OwnerReader.swift:FileAsk",
+   "prototypes/node/node/domains/domains.py:AskRecord",
+   "prototypes/node/node/tools/grants.py:AskOut",
+   "prototypes/server/server/domains.py:AskFields"
+  ],
+  "attachments": [
+   "prototypes/node/node/tools/reads.py:AttachmentHeld",
+   "prototypes/node/node/tools/reads.py:FileOut"
+  ],
+  "calendar_attendees": [
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:CalendarPerson",
+   "prototypes/app/Sources/MatterBoardSealed/IngestEvents.swift:IngestPerson",
+   "prototypes/node/node/domains/domains.py:InboxAttendee"
+  ],
+  "calendar_events": [
+   "prototypes/node/node/domains/domains.py:CalendarEventOut",
+   "prototypes/node/node/store.py:InboxCalendarEvent"
+  ],
+  "calendar_rules": [],
+  "calendars": [
+   "prototypes/node/node/tools/matters.py:PersonOut"
+  ],
+  "caller_instruments": [],
+  "callers": [
+   "prototypes/node/node/domains/domains.py:CallerSays"
+  ],
+  "cells": [],
+  "contact_handles": [],
+  "contacts": [
+   "prototypes/app/Sources/MatterBoard/AddressBook.swift:AddressBookCard",
+   "prototypes/local/canary_mailbox.py:Person"
+  ],
+  "conversation_members": [],
+  "conversations": [],
+  "device_statements": [],
+  "device_tokens": [
+   "prototypes/server/server/domains.py:RecipientCaller",
+   "prototypes/server/server/domains.py:SignedInSession"
+  ],
+  "devices": [
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:DeviceRecord",
+   "prototypes/node/node/domains/domains.py:DeviceRecord",
+   "prototypes/node/node/domains/domains.py:StoredDevice"
+  ],
+  "drained": [
+   "prototypes/node/node/tools/grants.py:SetAsideOut"
+  ],
+  "file_callers": [
+   "prototypes/node/node/domains/domains.py:Writer"
+  ],
+  "file_parents": [],
+  "file_upkeep": [],
+  "files": [
+   "prototypes/app/Sources/MatterBoard/IngestProtocol.swift:MessageAttachmentStub",
+   "prototypes/matter-web/lib/messageMedia.ts:MessageFile",
+   "prototypes/matter-web/lib/mirror/mail.ts:MailFileWire",
+   "prototypes/matter-web/lib/types.ts:MessageAttachment",
+   "prototypes/node/node/store.py:InboxAttachment",
+   "prototypes/node/node/store.py:InboxFile"
+  ],
+  "filings": [
+   "prototypes/node/node/domains/domains.py:Decision",
+   "prototypes/node/node/tools/matters.py:DecisionOut"
+  ],
+  "grant_matters": [],
+  "grant_records": [
+   "prototypes/app/Sources/MatterBoardSealed/Browsers.swift:BrowserGrant",
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:GrantRecord",
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:SignedGrant",
+   "prototypes/app/Sources/MatterBoardSealed/Upkeep.swift:StandingGrant",
+   "prototypes/node/node/domains/domains.py:BrowserGrant",
+   "prototypes/node/node/domains/domains.py:GrantRecord",
+   "prototypes/node/node/domains/domains.py:KeptRecord",
+   "prototypes/node/node/domains/domains.py:SignedGrant"
+  ],
+  "grant_sources": [],
+  "handles": [
+   "prototypes/app/Sources/MatterBoard/SlackSignIn.swift:SlackAccount",
+   "prototypes/app/Sources/MatterBoard/TelegramAccount.swift:TelegramAccount",
+   "prototypes/node/node/domains/domains.py:HandleRef",
+   "prototypes/node/node/domains/domains.py:Party",
+   "prototypes/node/node/tools/obligations.py:PartyOut",
+   "prototypes/node/node/tools/reads.py:MemberOut"
+  ],
+  "judge_choices": [
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:ChooseJudge",
+   "prototypes/node/node/domains/domains.py:ChooseJudge"
+  ],
+  "key_log": [],
+  "matter_notes": [],
+  "matter_people": [],
+  "matter_threads": [],
+  "matterboard_ai_grants": [
+   "prototypes/app/Sources/MatterBoardSealed/Browsers.swift:KeptAi",
+   "prototypes/node/node/domains/domains.py:KeptAi"
+  ],
+  "matterboard_billing_customers": [],
+  "matterboard_billing_events": [],
+  "matterboard_billing_subscriptions": [
+   "prototypes/matter-web/lib/types.ts:BillingSubscriptionWire",
+   "prototypes/server/server/domains.py:StripeSubscription",
+   "prototypes/server/server/domains.py:SubscriptionRow",
+   "prototypes/server/server/domains.py:SubscriptionView"
+  ],
+  "matterboard_blocked_refunds": [
+   "prototypes/server/server/domains.py:BlockedRefund"
+  ],
+  "matterboard_connect_codes": [],
+  "matterboard_device_handovers": [
+   "prototypes/server/server/domains.py:HandoverPut",
+   "prototypes/server/server/domains.py:KeptHandover",
+   "prototypes/server/server/domains.py:OwnerCaller"
+  ],
+  "matterboard_mirror_browsers": [
+   "prototypes/app/Sources/MatterBoardSealed/Browsers.swift:BrowserApproval",
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:BrowserAsk",
+   "prototypes/app/Sources/MatterBoardSealed/OwnerReader.swift:ReaderSecrets",
+   "prototypes/node/node/domains/domains.py:BrowserAsk",
+   "prototypes/server/server/domains.py:Browser",
+   "prototypes/server/server/domains.py:BrowserApproval",
+   "prototypes/server/server/domains.py:SealedPackage"
+  ],
+  "matterboard_mirror_grants": [
+   "prototypes/app/Sources/MatterBoardSealed/DeviceClient.swift:HeldGrant",
+   "prototypes/server/server/domains.py:HeldGrant"
+  ],
+  "matterboard_mirror_turn_offs": [
+   "prototypes/server/server/domains.py:TurnedOff"
+  ],
+  "matterboard_owner_records": [
+   "prototypes/server/server/domains.py:OwnerRecord",
+   "prototypes/server/server/domains.py:OwnerRecordPut"
+  ],
+  "matterboard_rate_state": [],
+  "matterboard_shares": [
+   "prototypes/server/server/domains.py:ShareShown",
+   "prototypes/server/server/domains.py:SharedWithMe"
+  ],
+  "matterboard_signin_codes": [],
+  "matterboard_sources": [],
+  "matterboard_spent_id_tokens": [],
+  "matters": [
+   "prototypes/node/node/domains/domains.py:Choice",
+   "prototypes/node/node/tools/matters.py:MatterOut",
+   "prototypes/node/node/tools/matters.py:MatterRead",
+   "prototypes/node/node/tools/matters.py:MatterUpdateArgs"
+  ],
+  "message_recipients": [
+   "prototypes/node/node/tools/reads.py:RecipientOut"
+  ],
+  "message_trigrams": [],
+  "messages": [
+   "prototypes/app/Sources/MatterBoardSealed/EnvelopeBuilder.swift:MirrorMessage",
+   "prototypes/matter-web/lib/obligationContext.ts:EvidenceLine",
+   "prototypes/node/node/domains/domains.py:MatterLine",
+   "prototypes/node/node/tools/base.py:MessageOut"
+  ],
+  "migrations_run": [
+   "prototypes/node/node/domains/domains.py:RanRevision"
+  ],
+  "mirrors": [
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:MirrorRow",
+   "prototypes/node/node/directory.py:MirrorRow",
+   "prototypes/node/node/domains/domains.py:CreateMirror"
+  ],
+  "name_sightings": [
+   "prototypes/matter-web/lib/types.ts:PersonAlias"
+  ],
+  "name_trigrams": [],
+  "nodes": [],
+  "oauth_clients": [],
+  "oauth_codes": [
+   "prototypes/server/server/domains.py:AiConnection"
+  ],
+  "oauth_refresh_tokens": [],
+  "obligation_messages": [],
+  "obligation_reads": [],
+  "obligations": [
+   "prototypes/matter-web/lib/mirror/obligations.ts:ObligationEntry",
+   "prototypes/matter-web/lib/mirror/picture.ts:PictureLine",
+   "prototypes/matter-web/lib/obligationContext.ts:CorrectionNote",
+   "prototypes/node/node/tools/obligations.py:ObligationOut",
+   "tools/evals/obligations/cases.py:Row"
+  ],
+  "orgs": [
+   "prototypes/node/node/directory.py:OrgRow"
+  ],
+  "pins": [
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:OrgInvite",
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:OrgPin",
+   "prototypes/node/node/domains/domains.py:OrgPin",
+   "prototypes/node/node/trust.py:OrgInvite"
+  ],
+  "removed_browsers": [],
+  "removed_devices": [],
+  "restart_copies": [],
+  "revoked_grants": [],
+  "share_bindings": [],
+  "share_rules": [],
+  "sources": [
+   "prototypes/app/Sources/MatterBoardSealed/Models.swift:SourceAccount",
+   "prototypes/node/node/domains/domains.py:AllowedSource",
+   "prototypes/node/node/domains/domains.py:SourceRef",
+   "prototypes/node/node/tools/contacts.py:AddressBook"
+  ],
+  "stopped_grants": [],
+  "thread_links": [
+   "prototypes/node/node/tools/threads.py:PlacedMessage"
+  ],
+  "threads": [
+   "prototypes/node/node/tools/threads.py:ThreadOut"
+  ],
+  "users": [
+   "prototypes/server/server/domains.py:Account",
+   "prototypes/server/server/domains.py:Me"
+  ]
+ }
+}

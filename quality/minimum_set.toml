@@ -1,0 +1,3789 @@
+# THE MINIMUM SET: every file that may exist, by stage, in reading order.
+# docs/plans/minimum-e2e.md §2.2; read by tools/ci/quality/minimum_set.py.
+#
+# [[stage]]: the chapters, in reading order. `key` is a member of minimum_set.Stage.
+# [[file]]: one per file, a stage's files in its reading order. `kind` is a member of
+# minimum_set.FileKind; a GENERATED file names its `generator` and the `test` that
+# regenerates and compares it. A file joins in the PR that writes it; what it is for is
+# said once, in its own header.
+
+[[stage]]
+key = "trust"
+
+[[stage]]
+key = "accounts"
+
+[[stage]]
+key = "ingest"
+
+[[stage]]
+key = "store"
+
+[[stage]]
+key = "triage"
+
+[[stage]]
+key = "matters"
+
+[[stage]]
+key = "threads"
+
+[[stage]]
+key = "obligations"
+
+[[stage]]
+key = "owner_reads"
+
+[[stage]]
+key = "ai_reads"
+
+[[stage]]
+key = "platform"
+
+[[stage]]
+key = "vault_app"
+
+[[stage]]
+key = "connectors"
+
+[[stage]]
+key = "support"
+
+[[stage]]
+key = "deploy"
+
+[[file]]
+path = "prototypes/node/node/doors.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/domains.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/types.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/tables.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/__init__.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/enums.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/checks.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/bases.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/vendors/__init__.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/vendors/openai_chat.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/vendors/jev.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/vendors/cyclonedx.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/vendors/cargo.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/vendors/pypi.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/settings.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/ids.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/domains/tools.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/personal.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/vectors/personal-v1.json"
+stage = "trust"
+kind = "generated"
+generator = "prototypes/node/node/personal.py"
+test = "prototypes/node/tests/test_personal_types.py"
+
+[[file]]
+path = "prototypes/node/node/node.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/trust.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/transparency.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/vectors/transparency-v1.json"
+stage = "trust"
+kind = "generated"
+generator = "prototypes/node/node/transparency_vectors.py"
+test = "prototypes/node/tests/test_transparency.py"
+
+[[file]]
+path = "prototypes/node/node/tls.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/crypto.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/mirror.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/scope.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/protocol.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/setup.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/door.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/objects.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/OwnerKey.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/VaultChannel.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/BrowserApproval.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/VaultScheme.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ShareApproval.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/holders.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/grant.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/grants_ours.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/pins.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/calls.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/__init__.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/vault.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/__init__.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/domains.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/service.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/proofs.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/codes.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/approvals.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/records.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/statements.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/keys/errors.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/vectors/keys-v1.json"
+stage = "trust"
+kind = "generated"
+generator = "prototypes/node/keys/vectors.py"
+test = "prototypes/node/tests/test_keys_vectors.py"
+
+[[file]]
+path = "prototypes/node/node/client/pending.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/recovery.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/record.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/browser.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/channel.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/proxy.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/writer.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/directory.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/keychain.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/attest.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/transparency.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/google.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/bytes.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/channel.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/device.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/failures.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/refusals.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/hpke.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/keys.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/labels.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/reader.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/shared.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/schema.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/sign.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/wire.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/worker.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/answers.generated.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/fileRefusals.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/served.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/toolRoute.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/ids.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/fixedId.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/node/tools.generated.ts"
+stage = "trust"
+kind = "generated"
+generator = "prototypes/node/node/web_tools.py"
+test = "prototypes/matter-web/lib/node/generated.test.ts"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/wire.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/errors.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/canonical.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/keys.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/statements.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/receipts.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/grants.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/doors.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/lease.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/handover.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/recovery.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/record.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/presence.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/anchors.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/device.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/acts.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/carried.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/channel.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/worker.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/owner.generated.ts"
+stage = "trust"
+kind = "generated"
+generator = "prototypes/node/node/web_owner.py"
+test = "prototypes/matter-web/lib/owner/generated.test.ts"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GrantUpkeep.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/RotationFinishGate.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/EncryptionKeySettings.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/OwnerDevicesSettings.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/OwnerDevices.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/StorageServerCheck.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ServerCheckFindings.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/StorageServerSettings.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Attestation.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Transparency.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/ConfidentialSpace.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Channel.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/TrustAnchors.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Crypto.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Encodings.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/ClosedSets.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Definitions/Types+Components.swift"
+stage = "trust"
+kind = "generated"
+generator = "tools/ci/generators/definitions.py"
+test = "tools/tests/test_definitions.py"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Definitions/Types+Components+Schemas.swift"
+stage = "trust"
+kind = "generated"
+generator = "tools/ci/generators/definitions.py"
+test = "tools/tests/test_definitions.py"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Definitions/Schemas+OmitWhenNull.swift"
+stage = "trust"
+kind = "generated"
+generator = "tools/ci/generators/definitions.py"
+test = "tools/tests/test_definitions.py"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Definitions/Schemas+Shapes.swift"
+stage = "trust"
+kind = "generated"
+generator = "tools/ci/generators/definitions.py"
+test = "tools/tests/test_definitions.py"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/JSONValue.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/GeneratedJSON.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Models.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Statements.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/NodeProtocol.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/DeviceClient.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/SealedProxy.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/SealingWriter.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/KeptForm.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/KeptSecrets.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/OwnerDevice.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/OwnerDevices.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/owner_records.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/SetupGrants.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Browsers.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Upkeep.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/OwnerReader.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/RecoveryWalk.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/RotationFinish.swift"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/layout.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/plain-theme.css"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/proxy.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/billingRefusal.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/signInNext.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/agents.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/layout.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/fonts.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/MirrorShell.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/PublicMenu.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/flowPace.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/contactForm.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/ContactForm.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/error.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/global-error.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/not-found.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/MatterBoardErrorPage.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/error-page.css"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/sign-in/page.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/TurningEmblem.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/public/turning-emblem.css"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ConnectLines.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/CopyLine.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/connect.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/publicPages.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/siteMetadata.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/structuredData.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/EmailSignIn.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/signin.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/session.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/server.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/serverAnswer.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/server.generated.ts"
+stage = "accounts"
+kind = "generated"
+generator = "tools/casa/openapi_export.py"
+test = "prototypes/matter-web/lib/serverTypes.test.ts"
+
+[[file]]
+path = "prototypes/matter-web/lib/sessionKey.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/get/page.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ConnectSources.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/access/page.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/Access.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/Onboarding.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/VaultDownload.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/useVaultDownload.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/VaultTerms.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/InstallCommand.tsx"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/clientDownload.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/installPlatform.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/copy.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/sets.ts"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/Attestation.tsx"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/attestation.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/mirror.css"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/__init__.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/app.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/__main__.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/domains.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/errors.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/logsetup.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/db.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/migrations/__init__.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/migrations/env.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/migrations/script.py.mako"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/migrations/versions/2026_12_01_0253_the_tables_as_the_models_declare_them.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/migrations/__main__.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/models.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/repositories.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/limits.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/mail.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/google_signin.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/sessions.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/connect_codes.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/signin.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/accounts.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/organisations.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/deletion.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/install.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/contact_form.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/billing.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/billing_events.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/billing_end.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/blocked_refunds.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/stripe_gateway.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/fleet.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/owner.py"
+stage = "accounts"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Connector.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ConnectorRegistry.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ConnectorLaunch.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AccountScopedSource.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PrivateState.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/HistoryWindow.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/BackfillPlan.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Retry.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SourceState.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ConnectorProgress.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ConnectorProgressReset.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GmailReader.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/CoverageBackfill.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GmailQuota.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleSignIn.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleClient.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SourceErrorSentinels.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleAccount.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleCredential.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleTokenManager.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleOAuthRefusal.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleApprovalFlight.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LoginSession.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/IngestProtocol.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/IngestDelivery.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SealedIngest.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/IngestEvents.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/EnvelopeBuilder.swift"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ingest.py"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/live.py"
+stage = "ingest"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/store.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/models/__init__.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/models/base.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/models/mirror.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/models/directory.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/models/spool.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/__init__.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/base.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/reads.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/grants.py"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/owner.py"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/contacts.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/filters.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/people.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/calendar.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/matters.py"
+stage = "matters"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/threads.py"
+stage = "threads"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/obligations.py"
+stage = "obligations"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/search.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/filing/__init__.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/work.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/filing/rules.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/filing/record.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/filing/filer.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/filing/question.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/egress/__init__.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/asking_ours.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/egress/local_model.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/egress/routes.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/egress/jev.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/llm.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/egress/reply.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/CompanyWords.swift"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/egress/model_server.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/inference/__init__.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/inference/shape.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/inference/cell.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/inference/http.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/inference/__main__.py"
+stage = "triage"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/filing/filing.md"
+stage = "triage"
+kind = "prompt"
+
+[[file]]
+path = "prototypes/node/node/repositories/matters.py"
+stage = "matters"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/threads.py"
+stage = "threads"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/threads.py"
+stage = "threads"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/obligations.py"
+stage = "obligations"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/obligations.py"
+stage = "obligations"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/Unlock.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/unlock.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/browser.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/browserLabel.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/browserRole.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/vaultLink.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ThisBrowser.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/KeyStep.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/OpenVault.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/holders.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/removal.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/stop.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/HolderLog.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/LogBox.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/AdvancedSettings.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/filingSettings.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/obligations.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ObligationLog.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/matters/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/listPages.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/matterReads.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/mailReads.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/boardSource.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/apiBoardSource.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/apiError.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/optimistic.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/peopleSource.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/ObligationWord.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/people/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/OwnPage.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/peopleReads.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/SealedPeopleSource.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/SealedBoardSource.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/matters/layout.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/matters/columns/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/matters/outline/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/matters/s/[set]/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/share/pkce.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/share/signin.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/SharedBoardSource.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/SharedPage.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ShareSignIn.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ShareCallback.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/SharedView.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/LeaveShare.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/ConversionLine.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/SharedList.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/s/[share]/layout.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/s/[share]/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/s/[share]/columns/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/s/[share]/outline/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/s/[share]/s/[set]/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/s/callback/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/mirror/shared/page.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/BoardViews.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/BoardColumnsPage.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/BoardOutlinePage.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/sealed.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/browsers.py"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/owner_tools.py"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/shares.py"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/oidc.py"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/__init__.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/oauth.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/connections.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/door.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/tools.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/callers.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/asks.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/onboarding.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/ai/guide.md"
+stage = "ai_reads"
+kind = "prompt"
+
+[[file]]
+path = "prototypes/server/server/connect.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/legal.py"
+stage = "ai_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/__init__.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/db.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/__init__.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/base.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/directory.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/repositories/spool.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/errors.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/log.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/timeline.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/http.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/https.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/acme.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/parts.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/local.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/bucket.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/objects.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/objects_gcs.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/trust_google.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/directory.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/__init__.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/__main__.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/directory/env.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/directory/script.py.mako"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/directory/versions/2026_12_01_0253_the_tables_as_the_models_declare_them.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/mirror/env.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/mirror/script.py.mako"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/mirror/versions/2026_12_01_0329_the_tables_as_the_models_declare_them.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/mirror/versions/2026_12_02_1649_names_seen_and_messages_by_sender.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/mirror/versions/2026_12_02_2029_the_rows_parked_for_a_matter_to_be_.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/spool/env.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/spool/script.py.mako"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/migrations/spool/versions/2026_11_30_2118_the_tables_as_the_models_declare_them.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/fleet/__init__.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/fleet/process.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/fleet/map.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/fleet/cloud.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/fleet/__main__.py"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/MatterBoardApp.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Source.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LiveDot.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/MenuBarPanel.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AppContext.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SignInModel.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/KeyModel.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/SourceCatalogue.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/Resources/vault-sources.json"
+stage = "vault_app"
+kind = "generated"
+generator = "tools/ci/generators/vault_sources.py"
+test = "tools/tests/test_vault_sources.py"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardSealed/NodeSettings.swift"
+stage = "vault_app"
+kind = "generated"
+generator = "tools/ci/generators/vault_sources.py"
+test = "tools/tests/test_vault_sources.py"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SourcesModel.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/UploadModel.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Auth.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/EmailSignIn.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Keychain.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SystemKeychain.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SettingsStore.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SettingsWindow.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/MirrorWindow.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AppWindows.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AppLinks.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AppPanel.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/MirrorOrigin.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ConnectCode.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelNavigation.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelTabs.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelScreen.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelStep.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SourceApps.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SystemMacChecks.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/InHand.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelRow.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelDecisions.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelMyData.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/PanelAddConnection.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AddConnectionItems.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Onboarding.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Notifications.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/UserPrompting.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Brand.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Updates.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AppVersion.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/HomeserverBase.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/releases.py"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/InstallLocation.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/InstallCleanup.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/BundleWatch.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Teardown.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LocalStateClearer.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LocalState.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/StatusLog.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/Reauth.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ShellQuote.swift"
+stage = "vault_app"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/MS365SignIn.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SlackSignIn.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/server/server/slack_relay.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/ms365/ms365_connector.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LocalDBSource.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ContactDelta.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleContactsReader.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/GoogleCalendarReader.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LocalDBQuery.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LocalSources.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/LocalIdentity.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ContactsReader.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/AddressBook.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/SystemAddressBook.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ActivationPromotion.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/TelegramSignIn.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/TelegramAccount.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/TelegramSessionHealth.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/telegram/telegram_connector.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/ConnectorSupervision.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoard/BundledPython.swift"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/connector.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/connector_events.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/read_only_guard.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/lifecycle.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/ingest_delivery.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/capabilities.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/attachments.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/reactions.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/card_rows.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/settings.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/_shared/vault_sources.py"
+stage = "connectors"
+kind = "generated"
+generator = "tools/ci/generators/vault_sources.py"
+test = "tools/tests/test_vault_sources.py"
+
+[[file]]
+path = "prototypes/connectors/slack/slack_connector.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/gdrive/gdrive_connector.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/connectors/whatsapp-local/whatsapp_local.py"
+stage = "connectors"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/vectors.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/grant_vectors.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/org_vectors.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/envelope_vectors.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/keys/vectors.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/transparency_vectors.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/web_tools.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/web_owner.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/device_payload.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/mb"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/mb_device.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/system.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/init.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/reset.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/test.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/account.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/email.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/board.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/claude.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/publish-vault.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/canary.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/canary.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/canary_ways_in.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/canary_mailbox.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/rollback.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/local/deploy.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/app/Sources/MatterBoardVaultCheck/main.swift"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/vault_protocol.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/migration_pins.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/minimum_set.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/readers/repo_tree.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/minimum_shape.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/annotation_ratchet.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/structure_ratchet.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/stdlib_logger_ratchet.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/regex_ratchet.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/vault_channels.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/vault_floor_check.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/suites/local_ci_attestation.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/suites/local_ci_receipts.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/suites/connector_suites.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/audit_verdict.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/pin_guard.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/root.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/edge_policy.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/server_routes.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/ways_in.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/cleanup_scan_account.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/egress_sinks.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/sink_discovery.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/retired.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/pii_pipe.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/column_audit.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/stored_members.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/matter-web/scripts/pii-pipe-facts.mjs"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/node_image_check.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/node_public.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/readers/change_base.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/regen.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/manifest_sync.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/readers/source_graph.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/readers/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/suites/tests_for.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/suites/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/suites/marker_verdict.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/coupling_metrics.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/definitions.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/vault_sources.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/change_spread.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/node_split_parity.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/node_split_probe.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/models_layout.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/type_variables.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/table_objects.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/generators/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/representation_count.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/dictionary_arguments.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/floor_record.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/public_docs_ready.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/openapi/Package.swift"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/matter-web/scripts/server-types.mjs"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/release/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/release/image_build.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/release/domains.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/release/notices.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/release/crates.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/matter-web/scripts/attest-check.mjs"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/matter-web/scripts/see-records.mjs"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/matter-web/scripts/see-volume.mjs"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/google_scope_prose_check.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/capture.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/dynamic_code_scan.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/live_probe.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/navigation_sink_scan.mjs"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/process_launch_scan.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/query_parameter_scan.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/returnto_fence_probe.mts"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/sql_text_scan.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/manual/xml_boundary_scan.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/openapi_export.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/operator_scan_account.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/provision_scan_account.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/public_openapi.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/rate_limit_preflight.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/Dockerfile"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/aggregate.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/checkin.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/dedupe_addons.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/evidence_manifest.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/merge_conf.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/redact_zap_log.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/scan.sh"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/scan_openapi.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/casa/zap/select_worker_count.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "ci-local.sh"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/node/Dockerfile"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/dev-registry/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/dev/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/dev/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/dev/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/local/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/local/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/environments/local/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/images/board.Dockerfile"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/matter-web/scripts/published-mb.mjs"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/images/build.sh"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/images/proxy.Dockerfile"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/images/server.Dockerfile"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/images/matterboard-server.Dockerfile"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/matterboard_server/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/matterboard_server/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/matterboard_server/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/matterboard_server/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/gcp/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/gcp/startup.sh.tftpl"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/core/gcp/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/caddyfile/Caddyfile.tftpl"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/caddyfile/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/names/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/app/render_info_plist.sh"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/gcp/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/edge/gcp/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/inference_pool/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/inference_pool/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/inference_pool/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/inference_pool/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/gcp/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/key_release/gcp/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/object_bucket/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/refund_alerts/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/refund_alerts/gcp/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/refund_alerts/gcp/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/docker/address/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/gcp/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/storage_node/gcp/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/docker/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/docker/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/docker/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/docker/versions.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/gcp/main.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/gcp/outputs.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/deploy/terraform/modules/supervisory_db/gcp/variables.tf"
+stage = "deploy"
+kind = "deploy"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/accountState.ts"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/AccountState.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "tools/evals/obligations/cases.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/obligations/holdout.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/obligations/run.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/filing/cases.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/filing/run.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/qwen_viability/candidates.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/qwen_viability/llama.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/qwen_viability/measure.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/qwen_viability/obligations.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/qwen_viability/report.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/matter-web/app/key/page.tsx"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/key/KeyPage.tsx"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/KeyPageLink.tsx"
+stage = "owner_reads"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/keyHost.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/keyPage.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/passkey.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/storage.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/siteOnly.ts"
+stage = "platform"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/app/key/layout.tsx"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/mirror/devices.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/components/mirror/OwnerDevices.tsx"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/upkeep.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/matter-web/lib/owner/fileReader.ts"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/upkeep.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/upkeep_vectors.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/id_vectors.py"
+stage = "store"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/identity.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/tools/share.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "prototypes/node/node/client/share.py"
+stage = "trust"
+kind = "code"
+
+[[file]]
+path = "tools/evals/threads/cases.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/threads/holdout.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/evals/threads/run.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/node/folders.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/vectors/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/vectors/__main__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/docs/protocols/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/docs/protocols/__main__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/testing/node_testing/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/testing/node_testing/issuer.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/testing/node_testing/local_server.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "prototypes/node/testing/node_testing/local_device.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/change_profile.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/__init__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/__main__.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/annotations.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/coupling.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/dictionaries.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/loggers.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/outside.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/regexes.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/registry.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/representations.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/shape.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/counts/structure.py"
+stage = "support"
+kind = "support"
+
+[[file]]
+path = "tools/ci/quality/made_of.py"
+stage = "support"
+kind = "support"

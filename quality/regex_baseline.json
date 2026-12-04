@@ -1,0 +1,237 @@
+{
+ "floor": {},
+ "sites": {
+  "prototypes/connectors/ms365/ms365_connector.py::html_to_text::re.sub::(?i)</p>": {
+   "category": "format",
+   "note": "HTML → text"
+  },
+  "prototypes/connectors/ms365/ms365_connector.py::html_to_text::re.sub::(?i)<br\\s*/?>": {
+   "category": "format",
+   "note": "HTML → text"
+  },
+  "prototypes/connectors/ms365/ms365_connector.py::html_to_text::re.sub::(?is)<(script|style)[^>]*>.*?</\\1>": {
+   "category": "format",
+   "note": "HTML → text"
+  },
+  "prototypes/connectors/ms365/ms365_connector.py::html_to_text::re.sub::<[^>]+>": {
+   "category": "format",
+   "note": "HTML → text"
+  },
+  "prototypes/connectors/ms365/ms365_connector.py::mail_body_text::re.sub::[ \\t]+": {
+   "category": "format",
+   "note": "HTML → text"
+  },
+  "prototypes/connectors/ms365/ms365_connector.py::mail_body_text::re.sub::\\n[ \\t]*(?:\\n[ \\t]*)+": {
+   "category": "format",
+   "note": "HTML → text"
+  },
+  "tools/bugs.py::<module>::re.compile::^BUG-(\\d{2,})$": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/bugs.py::parse::re.search::<f'^## {name}\\\\n(.*?)(?=^## |\\\\Z)'>": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.compile::<'\\\\b(' + '|'.join((re.escape(s) for s in services)) + ')\\\\.…eeec4c4b": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.compile::<sep + '(' + '|'.join((re.escape(s) for s in services)) + ')…fc108fd7": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.compile::\\b(never|not|no|non|without|refus|forbid|deny|denied|exclude…0399f222": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.compile::\\b(the|our|these|all(?:\\s+\\w+)?)\\s+(?:\\w+\\s+){0,3}scopes?\\s+…658b7b94": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.compile::\\w+\\[(?:\"|\\()": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.findall::<'\\\\b(?:' + '|'.join(sorted({s.rsplit('/', 1)[-1].split('.')…3664da8e": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.findall::https://www\\.googleapis\\.com/auth/[A-Za-z._-]+": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/google_scope_prose_check.py::<module>::re.findall::https://www\\.googleapis\\.com/auth/[A-Za-z._-]+#2": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/capture.py::health::re.fullmatch::[0-9a-f]{8,40}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/capture.py::main::re.fullmatch::[0-9a-f]{64}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/capture.py::main::re.fullmatch::[a-z0-9][a-z0-9._-]{2,63}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/capture.py::safe_slug::re.sub::[^a-z0-9]+": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/query_parameter_scan.py::scan::re.finditer::(?:URLSearchParams\\s*\\([^)]*\\)|searchParams)\\s*\\.\\s*getAll\\s…795dc409": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/query_parameter_scan.py::scan::re.finditer::(?:URLSearchParams\\s*\\([^)]*\\)|searchParams)\\s*\\.\\s*get\\s*\\(": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/manual/xml_boundary_scan.py::scan::re.finditer::<pattern>": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/operator_scan_account.py::<module>::re.compile::[0-9a-f]{40}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/operator_scan_account.py::<module>::re.compile::[0-9a-f]{64}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/operator_scan_account.py::<module>::re.compile::[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9_-])?": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/public_openapi.py::routes::re.fullmatch::([A-Z]+)\\s+(\\S+)": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/rate_limit_preflight.py::probe::re.fullmatch::[a-z0-9.-]+": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/aggregate.py::read_logs::re.findall::\\b(FAIL-(?:NEW|INPROG|OLD)|WARN-(?:NEW|INPROG|OLD)|INFO|IGNO…e2f32865": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/aggregate.py::read_logs::re.match::^(?:PASS|FAIL(?:-NEW|-INPROG|-OLD)?|WARN(?:-NEW|-INPROG|-OLD…e38cabeb": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/dedupe_addons.py::<module>::re.compile::^(?P<addon>.+?)-(?:alpha|beta|release)-(?P<version>\\d+(?:\\.\\…277e5fa3": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::<module>::re.compile::[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::<module>::re.compile::[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9_-])?": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::verify_cleanup_receipt::re.fullmatch::[0-9a-f]{64}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::verify_target_record::re.fullmatch::[0-9a-f]{40}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::verify_target_record::re.fullmatch::[0-9a-f]{64}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::verify_target_record::re.fullmatch::[0-9a-f]{7,40}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::write_manifest::re.search::^interactsh_server=https://[A-Za-z0-9.-]+/?$": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::write_manifest::re.search::interactions=[1-9][0-9]*": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/evidence_manifest.py::write_manifest::re.search::payloads_generated=[1-9][0-9]*": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/merge_conf.py::main::re.compile::<rest[0]>": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/redact_zap_log.py::<module>::re.compile::(?m)^(.*Setting config replacer[.]full_list[(][0-9]+[)][.]re…9b091740": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/casa/zap/redact_zap_log.py::<module>::re.compile::(?m)^(.*oast[.]interactsh[.]authToken\\s*=\\s*).*$": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/generators/edge_policy.py::<module>::re.compile::(?:favicon\\.ico|(?:apple-)?icon\\d*\\.\\w+|opengraph-image\\.\\w+…3f72544f": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/generators/edge_policy.py::<module>::re.compile::.+\\.(?:tsx?|css)": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/generators/edge_policy.py::<module>::re.compile::[A-Za-z0-9_.~-]+": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/generators/edge_policy.py::_page_route::re.fullmatch::\\[\\w+\\]": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/generators/edge_policy.py::template_segments::re.fullmatch::\\{(\\w+)(?::(\\w+))?\\}": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/quality/column_audit.py::OutsideSql::re.compile::([\\\"'`])((?:\\\\.|(?!\\1).)*)\\1": {
+   "category": "tooling",
+   "note": "column audit, offline: finding the SQL literals sent to a mirror's file from outside the node, and preparing them (a statement's first word, a str.format field, a TypeScript string)"
+  },
+  "tools/ci/quality/column_audit.py::OutsideSql::re.compile::\\s*(select|with)\\b": {
+   "category": "tooling",
+   "note": "column audit, offline: finding the SQL literals sent to a mirror's file from outside the node, and preparing them (a statement's first word, a str.format field, a TypeScript string)"
+  },
+  "tools/ci/quality/column_audit.py::OutsideSql::re.compile::\\{[A-Za-z_][A-Za-z_0-9]*\\}": {
+   "category": "tooling",
+   "note": "column audit, offline: finding the SQL literals sent to a mirror's file from outside the node, and preparing them (a statement's first word, a str.format field, a TypeScript string)"
+  },
+  "tools/ci/quality/pin_guard.py::_lock_pins::re.split::\\[": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/quality/pin_guard.py::_normalize::re.sub::[-_.]+": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/quality/pin_guard.py::_requirement_names::re.split::[<>=!\\[;~]": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  },
+  "tools/ci/quality/structure_ratchet.py::<module>::re.compile::\\n    (?P<comment> //[^\\n]* | /\\*.*?\\*/ )\\n  | (?P<string> \"…f522b6a3": {
+   "category": "tooling",
+   "note": "the structure ratchet's TypeScript tokenizer (plan matterboard-code-structure §6.3): our own source, for the duplicate scan"
+  },
+  "tools/ci/quality/ways_in.py::Vault::re.compile::\"(/[^\"\\\\]*)\"": {
+   "category": "tooling",
+   "note": "the ways-in tool: a Swift string literal that is a path, in the Vault's own source, matched to the server's routes"
+  },
+  "tools/node_public.py::<module>::re.compile::<text>": {
+   "category": "security",
+   "note": "keep: the pre-publish scan of the node's public repository (`PATTERN_TEXT`: private keys, issuer-shaped credentials, addresses, home paths, names); every finding refuses the publish; `tools/tests/test_node_public.py`"
+  },
+  "tools/shared_operation.py::<module>::re.compile::^[a-z0-9][a-z0-9_.-]{0,63}$": {
+   "category": "tooling",
+   "note": "operator / CASA tooling: ids, digests, log and config formats"
+  }
+ }
+}

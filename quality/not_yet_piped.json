@@ -1,0 +1,32 @@
+{
+ "breaches": [
+  {
+   "path": "prototypes/app/Sources/MatterBoard/IngestDelivery.swift",
+   "site": "IngestDelivery.post",
+   "sink": "network",
+   "what": "a reader's batch in the clear to the old server's /ingest: a dependent's captures always, and this Mac's own when the sealing listener has no address (AppModel.ingestURL chooses)",
+   "ends": "minimum E5, the ingest chapter: the manifest sealed and the clear fallbacks removed (docs/plans/pii-pipe-check.md \u00a74.5)"
+  },
+  {
+   "path": "prototypes/app/Sources/MatterBoard/SealedIngest.swift",
+   "site": "URLSessionForwarding.forward",
+   "sink": "network",
+   "what": "content carried unchanged to a server with no fleet (the listener's forward mode)",
+   "ends": "minimum E5, the ingest chapter: the manifest sealed and the clear fallbacks removed (docs/plans/pii-pipe-check.md \u00a74.5)"
+  },
+  {
+   "path": "prototypes/connectors/garmin/garmin_connector.py",
+   "site": "_selftest",
+   "sink": "log",
+   "what": "a connector's line to its stdout or stderr, which the Vault reads on the owner's Mac: layer A cannot tell a log line from the owner's data",
+   "ends": "minimum E27 deletes it (outside the manifest), unless it is kept and shaped"
+  },
+  {
+   "path": "prototypes/server/server/fleet.py",
+   "site": "Placement.at",
+   "sink": "log",
+   "what": "a warning names the storage node an account's file is on (`MirrorRow.node`, personal in the node's set); found when the minimum server joined the scan (E22)",
+   "ends": "the server's line drops the node, or the node's personal set keeps `MirrorRow.node`, before the cut-over on dev (minimum E25)"
+  }
+ ]
+}

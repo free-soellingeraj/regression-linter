@@ -1,0 +1,1206 @@
+{
+ "prototypes/connectors/_shared/attachments.py": {
+  "functions": 3,
+  "unannotated": 1
+ },
+ "prototypes/connectors/_shared/capabilities.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/connectors/_shared/card_rows.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "prototypes/connectors/_shared/connector.py": {
+  "functions": 72,
+  "unannotated": 8
+ },
+ "prototypes/connectors/_shared/connector_events.py": {
+  "functions": 29,
+  "unannotated": 0
+ },
+ "prototypes/connectors/_shared/ingest_delivery.py": {
+  "functions": 14,
+  "unannotated": 13
+ },
+ "prototypes/connectors/_shared/lifecycle.py": {
+  "functions": 4,
+  "unannotated": 2
+ },
+ "prototypes/connectors/_shared/reactions.py": {
+  "functions": 2,
+  "unannotated": 1
+ },
+ "prototypes/connectors/_shared/read_only_guard.py": {
+  "functions": 51,
+  "unannotated": 0
+ },
+ "prototypes/connectors/_shared/settings.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/connectors/gdrive/gdrive_connector.py": {
+  "functions": 6,
+  "unannotated": 3
+ },
+ "prototypes/connectors/ms365/ms365_connector.py": {
+  "functions": 98,
+  "unannotated": 52
+ },
+ "prototypes/connectors/slack/slack_connector.py": {
+  "functions": 72,
+  "unannotated": 0
+ },
+ "prototypes/connectors/telegram/telegram_connector.py": {
+  "functions": 92,
+  "unannotated": 64
+ },
+ "prototypes/connectors/whatsapp-local/whatsapp_local.py": {
+  "functions": 26,
+  "unannotated": 8
+ },
+ "prototypes/node/fleet/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/fleet/__main__.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/node/fleet/cloud.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/node/fleet/map.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/node/fleet/process.py": {
+  "functions": 24,
+  "unannotated": 0
+ },
+ "prototypes/node/inference/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/inference/__main__.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/node/inference/cell.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/node/inference/http.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "prototypes/node/inference/shape.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/approvals.py": {
+  "functions": 19,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/codes.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/domains.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/errors.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/proofs.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/records.py": {
+  "functions": 21,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/service.py": {
+  "functions": 17,
+  "unannotated": 0
+ },
+ "prototypes/node/keys/statements.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/acme.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/asking_ours.py": {
+  "functions": 42,
+  "unannotated": 0
+ },
+ "prototypes/node/node/bucket.py": {
+  "functions": 40,
+  "unannotated": 0
+ },
+ "prototypes/node/node/calls.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/node/node/checks.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/browser.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/channel.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/directory.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/keychain.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/pending.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/proxy.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/record.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/recovery.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/setup.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/share.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/upkeep.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/vault.py": {
+  "functions": 107,
+  "unannotated": 0
+ },
+ "prototypes/node/node/client/writer.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/node/node/crypto.py": {
+  "functions": 46,
+  "unannotated": 0
+ },
+ "prototypes/node/node/db.py": {
+  "functions": 84,
+  "unannotated": 0
+ },
+ "prototypes/node/node/directory.py": {
+  "functions": 59,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/bases.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/domains.py": {
+  "functions": 59,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/ids.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/tables.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/tools.py": {
+  "functions": 1,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/types.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/vendors/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/vendors/cargo.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/vendors/cyclonedx.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/vendors/jev.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/vendors/openai_chat.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/domains/vendors/pypi.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/doors.py": {
+  "functions": 29,
+  "unannotated": 0
+ },
+ "prototypes/node/node/egress/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/egress/jev.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/node/node/egress/local_model.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/node/node/egress/model_server.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/node/node/egress/reply.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/egress/routes.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/node/node/enums.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/errors.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/filing/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/filing/filer.py": {
+  "functions": 24,
+  "unannotated": 0
+ },
+ "prototypes/node/node/filing/question.py": {
+  "functions": 25,
+  "unannotated": 0
+ },
+ "prototypes/node/node/filing/record.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/node/node/filing/rules.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/node/node/grant.py": {
+  "functions": 30,
+  "unannotated": 0
+ },
+ "prototypes/node/node/grants_ours.py": {
+  "functions": 18,
+  "unannotated": 0
+ },
+ "prototypes/node/node/holders.py": {
+  "functions": 15,
+  "unannotated": 0
+ },
+ "prototypes/node/node/http.py": {
+  "functions": 25,
+  "unannotated": 0
+ },
+ "prototypes/node/node/https.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/id_vectors.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/node/node/identity.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/node/node/llm.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/node/node/local.py": {
+  "functions": 44,
+  "unannotated": 0
+ },
+ "prototypes/node/node/log.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/__init__.py": {
+  "functions": 29,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/__main__.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/directory/env.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/directory/versions/2026_12_01_0253_the_tables_as_the_models_declare_them.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/mirror/env.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/mirror/versions/2026_12_01_0329_the_tables_as_the_models_declare_them.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/mirror/versions/2026_12_02_1649_names_seen_and_messages_by_sender.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/mirror/versions/2026_12_02_2029_the_rows_parked_for_a_matter_to_be_.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/spool/env.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/migrations/spool/versions/2026_11_30_2118_the_tables_as_the_models_declare_them.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/models/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/models/base.py": {
+  "functions": 40,
+  "unannotated": 0
+ },
+ "prototypes/node/node/models/directory.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/models/mirror.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/models/spool.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/node.py": {
+  "functions": 146,
+  "unannotated": 0
+ },
+ "prototypes/node/node/objects.py": {
+  "functions": 23,
+  "unannotated": 0
+ },
+ "prototypes/node/node/objects_gcs.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "prototypes/node/node/obligations.py": {
+  "functions": 30,
+  "unannotated": 0
+ },
+ "prototypes/node/node/parts.py": {
+  "functions": 46,
+  "unannotated": 0
+ },
+ "prototypes/node/node/people.py": {
+  "functions": 38,
+  "unannotated": 0
+ },
+ "prototypes/node/node/personal.py": {
+  "functions": 15,
+  "unannotated": 0
+ },
+ "prototypes/node/node/pins.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/protocol.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/__init__.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/base.py": {
+  "functions": 21,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/directory.py": {
+  "functions": 39,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/filters.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/matters.py": {
+  "functions": 41,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/mirror.py": {
+  "functions": 154,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/obligations.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/scope.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/spool.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/node/node/repositories/threads.py": {
+  "functions": 28,
+  "unannotated": 0
+ },
+ "prototypes/node/node/search.py": {
+  "functions": 13,
+  "unannotated": 0
+ },
+ "prototypes/node/node/settings.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/store.py": {
+  "functions": 65,
+  "unannotated": 0
+ },
+ "prototypes/node/node/threads.py": {
+  "functions": 16,
+  "unannotated": 0
+ },
+ "prototypes/node/node/timeline.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tls.py": {
+  "functions": 22,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/base.py": {
+  "functions": 36,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/calendar.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/contacts.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/grants.py": {
+  "functions": 13,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/matters.py": {
+  "functions": 24,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/obligations.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/owner.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/reads.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/share.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "prototypes/node/node/tools/threads.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "prototypes/node/node/transparency.py": {
+  "functions": 21,
+  "unannotated": 0
+ },
+ "prototypes/node/node/trust.py": {
+  "functions": 45,
+  "unannotated": 0
+ },
+ "prototypes/node/node/trust_google.py": {
+  "functions": 18,
+  "unannotated": 0
+ },
+ "prototypes/node/node/upkeep_vectors.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/node/node/work.py": {
+  "functions": 33,
+  "unannotated": 0
+ },
+ "prototypes/server/server/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/server/server/__main__.py": {
+  "functions": 14,
+  "unannotated": 0
+ },
+ "prototypes/server/server/accounts.py": {
+  "functions": 17,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/asks.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/callers.py": {
+  "functions": 13,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/connections.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/door.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/oauth.py": {
+  "functions": 38,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/onboarding.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ai/tools.py": {
+  "functions": 37,
+  "unannotated": 0
+ },
+ "prototypes/server/server/app.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/server/server/billing.py": {
+  "functions": 22,
+  "unannotated": 0
+ },
+ "prototypes/server/server/billing_end.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "prototypes/server/server/billing_events.py": {
+  "functions": 19,
+  "unannotated": 0
+ },
+ "prototypes/server/server/blocked_refunds.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/server/server/browsers.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "prototypes/server/server/connect.py": {
+  "functions": 28,
+  "unannotated": 0
+ },
+ "prototypes/server/server/connect_codes.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/server/server/contact_form.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/server/server/db.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/server/server/deletion.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/server/server/domains.py": {
+  "functions": 45,
+  "unannotated": 0
+ },
+ "prototypes/server/server/errors.py": {
+  "functions": 39,
+  "unannotated": 0
+ },
+ "prototypes/server/server/fleet.py": {
+  "functions": 48,
+  "unannotated": 0
+ },
+ "prototypes/server/server/google_signin.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/server/server/ingest.py": {
+  "functions": 11,
+  "unannotated": 0
+ },
+ "prototypes/server/server/install.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/server/server/legal.py": {
+  "functions": 17,
+  "unannotated": 0
+ },
+ "prototypes/server/server/limits.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/server/server/live.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "prototypes/server/server/logsetup.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "prototypes/server/server/mail.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "prototypes/server/server/migrations/__init__.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "prototypes/server/server/migrations/__main__.py": {
+  "functions": 1,
+  "unannotated": 0
+ },
+ "prototypes/server/server/migrations/env.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "prototypes/server/server/migrations/versions/2026_12_01_0253_the_tables_as_the_models_declare_them.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "prototypes/server/server/models.py": {
+  "functions": 1,
+  "unannotated": 0
+ },
+ "prototypes/server/server/oidc.py": {
+  "functions": 17,
+  "unannotated": 0
+ },
+ "prototypes/server/server/organisations.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "prototypes/server/server/owner.py": {
+  "functions": 72,
+  "unannotated": 0
+ },
+ "prototypes/server/server/owner_records.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "prototypes/server/server/owner_tools.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "prototypes/server/server/releases.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "prototypes/server/server/repositories.py": {
+  "functions": 60,
+  "unannotated": 0
+ },
+ "prototypes/server/server/sessions.py": {
+  "functions": 23,
+  "unannotated": 0
+ },
+ "prototypes/server/server/shares.py": {
+  "functions": 44,
+  "unannotated": 0
+ },
+ "prototypes/server/server/signin.py": {
+  "functions": 24,
+  "unannotated": 0
+ },
+ "prototypes/server/server/slack_relay.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "prototypes/server/server/stripe_gateway.py": {
+  "functions": 69,
+  "unannotated": 0
+ },
+ "tools/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/bugs.py": {
+  "functions": 8,
+  "unannotated": 2
+ },
+ "tools/casa/cleanup_scan_account.py": {
+  "functions": 10,
+  "unannotated": 3
+ },
+ "tools/casa/egress_sinks.py": {
+  "functions": 30,
+  "unannotated": 5
+ },
+ "tools/casa/google_scope_prose_check.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/casa/manual/capture.py": {
+  "functions": 16,
+  "unannotated": 0
+ },
+ "tools/casa/manual/dynamic_code_scan.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "tools/casa/manual/live_probe.py": {
+  "functions": 14,
+  "unannotated": 1
+ },
+ "tools/casa/manual/process_launch_scan.py": {
+  "functions": 19,
+  "unannotated": 6
+ },
+ "tools/casa/manual/query_parameter_scan.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/casa/manual/sql_text_scan.py": {
+  "functions": 31,
+  "unannotated": 4
+ },
+ "tools/casa/manual/xml_boundary_scan.py": {
+  "functions": 11,
+  "unannotated": 1
+ },
+ "tools/casa/openapi_export.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "tools/casa/operator_scan_account.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "tools/casa/provision_scan_account.py": {
+  "functions": 10,
+  "unannotated": 1
+ },
+ "tools/casa/public_openapi.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/casa/rate_limit_preflight.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "tools/casa/retired.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/casa/sink_discovery.py": {
+  "functions": 16,
+  "unannotated": 0
+ },
+ "tools/casa/zap/aggregate.py": {
+  "functions": 4,
+  "unannotated": 4
+ },
+ "tools/casa/zap/dedupe_addons.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "tools/casa/zap/evidence_manifest.py": {
+  "functions": 9,
+  "unannotated": 0
+ },
+ "tools/casa/zap/merge_conf.py": {
+  "functions": 3,
+  "unannotated": 3
+ },
+ "tools/casa/zap/redact_zap_log.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "tools/casa/zap/scan_openapi.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/casa/zap/select_worker_count.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/generators/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/generators/definitions.py": {
+  "functions": 59,
+  "unannotated": 0
+ },
+ "tools/ci/generators/edge_policy.py": {
+  "functions": 15,
+  "unannotated": 0
+ },
+ "tools/ci/generators/manifest_sync.py": {
+  "functions": 18,
+  "unannotated": 0
+ },
+ "tools/ci/generators/regen.py": {
+  "functions": 26,
+  "unannotated": 0
+ },
+ "tools/ci/generators/server_routes.py": {
+  "functions": 22,
+  "unannotated": 0
+ },
+ "tools/ci/generators/table_objects.py": {
+  "functions": 27,
+  "unannotated": 0
+ },
+ "tools/ci/generators/vault_sources.py": {
+  "functions": 27,
+  "unannotated": 0
+ },
+ "tools/ci/quality/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/quality/annotation_ratchet.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "tools/ci/quality/audit_verdict.py": {
+  "functions": 4,
+  "unannotated": 4
+ },
+ "tools/ci/quality/change_profile.py": {
+  "functions": 32,
+  "unannotated": 0
+ },
+ "tools/ci/quality/change_spread.py": {
+  "functions": 123,
+  "unannotated": 0
+ },
+ "tools/ci/quality/column_audit.py": {
+  "functions": 91,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/__init__.py": {
+  "functions": 16,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/__main__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/annotations.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/coupling.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/dictionaries.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/loggers.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/outside.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/regexes.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/registry.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/representations.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/shape.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/counts/structure.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/ci/quality/coupling_metrics.py": {
+  "functions": 157,
+  "unannotated": 0
+ },
+ "tools/ci/quality/dictionary_arguments.py": {
+  "functions": 16,
+  "unannotated": 0
+ },
+ "tools/ci/quality/floor_record.py": {
+  "functions": 12,
+  "unannotated": 0
+ },
+ "tools/ci/quality/made_of.py": {
+  "functions": 41,
+  "unannotated": 0
+ },
+ "tools/ci/quality/minimum_set.py": {
+  "functions": 47,
+  "unannotated": 0
+ },
+ "tools/ci/quality/minimum_shape.py": {
+  "functions": 62,
+  "unannotated": 0
+ },
+ "tools/ci/quality/models_layout.py": {
+  "functions": 24,
+  "unannotated": 0
+ },
+ "tools/ci/quality/node_image_check.py": {
+  "functions": 32,
+  "unannotated": 0
+ },
+ "tools/ci/quality/pii_pipe.py": {
+  "functions": 186,
+  "unannotated": 0
+ },
+ "tools/ci/quality/pin_guard.py": {
+  "functions": 9,
+  "unannotated": 9
+ },
+ "tools/ci/quality/public_docs_ready.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "tools/ci/quality/regex_ratchet.py": {
+  "functions": 32,
+  "unannotated": 0
+ },
+ "tools/ci/quality/representation_count.py": {
+  "functions": 119,
+  "unannotated": 0
+ },
+ "tools/ci/quality/stdlib_logger_ratchet.py": {
+  "functions": 7,
+  "unannotated": 0
+ },
+ "tools/ci/quality/stored_members.py": {
+  "functions": 80,
+  "unannotated": 0
+ },
+ "tools/ci/quality/structure_ratchet.py": {
+  "functions": 144,
+  "unannotated": 0
+ },
+ "tools/ci/quality/type_variables.py": {
+  "functions": 14,
+  "unannotated": 0
+ },
+ "tools/ci/quality/vault_protocol.py": {
+  "functions": 14,
+  "unannotated": 0
+ },
+ "tools/ci/quality/ways_in.py": {
+  "functions": 26,
+  "unannotated": 0
+ },
+ "tools/ci/readers/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/readers/change_base.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "tools/ci/readers/repo_tree.py": {
+  "functions": 35,
+  "unannotated": 0
+ },
+ "tools/ci/readers/source_graph.py": {
+  "functions": 129,
+  "unannotated": 0
+ },
+ "tools/ci/root.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/suites/__init__.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/ci/suites/connector_suites.py": {
+  "functions": 15,
+  "unannotated": 0
+ },
+ "tools/ci/suites/local_ci_attestation.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "tools/ci/suites/local_ci_receipts.py": {
+  "functions": 24,
+  "unannotated": 8
+ },
+ "tools/ci/suites/tests_for.py": {
+  "functions": 25,
+  "unannotated": 0
+ },
+ "tools/evals/filing/cases.py": {
+  "functions": 1,
+  "unannotated": 0
+ },
+ "tools/evals/filing/run.py": {
+  "functions": 6,
+  "unannotated": 0
+ },
+ "tools/evals/obligations/cases.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "tools/evals/obligations/holdout.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/evals/obligations/run.py": {
+  "functions": 16,
+  "unannotated": 0
+ },
+ "tools/evals/qwen_viability/candidates.py": {
+  "functions": 2,
+  "unannotated": 0
+ },
+ "tools/evals/qwen_viability/llama.py": {
+  "functions": 10,
+  "unannotated": 0
+ },
+ "tools/evals/qwen_viability/measure.py": {
+  "functions": 3,
+  "unannotated": 0
+ },
+ "tools/evals/qwen_viability/obligations.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "tools/evals/qwen_viability/report.py": {
+  "functions": 8,
+  "unannotated": 0
+ },
+ "tools/evals/threads/cases.py": {
+  "functions": 4,
+  "unannotated": 0
+ },
+ "tools/evals/threads/holdout.py": {
+  "functions": 0,
+  "unannotated": 0
+ },
+ "tools/evals/threads/run.py": {
+  "functions": 20,
+  "unannotated": 0
+ },
+ "tools/migration_pins.py": {
+  "functions": 18,
+  "unannotated": 0
+ },
+ "tools/node_public.py": {
+  "functions": 38,
+  "unannotated": 0
+ },
+ "tools/node_split_parity.py": {
+  "functions": 5,
+  "unannotated": 0
+ },
+ "tools/node_split_probe.py": {
+  "functions": 23,
+  "unannotated": 0
+ },
+ "tools/shared_operation.py": {
+  "functions": 16,
+  "unannotated": 1
+ },
+ "tools/vault_channels.py": {
+  "functions": 3,
+  "unannotated": 0
+ }
+}

@@ -1,0 +1,168 @@
+{
+  "schema_version": 7,
+  "readers": {
+    "python": "Python files, by module name under import roots, and what each one imports.",
+    "typescript": "TypeScript files under one app root, and what each one imports.",
+    "swift": "Swift files of one module, the types each declares at its top level and the functions and constants at its file scope, and the files each one depends on by naming or using them."
+  },
+  "components": {
+    "node": {
+      "language": "python",
+      "files": 118,
+      "dependencies": 852,
+      "propagation_cost": 0.2027,
+      "against_balanced_tree": 4.02,
+      "most_dependants": 78,
+      "most_dependencies": 37,
+      "widest_reach": 107,
+      "files_in_cycles": 0,
+      "largest_cycle_group": 0,
+      "cycle_groups": 0,
+      "cuts_to_acyclic_estimate": 0,
+      "package_cycle_cuts": 1
+    },
+    "server": {
+      "language": "python",
+      "files": 46,
+      "dependencies": 285,
+      "propagation_cost": 0.242,
+      "against_balanced_tree": 2.38,
+      "most_dependants": 40,
+      "most_dependencies": 37,
+      "widest_reach": 42,
+      "files_in_cycles": 0,
+      "largest_cycle_group": 0,
+      "cycle_groups": 0,
+      "cuts_to_acyclic_estimate": 0,
+      "package_cycle_cuts": 0
+    },
+    "connectors": {
+      "language": "python",
+      "files": 19,
+      "dependencies": 29,
+      "propagation_cost": 0.2078,
+      "against_balanced_tree": 1.11,
+      "most_dependants": 5,
+      "most_dependencies": 6,
+      "widest_reach": 12,
+      "files_in_cycles": 0,
+      "largest_cycle_group": 0,
+      "cycle_groups": 0,
+      "cuts_to_acyclic_estimate": 0,
+      "package_cycle_cuts": 0
+    },
+    "tools": {
+      "language": "python",
+      "files": 101,
+      "dependencies": 178,
+      "propagation_cost": 0.0398,
+      "against_balanced_tree": 0.7,
+      "most_dependants": 36,
+      "most_dependencies": 13,
+      "widest_reach": 44,
+      "files_in_cycles": 0,
+      "largest_cycle_group": 0,
+      "cycle_groups": 0,
+      "cuts_to_acyclic_estimate": 0,
+      "package_cycle_cuts": 0
+    },
+    "web": {
+      "language": "typescript",
+      "files": 444,
+      "dependencies": 1667,
+      "propagation_cost": 0.0901,
+      "against_balanced_tree": 5.12,
+      "most_dependants": 105,
+      "most_dependencies": 36,
+      "widest_reach": 347,
+      "files_in_cycles": 0,
+      "largest_cycle_group": 0,
+      "cycle_groups": 0,
+      "cuts_to_acyclic_estimate": 0
+    },
+    "bridge": {
+      "language": "swift",
+      "files": 108,
+      "dependencies": 424,
+      "propagation_cost": 0.1353,
+      "against_balanced_tree": 2.51,
+      "most_dependants": 23,
+      "most_dependencies": 47,
+      "widest_reach": 58,
+      "files_in_cycles": 0,
+      "largest_cycle_group": 0,
+      "cycle_groups": 0,
+      "cuts_to_acyclic_estimate": 0,
+      "references_left_out": 3
+    },
+    "bridge_device_library": {
+      "language": "swift",
+      "files": 34,
+      "dependencies": 188,
+      "propagation_cost": 0.327,
+      "against_balanced_tree": 2.6,
+      "most_dependants": 24,
+      "most_dependencies": 19,
+      "widest_reach": 30,
+      "files_in_cycles": 2,
+      "largest_cycle_group": 2,
+      "cycle_groups": 1,
+      "cuts_to_acyclic_estimate": 1,
+      "references_left_out": 6
+    }
+  },
+  "boundaries": {
+    "server_to_node": {
+      "imports": 113,
+      "files_importing": 30
+    },
+    "node_to_server": {
+      "imports": 0,
+      "files_importing": 0
+    }
+  },
+  "tables": {
+    "node_tables": {
+      "tables": 61,
+      "named_outside_repositories": 49,
+      "pairs_outside_repositories": 85,
+      "statement_pairs": 3,
+      "construction_pairs": 32,
+      "declaration_pairs": 26,
+      "annotation_pairs": 24,
+      "most_files_naming_one": 19
+    },
+    "server_tables": {
+      "tables": 21,
+      "named_outside_repositories": 17,
+      "pairs_outside_repositories": 20,
+      "statement_pairs": 0,
+      "construction_pairs": 13,
+      "declaration_pairs": 0,
+      "annotation_pairs": 7,
+      "most_files_naming_one": 3
+    }
+  },
+  "closed_sets": {
+    "sets": 159,
+    "mean_files_per_set": 5.06,
+    "most_files_naming_one": 32,
+    "named_in_more_than_one_language": 61
+  },
+  "enumeration_sites": {
+    "sites": 188,
+    "test_sites": 91,
+    "sets_enumerated": 76,
+    "mean_must_edit": 0.79,
+    "most_must_edit": 13,
+    "mean_should_look": 0.39,
+    "most_should_look": 9,
+    "mean_test_must_edit": 0.21,
+    "most_test_must_edit": 6,
+    "must_edit_in_more_than_one_language": 15,
+    "silent_catch_alls": 0,
+    "loud_defaults": 15,
+    "left_out_as_ambiguous": 19,
+    "sets_named_by_an_unopened_file": 13
+  }
+}

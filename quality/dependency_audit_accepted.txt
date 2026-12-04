@@ -1,0 +1,38 @@
+# Advisories `ci-local.sh`'s dependency scan (CASA test 6.1.1) accepts for now.
+#
+# THIS FILE IS THE RATCHET FLOOR. `tools/ci/quality/audit_verdict.py` fails the run on any
+# pip-audit finding that is NOT listed here, so the set of known-vulnerable
+# packages can shrink on its own and cannot grow without ci-local going red.
+# pip-audit reports no severity — see the header of audit_verdict.py for why the
+# `AUDIT_FAIL_LEVEL=high` threshold ci-local applies to `npm audit` cannot be
+# applied to Python — so "accepted" here means reviewed and scheduled, not "low".
+#
+# EVERY LINE MUST HAVE A ROW in integrations/google/casa/dependency-audit-2026-09-08.md
+# under "To remediate", with the upgrade that clears it. That document is the CASA
+# evidence; a line here without a row there is an exemption nobody agreed to.
+#
+# Format — whitespace-separated, `#` starts a comment, four fields required:
+#
+#     <component>  <advisory-id>  <package>  <fixed-version>   # why it is still here
+#
+# <component> is the name ci-local.sh passes to audit_verdict.py, and the exemption
+# applies to THAT component only: the homeserver's lock file pins starlette, the bot
+# resolves a fixed one, and the bot must not inherit the homeserver's exemption.
+#
+# TO REMOVE A LINE: upgrade the package and delete the line. A line whose advisory
+# no longer fires is reported as STALE on every run (a warning, not a failure —
+# audit_verdict.py explains that choice).
+
+# --- homeserver -------------------------------------------------------------
+# NOTHING IS ACCEPTED HERE ANY MORE. The nine advisories this file carried at the
+# 2026-09-08 baseline — click PYSEC-2026-2132, cryptography PYSEC-2026-3552, the
+# five starlette ones (PYSEC-2026-161/-248/-249/-2280/-2281) and the two urllib3
+# ones (PYSEC-2026-141/-142) — were all cleared on 2026-09-08 by re-resolving
+# prototypes/homeserver/requirements.lock.txt with fastapi moved off the `starlette
+# <1` pin: click 8.1.8→8.5.0, cryptography 49.0.0→50.0.1, fastapi 0.128.8→0.141.1,
+# starlette 0.49.3→1.6.0, urllib3 2.6.3→2.7.0. `pip-audit` on that venv now says
+# "No known vulnerabilities found"; §5 of the baseline document records which
+# upgrade closed each row.
+#
+# An empty section is the point of the ratchet, not a gap in it: a new homeserver
+# advisory now FAILS ci-local rather than matching a line that was already here.

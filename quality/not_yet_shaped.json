@@ -1,0 +1,379 @@
+{
+ "prototypes/app/Sources/MatterBoard/BrowserApproval.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/ConnectorLaunch.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/GmailReader.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/GoogleOAuthRefusal.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/InstallLocation.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/LocalSources.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/MS365SignIn.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/MatterBoardApp.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/MirrorOrigin.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/MirrorWindow.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/OwnerKey.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/PrivateState.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/SealedIngest.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/SourcesModel.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/Teardown.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/TelegramSignIn.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoard/Updates.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoardSealed/Encodings.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoardSealed/EnvelopeBuilder.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/app/Sources/MatterBoardSealed/IngestEvents.swift": [
+  "closed_vocabulary"
+ ],
+ "prototypes/connectors/_shared/attachments.py": [
+  "classes",
+  "layout",
+  "typed_ids"
+ ],
+ "prototypes/connectors/_shared/capabilities.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/connectors/_shared/connector.py": [
+  "classes",
+  "closed_vocabulary",
+  "families",
+  "layout",
+  "loud_exceptions",
+  "no_type_tests",
+  "typed_layers"
+ ],
+ "prototypes/connectors/_shared/ingest_delivery.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "loud_exceptions",
+  "no_type_tests"
+ ],
+ "prototypes/connectors/_shared/lifecycle.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "typed_ids"
+ ],
+ "prototypes/connectors/_shared/reactions.py": [
+  "classes",
+  "layout",
+  "typed_ids"
+ ],
+ "prototypes/connectors/_shared/read_only_guard.py": [
+  "closed_vocabulary",
+  "no_type_tests"
+ ],
+ "prototypes/connectors/gdrive/gdrive_connector.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/connectors/ms365/ms365_connector.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "loud_exceptions",
+  "no_type_tests",
+  "typed_ids",
+  "typed_layers"
+ ],
+ "prototypes/connectors/slack/slack_connector.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "no_type_tests"
+ ],
+ "prototypes/connectors/telegram/telegram_connector.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "loud_exceptions",
+  "no_type_tests",
+  "one_way",
+  "typed_ids"
+ ],
+ "prototypes/connectors/whatsapp-local/whatsapp_local.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "sql_in_repositories"
+ ],
+ "prototypes/matter-web/components/mirror/HolderLog.tsx": [
+  "closed_vocabulary"
+ ],
+ "prototypes/matter-web/lib/mirror/attestation.ts": [
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/mirror/copy.ts": [
+  "closed_vocabulary",
+  "one_way"
+ ],
+ "prototypes/matter-web/lib/mirror/signin.ts": [
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/mirror/unlock.ts": [
+  "closed_vocabulary"
+ ],
+ "prototypes/matter-web/lib/node/device.ts": [
+  "closed_vocabulary",
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/door.ts": [
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/failures.ts": [
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/keys.ts": [
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/reader.ts": [
+  "closed_vocabulary",
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/schema.ts": [
+  "closed_vocabulary",
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/wire.ts": [
+  "typed_layers"
+ ],
+ "prototypes/matter-web/lib/node/worker.ts": [
+  "typed_layers"
+ ],
+ "prototypes/node/fleet/__main__.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/fleet/cloud.py": [
+  "classes"
+ ],
+ "prototypes/node/fleet/map.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/fleet/process.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/node/node/bucket.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/node/checks.py": [
+  "closed_vocabulary"
+ ],
+ "prototypes/node/node/client/directory.py": [
+  "layout"
+ ],
+ "prototypes/node/node/client/keychain.py": [
+  "classes"
+ ],
+ "prototypes/node/node/client/setup.py": [
+  "classes"
+ ],
+ "prototypes/node/node/client/vault.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/node/client/writer.py": [
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/node/node/crypto.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/node/db.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "no_type_tests",
+  "sql_in_repositories",
+  "typed_layers"
+ ],
+ "prototypes/node/node/directory.py": [
+  "classes",
+  "layout",
+  "one_way"
+ ],
+ "prototypes/node/node/domains/domains.py": [
+  "classes",
+  "closed_vocabulary",
+  "no_type_tests",
+  "typed_layers"
+ ],
+ "prototypes/node/node/domains/ids.py": [
+  "layout",
+  "no_type_tests",
+  "typed_layers"
+ ],
+ "prototypes/node/node/domains/tables.py": [
+  "typed_ids"
+ ],
+ "prototypes/node/node/domains/types.py": [
+  "closed_vocabulary",
+  "typed_layers"
+ ],
+ "prototypes/node/node/doors.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "no_type_tests"
+ ],
+ "prototypes/node/node/http.py": [
+  "classes",
+  "layout",
+  "no_type_tests",
+  "typed_layers"
+ ],
+ "prototypes/node/node/https.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/node/node/local.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "one_way",
+  "typed_layers"
+ ],
+ "prototypes/node/node/log.py": [
+  "classes",
+  "closed_vocabulary",
+  "typed_layers"
+ ],
+ "prototypes/node/node/migrations/__init__.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/node/node/migrations/__main__.py": [
+  "classes",
+  "closed_vocabulary",
+  "no_type_tests",
+  "typed_layers"
+ ],
+ "prototypes/node/node/migrations/directory/env.py": [
+  "layout"
+ ],
+ "prototypes/node/node/migrations/mirror/env.py": [
+  "layout"
+ ],
+ "prototypes/node/node/migrations/spool/env.py": [
+  "layout"
+ ],
+ "prototypes/node/node/models/base.py": [
+  "typed_ids"
+ ],
+ "prototypes/node/node/models/mirror.py": [
+  "typed_ids"
+ ],
+ "prototypes/node/node/node.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "no_type_tests"
+ ],
+ "prototypes/node/node/objects.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/node/objects_gcs.py": [
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/node/node/parts.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout"
+ ],
+ "prototypes/node/node/protocol.py": [
+  "classes",
+  "typed_ids"
+ ],
+ "prototypes/node/node/repositories/__init__.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/node/repositories/base.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "no_type_tests",
+  "typed_layers"
+ ],
+ "prototypes/node/node/repositories/directory.py": [
+  "layout"
+ ],
+ "prototypes/node/node/repositories/mirror.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "one_way",
+  "typed_ids"
+ ],
+ "prototypes/node/node/repositories/spool.py": [
+  "layout"
+ ],
+ "prototypes/node/node/search.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "typed_layers"
+ ],
+ "prototypes/node/node/store.py": [
+  "closed_vocabulary",
+  "layout",
+  "typed_ids"
+ ],
+ "prototypes/node/node/trust.py": [
+  "classes",
+  "layout"
+ ],
+ "prototypes/node/node/trust_google.py": [
+  "classes",
+  "closed_vocabulary",
+  "layout",
+  "typed_ids"
+ ]
+}

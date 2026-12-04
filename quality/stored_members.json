@@ -1,0 +1,569 @@
+{
+ "supervisory": {
+  "device_tokens.kind": {
+   "set": "prototypes/server/server/domains.py::TokenKind",
+   "members": [
+    "ai",
+    "device"
+   ]
+  },
+  "device_tokens.opened_for": {
+   "set": "prototypes/server/server/domains.py::ConnectPurpose",
+   "members": [
+    "browser",
+    "key_page",
+    "window"
+   ]
+  },
+  "device_tokens.signed_in_with": {
+   "set": "prototypes/node/node/enums.py::IdentityProviderKind",
+   "members": [
+    "google"
+   ]
+  },
+  "matterboard_billing_subscriptions.plan": {
+   "set": "prototypes/server/server/domains.py::BillingPlan",
+   "members": [
+    "founding",
+    "free",
+    "vault"
+   ]
+  },
+  "matterboard_billing_subscriptions.price_key": {
+   "set": "prototypes/server/server/domains.py::PriceKey",
+   "members": [
+    "vault_founding_yearly",
+    "vault_monthly",
+    "vault_yearly"
+   ]
+  },
+  "matterboard_billing_subscriptions.status": {
+   "set": "prototypes/server/server/domains.py::SubscriptionStatus",
+   "members": [
+    "active",
+    "canceled",
+    "incomplete",
+    "incomplete_expired",
+    "past_due",
+    "paused",
+    "trialing",
+    "unpaid"
+   ]
+  },
+  "matterboard_blocked_refunds.incident": {
+   "set": "prototypes/server/server/domains.py::RefundIncident",
+   "members": [
+    "disputed",
+    "not_refundable",
+    "over_captured"
+   ]
+  },
+  "matterboard_connect_codes.purpose": {
+   "set": "prototypes/server/server/domains.py::ConnectPurpose",
+   "members": [
+    "browser",
+    "key_page",
+    "window"
+   ]
+  },
+  "matterboard_device_handovers.kind": {
+   "set": "prototypes/server/server/domains.py::HandoverKind",
+   "members": [
+    "join",
+    "left",
+    "recovery"
+   ]
+  },
+  "matterboard_mirror_browsers.role": {
+   "set": "prototypes/server/server/domains.py::BrowserRole",
+   "members": [
+    "browser",
+    "owner_reader"
+   ]
+  },
+  "matterboard_mirror_browsers.stay": {
+   "set": "prototypes/node/node/enums.py::BrowserStay",
+   "members": [
+    "remembered",
+    "session"
+   ]
+  },
+  "matterboard_mirror_grants.purpose": {
+   "set": "prototypes/node/node/client/setup.py::GrantPurpose",
+   "members": [
+    "service_change",
+    "service_read",
+    "support"
+   ]
+  },
+  "matterboard_mirror_turn_offs.purpose": {
+   "set": "prototypes/node/node/client/setup.py::GrantPurpose",
+   "members": [
+    "service_change",
+    "service_read",
+    "support"
+   ]
+  },
+  "matterboard_rate_state.policy": {
+   "set": "prototypes/server/server/domains.py::RatePolicy",
+   "members": [
+    "bio_contact_ip",
+    "connect_mint",
+    "connect_redeem_ip",
+    "install_ip",
+    "share_link_mailed",
+    "share_signin_ip",
+    "signin_start_ip",
+    "signin_verify_ip"
+   ]
+  },
+  "matterboard_shares.state": {
+   "set": "prototypes/server/server/domains.py::ShareState",
+   "members": [
+    "closed",
+    "offered",
+    "opened"
+   ]
+  },
+  "oauth_codes.signed_in_with": {
+   "set": "prototypes/node/node/enums.py::IdentityProviderKind",
+   "members": [
+    "google"
+   ]
+  },
+  "users.kind": {
+   "set": "prototypes/server/server/domains.py::UserKind",
+   "members": [
+    "owner",
+    "recipient"
+   ]
+  },
+  "users.org_role": {
+   "set": "prototypes/server/server/domains.py::OrgRole",
+   "members": [
+    "org-admin",
+    "org-user"
+   ]
+  }
+ },
+ "mirror": {
+  "access_log.grantee_kind": {
+   "set": "prototypes/node/node/enums.py::GranteeKind",
+   "members": [
+    "ai_client",
+    "browser",
+    "recipient",
+    "service",
+    "support"
+   ]
+  },
+  "access_log.outcome": {
+   "set": "prototypes/node/node/enums.py::Outcome",
+   "members": [
+    "ok",
+    "partial",
+    "refused"
+   ]
+  },
+  "access_log.refusal": {
+   "set": "prototypes/node/node/enums.py::Refusal",
+   "members": [
+    "bad_arguments",
+    "bad_signature",
+    "clock_skew",
+    "expired",
+    "inbox_key_stale",
+    "judge_unavailable",
+    "last_device",
+    "locked",
+    "moving",
+    "no_such_matter",
+    "no_such_tool",
+    "node_key_stale",
+    "org_owned",
+    "out_of_cell",
+    "out_of_scope",
+    "outside_rule",
+    "plants_not_enabled",
+    "replayed",
+    "restart_copy_given",
+    "right_not_granted",
+    "sql_refused",
+    "terms_changed",
+    "unknown_credential",
+    "unknown_term",
+    "unreadable"
+   ]
+  },
+  "asks.category": {
+   "set": "prototypes/node/node/enums.py::AskCategory",
+   "members": [
+    "account",
+    "calendar",
+    "conversations",
+    "documents",
+    "matters",
+    "messages",
+    "people"
+   ]
+  },
+  "asks.verdict": {
+   "set": "prototypes/node/node/enums.py::AskVerdict",
+   "members": [
+    "answered_by_server",
+    "errored",
+    "not_offered",
+    "not_yet",
+    "refused_scope",
+    "refused_write"
+   ]
+  },
+  "asks.via": {
+   "set": "prototypes/node/node/enums.py::AskVia",
+   "members": [
+    "mcp",
+    "rest"
+   ]
+  },
+  "contact_handles.kind": {
+   "set": "prototypes/node/node/enums.py::HandleKind",
+   "members": [
+    "email",
+    "phone",
+    "social"
+   ]
+  },
+  "conversations.kind": {
+   "set": "prototypes/node/node/enums.py::ConversationKind",
+   "members": [
+    "group",
+    "one_to_one"
+   ]
+  },
+  "drained.set_aside": {
+   "set": "prototypes/node/node/enums.py::SetAside",
+   "members": [
+    "bad_signature",
+    "did_not_open",
+    "not_a_payload",
+    "outside_enrolment",
+    "unknown_writer"
+   ]
+  },
+  "file_callers.identity_provider": {
+   "set": "prototypes/node/node/enums.py::IdentityProviderKind",
+   "members": [
+    "google"
+   ]
+  },
+  "file_callers.kind": {
+   "set": "prototypes/node/node/enums.py::FileCallerKind",
+   "members": [
+    "browser",
+    "recipient",
+    "writer"
+   ]
+  },
+  "file_callers.writer_kind": {
+   "set": "prototypes/node/node/enums.py::WriterKind",
+   "members": [
+    "capture",
+    "cloud_bridge",
+    "instrument",
+    "owner_device"
+   ]
+  },
+  "file_upkeep.upkeep": {
+   "set": "prototypes/node/node/enums.py::Upkeep",
+   "members": [
+    "reply_links"
+   ]
+  },
+  "filings.decided_by": {
+   "set": "prototypes/node/node/enums.py::Decider",
+   "members": [
+    "model",
+    "person",
+    "rule"
+   ]
+  },
+  "filings.judge": {
+   "set": "prototypes/node/node/enums.py::JudgeKind",
+   "members": [
+    "jev",
+    "local"
+   ]
+  },
+  "filings.park": {
+   "set": "prototypes/node/node/enums.py::ParkReason",
+   "members": [
+    "new_matter",
+    "no_consent",
+    "no_matter",
+    "none_fit",
+    "not_asked",
+    "older",
+    "unusable"
+   ],
+   "rows": {
+    "new_matter": "2026_12_02_2029"
+   }
+  },
+  "filings.rule": {
+   "set": "prototypes/node/node/enums.py::FilingRule",
+   "members": [
+    "conversation",
+    "owner_said_no",
+    "person",
+    "thread"
+   ]
+  },
+  "filings.site": {
+   "set": "prototypes/node/node/enums.py::ModelSite",
+   "members": [
+    "node"
+   ]
+  },
+  "filings.status": {
+   "set": "prototypes/node/node/enums.py::FilingStatus",
+   "members": [
+    "filed",
+    "parked",
+    "rejected"
+   ]
+  },
+  "handles.kind": {
+   "set": "prototypes/node/node/enums.py::HandleKind",
+   "members": [
+    "email",
+    "phone",
+    "social"
+   ]
+  },
+  "handles.provider": {
+   "set": "prototypes/node/node/enums.py::Provider",
+   "members": [
+    "email",
+    "garmin",
+    "gmail",
+    "imessage",
+    "macos-contacts",
+    "ms365",
+    "slack",
+    "telegram",
+    "whatsapp"
+   ]
+  },
+  "judge_choices.disclosure": {
+   "set": "prototypes/node/node/enums.py::Disclosure",
+   "members": [
+    "jev-v1"
+   ]
+  },
+  "judge_choices.judge": {
+   "set": "prototypes/node/node/enums.py::JudgeKind",
+   "members": [
+    "jev",
+    "local"
+   ]
+  },
+  "matter_threads.decided_by": {
+   "set": "prototypes/node/node/enums.py::Decider",
+   "members": [
+    "model",
+    "person",
+    "rule"
+   ]
+  },
+  "matters.made_by": {
+   "set": "prototypes/node/node/enums.py::Decider",
+   "members": [
+    "model",
+    "person",
+    "rule"
+   ]
+  },
+  "matters.status": {
+   "set": "prototypes/node/node/enums.py::MatterStatus",
+   "members": [
+    "closed",
+    "open"
+   ]
+  },
+  "message_recipients.role": {
+   "set": "prototypes/node/node/enums.py::RecipientRole",
+   "members": [
+    "bcc",
+    "cc",
+    "to"
+   ]
+  },
+  "name_sightings.sighted_in": {
+   "set": "prototypes/node/node/enums.py::SightedIn",
+   "members": [
+    "calendar",
+    "card",
+    "message"
+   ]
+  },
+  "obligation_messages.role": {
+   "set": "prototypes/node/node/enums.py::EvidenceRole",
+   "members": [
+    "closed",
+    "opened"
+   ]
+  },
+  "obligation_reads.outcome": {
+   "set": "prototypes/node/node/enums.py::JudgeOutcome",
+   "members": [
+    "answered",
+    "consent-screened",
+    "failed-error",
+    "failed-timeout",
+    "failed-unknown-id",
+    "failed-unparseable",
+    "new-matter",
+    "not-asked",
+    "placed",
+    "said-none"
+   ]
+  },
+  "obligations.decided_by": {
+   "set": "prototypes/node/node/enums.py::Decider",
+   "members": [
+    "model",
+    "person",
+    "rule"
+   ]
+  },
+  "obligations.kind": {
+   "set": "prototypes/node/node/enums.py::ObligationKind",
+   "members": [
+    "ask",
+    "promise"
+   ]
+  },
+  "obligations.owed_by": {
+   "set": "prototypes/node/node/enums.py::PartyKind",
+   "members": [
+    "owner",
+    "person"
+   ]
+  },
+  "obligations.owed_to": {
+   "set": "prototypes/node/node/enums.py::PartyKind",
+   "members": [
+    "owner",
+    "person"
+   ]
+  },
+  "obligations.state": {
+   "set": "prototypes/node/node/enums.py::ObligationState",
+   "members": [
+    "done",
+    "dropped",
+    "open",
+    "split"
+   ]
+  },
+  "pins.disclosure": {
+   "set": "prototypes/node/node/enums.py::OrgDisclosure",
+   "members": [
+    "org-v1"
+   ]
+  },
+  "pins.role": {
+   "set": "prototypes/node/node/enums.py::PinRole",
+   "members": [
+    "org",
+    "own"
+   ]
+  },
+  "sources.provider": {
+   "set": "prototypes/node/node/enums.py::Provider",
+   "members": [
+    "email",
+    "garmin",
+    "gmail",
+    "imessage",
+    "macos-contacts",
+    "ms365",
+    "slack",
+    "telegram",
+    "whatsapp"
+   ]
+  },
+  "thread_links.decided_by": {
+   "set": "prototypes/node/node/enums.py::LinkDecider",
+   "members": [
+    "person",
+    "platform",
+    "rule"
+   ]
+  },
+  "thread_links.kind": {
+   "set": "prototypes/node/node/enums.py::LinkKind",
+   "members": [
+    "continues",
+    "reply",
+    "start"
+   ]
+  }
+ },
+ "directory": {
+  "callers.auth": {
+   "set": "prototypes/node/node/enums.py::HolderForm",
+   "members": [
+    "bearer",
+    "identity",
+    "key"
+   ]
+  },
+  "callers.kind": {
+   "set": "prototypes/node/node/enums.py::GranteeKind",
+   "members": [
+    "ai_client",
+    "browser",
+    "recipient",
+    "service",
+    "support"
+   ]
+  },
+  "grant_records.access": {
+   "set": "prototypes/node/node/enums.py::Access",
+   "members": [
+    "read",
+    "read_write"
+   ]
+  },
+  "grant_records.part": {
+   "set": "prototypes/node/node/enums.py::SharePart",
+   "members": [
+    "everything_in_it",
+    "obligations_only"
+   ]
+  },
+  "mirrors.key": {
+   "set": "prototypes/node/node/enums.py::MirrorKeyState",
+   "members": [
+    "owned",
+    "unowned"
+   ]
+  },
+  "mirrors.kind": {
+   "set": "prototypes/node/node/enums.py::AccountKind",
+   "members": [
+    "person",
+    "plant"
+   ]
+  },
+  "mirrors.move": {
+   "set": "prototypes/node/node/enums.py::MoveState",
+   "members": [
+    "exported",
+    "live",
+    "paused"
+   ]
+  }
+ }
+}

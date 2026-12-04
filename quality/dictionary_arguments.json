@@ -1,0 +1,309 @@
+{
+ "modules": {
+  "prototypes/connectors/_shared/attachments.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "prototypes/connectors/_shared/capabilities.py": {
+   "by_key": 0,
+   "by_text": 1,
+   "no_shape": 0
+  },
+  "prototypes/connectors/_shared/connector.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "prototypes/connectors/_shared/lifecycle.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 4
+  },
+  "prototypes/connectors/_shared/reactions.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 4
+  },
+  "prototypes/connectors/ms365/ms365_connector.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 37
+  },
+  "prototypes/connectors/telegram/telegram_connector.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 5
+  },
+  "prototypes/connectors/whatsapp-local/whatsapp_local.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/fleet/process.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/client/vault.py": {
+   "by_key": 2,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/client/writer.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "prototypes/node/node/filing/question.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/grant.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/holders.py": {
+   "by_key": 8,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/identity.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/llm.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/migrations/__main__.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "prototypes/node/node/models/base.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "prototypes/node/node/node.py": {
+   "by_key": 2,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/parts.py": {
+   "by_key": 7,
+   "by_text": 0,
+   "no_shape": 3
+  },
+  "prototypes/node/node/people.py": {
+   "by_key": 2,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/repositories/filters.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "prototypes/node/node/repositories/mirror.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/node/node/store.py": {
+   "by_key": 4,
+   "by_text": 3,
+   "no_shape": 1
+  },
+  "prototypes/server/server/domains.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "prototypes/server/server/fleet.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "tools/bugs.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 3
+  },
+  "tools/casa/cleanup_scan_account.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/casa/egress_sinks.py": {
+   "by_key": 0,
+   "by_text": 2,
+   "no_shape": 0
+  },
+  "tools/casa/manual/capture.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 2
+  },
+  "tools/casa/manual/dynamic_code_scan.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 2
+  },
+  "tools/casa/manual/live_probe.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/casa/manual/process_launch_scan.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 4
+  },
+  "tools/casa/manual/sql_text_scan.py": {
+   "by_key": 0,
+   "by_text": 4,
+   "no_shape": 7
+  },
+  "tools/casa/manual/xml_boundary_scan.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 2
+  },
+  "tools/casa/provision_scan_account.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/casa/public_openapi.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/casa/sink_discovery.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/casa/zap/evidence_manifest.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/casa/zap/scan_openapi.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/ci/generators/definitions.py": {
+   "by_key": 0,
+   "by_text": 1,
+   "no_shape": 2
+  },
+  "tools/ci/generators/server_routes.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 3
+  },
+  "tools/ci/generators/vault_sources.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "tools/ci/quality/annotation_ratchet.py": {
+   "by_key": 0,
+   "by_text": 3,
+   "no_shape": 2
+  },
+  "tools/ci/quality/column_audit.py": {
+   "by_key": 0,
+   "by_text": 9,
+   "no_shape": 1
+  },
+  "tools/ci/quality/coupling_metrics.py": {
+   "by_key": 12,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "tools/ci/quality/minimum_shape.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 0
+  },
+  "tools/ci/quality/node_image_check.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 2
+  },
+  "tools/ci/quality/pii_pipe.py": {
+   "by_key": 9,
+   "by_text": 9,
+   "no_shape": 2
+  },
+  "tools/ci/quality/regex_ratchet.py": {
+   "by_key": 0,
+   "by_text": 7,
+   "no_shape": 0
+  },
+  "tools/ci/quality/representation_count.py": {
+   "by_key": 4,
+   "by_text": 6,
+   "no_shape": 0
+  },
+  "tools/ci/quality/stored_members.py": {
+   "by_key": 2,
+   "by_text": 2,
+   "no_shape": 0
+  },
+  "tools/ci/quality/structure_ratchet.py": {
+   "by_key": 3,
+   "by_text": 4,
+   "no_shape": 0
+  },
+  "tools/ci/readers/repo_tree.py": {
+   "by_key": 0,
+   "by_text": 1,
+   "no_shape": 0
+  },
+  "tools/ci/readers/source_graph.py": {
+   "by_key": 5,
+   "by_text": 1,
+   "no_shape": 0
+  },
+  "tools/ci/suites/local_ci_attestation.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 2
+  },
+  "tools/ci/suites/local_ci_receipts.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 1
+  },
+  "tools/ci/suites/tests_for.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 3
+  },
+  "tools/evals/threads/run.py": {
+   "by_key": 0,
+   "by_text": 1,
+   "no_shape": 2
+  },
+  "tools/node_split_probe.py": {
+   "by_key": 1,
+   "by_text": 0,
+   "no_shape": 3
+  },
+  "tools/shared_operation.py": {
+   "by_key": 0,
+   "by_text": 0,
+   "no_shape": 2
+  }
+ }
+}
