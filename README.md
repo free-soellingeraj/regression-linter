@@ -44,8 +44,9 @@ a boundary, every file that names a table or a closed set, and every place that 
 | `--sites [NAME]` | the tables and closed sets with the most edit sites, or the one named NAME, with their files |
 
 Each number carries its rule on its field (which way is better; whether a worse value fails the change or is only
-reported) and its `Metric` beside its model: the antipattern it measures, the published work it is drawn from, how
-to drive it down, and what is no fix (`regression_linter.metrics`).
+reported) and its `Metric` beside its model: the antipattern it is evidence of, with the work that names it
+(`NAMED_BY`); the published work the measure is drawn from, which may be another; how to drive it down; and what is
+no fix (`regression_linter.metrics`).
 
 ## The scorecard of one change: shotgun surgery, of a change
 
@@ -88,3 +89,27 @@ language has, and the mapping sites that copy a column, are measures: shown as t
 | `--write` | hands the record back to be written, and refuses a rise |
 | `--init` | hands the record back where there is none |
 | `--report [--at SHA]` | every table and its representations, the same fields, and the aliases the mapping code shows |
+
+## The profile of one change: what it is made of, and how it moves every count
+
+`regression_linter.changes.profile` reads one change and says what it is made of (code a person wrote, its
+boilerplate, tests, generated files and documents, with the functions and classes of each), which models wrote its
+commits, and how it moves every count the repository keeps a record of: each number at the change's base, at its
+head, and in the files the change touched. It gates nothing. The repository names its counts once, as a
+`regression_linter.counts.registry.Counts`: each `Count`, its closed sets of counts and of numbers, and the module
+whose `python -m` prints every count's reading of the tree it runs in. A commit is read by its own tools, in a
+scratch checkout; a number those tools report that this version has no name for is shown as new.
+
+    from regression_linter.changes.profile import ChangeProfile
+
+    from settings import CHANGES, COUNTS, REPOSITORY   # the repository's own Changes, Counts and Repository
+
+    sys.exit(ChangeProfile.main(sys.argv[1:], REPOSITORY, CHANGES, COUNTS))
+
+| Flag | Does |
+|---|---|
+| (none) | the working tree's change, since where it was cut from the base branch, every number shown |
+| `--head REF [--base REF]` | a commit's change |
+| `--markdown` | the section a pull request's description carries: the numbers that moved, and what got worse |
+| `--json` | the profile as JSON: every count's reading at the head (`readings`: each number's total and the files that hold it) and each number before and after (`moved`); the one output a coding assistant reads |
+| `--pull-requests` | writes the section into every open pull request into the base branch, through `gh`, on the repository's `Repository.github` |

@@ -1,9 +1,12 @@
-"""WHAT A METRIC SAYS OF ITSELF: the antipattern it measures, the published work it is drawn from, which way is
-better, how to drive it down, and how the number falls with no gain.
+"""WHAT A METRIC SAYS OF ITSELF: the antipattern it is evidence of (with the work that names it, `NAMED_BY`), the
+published work the measure is drawn from, which way is better, how to drive it down, and how the number falls with
+no gain.
 
 Every metric of the package declares these five, as data, so a person or a coding assistant reading a number that
-rose can read, beside it, what the number is evidence of and what to do about it. A metric names an antipattern
-only as its own source names it (`NAMED_BY`), and has None where its source names none; one drawn from no
+rose can read, beside it, what the number is evidence of and what to do about it. Two facts of a metric are
+independent: its `antipattern` is what the number is evidence of, by the name a published work gives it (the work
+that names each is `NAMED_BY`), and its `source` is the published work the measure itself is drawn from, which may be
+another. A metric whose antipattern no published work is known to name has None for it; one drawn from no
 published work says so in its `source`, in plain words (`NO_SOURCE`). The works are named once, here, and each was
 checked against a published copy or the publisher's listing before it was written.
 """
@@ -13,7 +16,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from types import MappingProxyType
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
 from regression_linter.floors import Frozen
 
@@ -56,8 +59,8 @@ class Antipattern(StrEnum):
     DUPLICATION = "duplication"                # PRAGMATIC_PROGRAMMER, its topic "DRY—The Evils of Duplication"
 
 
-#: The work that names each antipattern. A metric that names an antipattern cites that work as its source; a metric
-#: drawn from another work names none, however close the two are.
+#: The work that names each antipattern. It is independent of a metric's `source`, the work its measure is drawn
+#: from: a metric may be evidence of an antipattern one work names and measure it as another work does.
 NAMED_BY: Mapping[Antipattern, str] = MappingProxyType({
     Antipattern.SHOTGUN_SURGERY: REFACTORING,
     Antipattern.REPEATED_SWITCHES: REFACTORING,
@@ -68,36 +71,17 @@ NAMED_BY: Mapping[Antipattern, str] = MappingProxyType({
 })
 
 
-class MisnamedMetric(ValueError):
-    """A metric names an antipattern its source does not name."""
-
-
 class Metric(Frozen):
     """What one metric says of itself."""
-    #: The antipattern it measures, as its source names it; None when its source names none.
+    #: The antipattern the number is evidence of, by its published name (`NAMED_BY`); None when none is known.
     antipattern: Antipattern | None
-    #: The published work it is drawn from, or `NO_SOURCE`.
+    #: The published work the measure is drawn from, or `NO_SOURCE`.
     source: str = Field(min_length=1)
     better: Better
     #: How to drive it down.
     advice: str = Field(min_length=1)
     #: How the number falls with no gain: what is no fix.
     not_a_fix: str = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def named_by_its_source(self) -> Metric:
-        """Refuse an antipattern its source does not name (`NAMED_BY`).
-
-        Returns:
-            The metric.
-
-        Raises:
-            MisnamedMetric: When the antipattern is named by another work than the source.
-        """
-        if self.antipattern is not None and NAMED_BY[self.antipattern] != self.source:
-            raise MisnamedMetric(f"{self.antipattern} is named by {NAMED_BY[self.antipattern]!r}, not by the "
-                                 f"metric's source {self.source!r}")
-        return self
 
 
 #: What a number says of itself when it is context for the others: shown when it moves, never judged.
