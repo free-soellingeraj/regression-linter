@@ -206,6 +206,17 @@ class Found(Frozen):
     own: tuple[str, ...]
     bases: tuple[str, ...]
 
+    def key(self, path: Path) -> str:
+        """Spell the declaration's key, as a base that names it is written (`bases`).
+
+        Args:
+            path: The file that declares it.
+
+        Returns:
+            `<path>:<name>`.
+        """
+        return f"{path}:{self.name}"
+
 
 class Declaration(Frozen):
     """One named type with fields, in one language, written by whom its file says."""
@@ -216,7 +227,7 @@ class Declaration(Frozen):
 
     @property
     def key(self) -> str:
-        return f"{self.path}:{self.found.name}"
+        return self.found.key(self.path)
 
 
 class Form(StrEnum):
@@ -313,14 +324,14 @@ class Side(ABC):
         """
 
     @abstractmethod
-    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[str]:
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
         """Name the closed sets the language's files declare.
 
         Args:
             found: Each file's declarations, as `found` read them.
 
         Returns:
-            The key (`<path>:<name>`) of each closed set: an enum, as the language writes one.
+            Each closed set, an enum as the language writes one: its file and its name.
         """
 
     @abstractmethod
@@ -374,7 +385,7 @@ class PythonSide(Side):
             found.append(Found(name=name, line=node.lineno, own=own, bases=tuple(bases)))
         return found
 
-    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[str]:
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
         """Name the Python enums: each class with a base written as one of `STRUCTURE.enum_roots` (`StrEnum`,
         `enum.StrEnum`), and each class a base of which, followed through the file's imports, is one of those.
 
@@ -382,17 +393,18 @@ class PythonSide(Side):
             found: Each file's classes, as `found` read them.
 
         Returns:
-            Their keys.
+            Each enum's file and name.
         """
         roots = {root.rpartition(".")[2] for root in STRUCTURE.enum_roots}
         bases: dict[str, tuple[str, ...]] = {}
+        declared: dict[str, tuple[Path, str]] = {}
         sets: set[str] = set()
         for path, classes in found.items():
             tree = self.reader.tree(path)
             nodes = [] if tree is None else [node for _, node in self.classes(tree.body, "")]
             for each, node in zip(classes, nodes):
-                key = f"{path}:{each.name}"
-                bases[key] = each.bases
+                key = each.key(path)
+                bases[key], declared[key] = each.bases, (path, each.name)
                 written = [base.id if type(base) is ast.Name else base.attr if type(base) is ast.Attribute else None
                            for base in node.bases]
                 if roots.intersection(written):
@@ -401,7 +413,8 @@ class PythonSide(Side):
         while more:
             more = {key for key, mine in bases.items() if key not in sets and sets.intersection(mine)}
             sets |= more
-        return frozenset(sets)
+        enums = [declared[key] for key in sets]
+        return frozenset(enums)
 
     def mapped(self, path: Path, declared: frozenset[str]) -> tuple[tuple[Site, ...], int]:
         """Read the mapping sites of one Python file, forms 1 and 2 (`PythonMapping`).
@@ -1227,7 +1240,7 @@ class TypeScriptSide(Side):
         super().__init__(texts, roots)
         self.reader = TypeScriptReader(texts, next(iter(self.roots), ""))
 
-    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[str]:
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
         """Name the TypeScript closed sets: each `enum`, and each `type` that is a union of string literals
         (`ModuleSurface.enums`).
 
@@ -1235,10 +1248,10 @@ class TypeScriptSide(Side):
             found: Each file's declarations; the files are what is read of it.
 
         Returns:
-            Their keys.
+            Each one's file and name.
         """
-        keys = [f"{path}:{name}" for path in found for name in self.reader.surface(path).enums]
-        return frozenset(keys)
+        enums = [(path, name) for path in found for name in self.reader.surface(path).enums]
+        return frozenset(enums)
 
     def mapped(self, path: Path, declared: frozenset[str]) -> tuple[tuple[Site, ...], int]:
         """Read the mapping sites of one TypeScript file, form 4.
@@ -1465,17 +1478,17 @@ class SwiftSide(Side):
             found.append(Found(name=name, line=line, own=own, bases=tuple(keys)))
         return found
 
-    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[str]:
+    def closed_sets(self, found: Mapping[Path, Sequence[Found]]) -> frozenset[tuple[Path, str]]:
         """Name the Swift enums (`SwiftReader.enums`).
 
         Args:
             found: Each file's declarations; the files are what is read of it.
 
         Returns:
-            Their keys.
+            Each one's file and name.
         """
-        keys = [f"{path}:{each.name}" for path in found for each in self.reader.enums(path)]
-        return frozenset(keys)
+        enums = [(path, each.name) for path in found for each in self.reader.enums(path)]
+        return frozenset(enums)
 
     def mapped(self, path: Path, declared: frozenset[str]) -> tuple[tuple[Site, ...], int]:
         """Read the mapping sites of one Swift file, form 3.

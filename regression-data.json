@@ -42,7 +42,7 @@
     "regression_linter/counts/registry.py": 9,
     "regression_linter/coupling/metrics.py": 160,
     "regression_linter/data.py": 7,
-    "regression_linter/duplication/representations.py": 123,
+    "regression_linter/duplication/representations.py": 124,
     "regression_linter/floors.py": 18,
     "regression_linter/pin.py": 4,
     "regression_linter/readers/change_base.py": 5,
@@ -60,7 +60,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1483
+   "total": 1484
   },
   {
    "files": {
@@ -576,7 +576,6 @@
     "quality/audit_verdict.py": 12,
     "quality/column_audit.py": 61,
     "quality/dictionary_arguments.py": 4,
-    "quality/dispersion.py": 6,
     "quality/minimum_shape.py": 57,
     "quality/models_layout.py": 13,
     "quality/node_image_check.py": 23,
@@ -603,7 +602,7 @@
     "regression_linter/readers/change_base.py": 3,
     "regression_linter/readers/languages.py": 2,
     "regression_linter/readers/repo_tree.py": 23,
-    "regression_linter/readers/source_graph.py": 123,
+    "regression_linter/readers/source_graph.py": 122,
     "regression_linter/readers/sources.py": 2
    },
    "metric": {
@@ -614,7 +613,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.calculations_in_calls",
-   "total": 884
+   "total": 877
   },
   {
    "files": {
@@ -947,7 +946,7 @@
     "quality/audit_verdict.py": 12,
     "quality/column_audit.py": 24,
     "quality/dictionary_arguments.py": 4,
-    "quality/dispersion.py": 3,
+    "quality/dispersion.py": 2,
     "quality/minimum_shape.py": 42,
     "quality/models_layout.py": 6,
     "quality/node_image_check.py": 37,
@@ -970,7 +969,7 @@
     "regression_linter/counts/registry.py": 1,
     "regression_linter/coupling/metrics.py": 76,
     "regression_linter/data.py": 3,
-    "regression_linter/duplication/representations.py": 49,
+    "regression_linter/duplication/representations.py": 46,
     "regression_linter/floors.py": 8,
     "regression_linter/pin.py": 3,
     "regression_linter/readers/change_base.py": 2,
@@ -987,7 +986,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 612
+   "total": 608
   },
   {
    "files": {
