@@ -17,7 +17,8 @@ import pytest
 from regression_linter.changes.files import NamedToday
 from regression_linter.changes.spread import Declared
 from regression_linter.config import Alias, Allowance, Changes, Duplication, Repository
-from regression_linter.coupling.metrics import Application, Defined, EditSites, PythonComponent, Surveyed, SwiftComponent, Tables, TypeScriptComponent
+from regression_linter.coupling.metrics import (Application, Defined, EditSites, PythonComponent, Surveyed,
+                                                SwiftComponent, Tables, TypeScriptComponent)
 from regression_linter.duplication.representations import Census, Cli, Finding, Form, Record, Spelling, Verdict, Written
 from regression_linter.floors import Keeping
 from regression_linter.readers.languages import Language

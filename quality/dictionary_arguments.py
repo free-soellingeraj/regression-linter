@@ -1,8 +1,8 @@
 """DICTIONARY ARGUMENTS: every parameter typed as a dictionary.
 
 A dictionary handed to a function is a domain model with no name: nothing says which keys it has, and nothing checks
-them. A parameter is counted when its annotation names a dictionary type anywhere in it (`DICTIONARIES.dictionaries`): alone,
-beside `None`, or inside a list, a tuple or an iterable. Every `def` and `async def` of a module counts, at any
+them. A parameter is counted when its annotation names a dictionary type anywhere in it (`DICTIONARIES.dictionaries`):
+alone, beside `None`, or inside a list, a tuple or an iterable. Every `def` and `async def` of a module counts, at any
 depth; `*args` and `**kwargs` are not parameters here.
 
 Each is one of three kinds (`Kind`), by the outermost dictionary its annotation names:

@@ -117,7 +117,9 @@ from regression_linter.metrics import (CLEAN_ARCHITECTURE, DESIGN_QUALITY_METRIC
 from regression_linter.readers.change_base import ChangeBase, NoBase
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path, Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token, Tokens, TypeScriptListings, TypeScriptReader, Use
+from regression_linter.readers.source_graph import (CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path,
+                                                    Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token,
+                                                    Tokens, TypeScriptListings, TypeScriptReader, Use)
 from regression_linter.settings import COUPLING, SOURCE_GRAPH
 
 #: The syntax trees of one tree's Python files, shared by every reader of them (`Survey.parsed`).
@@ -1198,7 +1200,8 @@ class EditSites:
         return self.kinds[(declared, path)]
 
     def swift_sites(self) -> Iterator[tuple[Defined, Path]]:
-        named = {n: self.set_named[s] for n, s in self.swift.aliases(COUPLING.swift_sets).items() if s in self.set_named}
+        named = {n: self.set_named[s] for n, s in self.swift.aliases(COUPLING.swift_sets).items()
+                 if s in self.set_named}
         for path in sorted(self.swift.texts):
             if self.set_named.keys() & set(self.swift.declares(path)):
                 named |= {n: self.set_named[n] for n, v in self.swift.raw_values(path).items() if self.is_copy(n, v)}

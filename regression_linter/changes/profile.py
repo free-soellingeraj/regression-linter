@@ -467,7 +467,8 @@ class Description:
         """
         lines = body.split("\n")
         start = lines.index(PROFILE.heading) if PROFILE.heading in lines else None
-        ends = [] if start is None else [at for at in range(start, len(lines)) if lines[at].startswith(PROFILE.end_mark)]
+        ends = [] if start is None else [at for at in range(start, len(lines))
+                                         if lines[at].startswith(PROFILE.end_mark)]
         if start is None or not ends:
             kept = body.rstrip("\n")
             return f"{kept}\n\n{section}\n"

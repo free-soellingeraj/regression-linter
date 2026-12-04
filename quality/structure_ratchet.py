@@ -270,8 +270,8 @@ class Source(BaseModel):
         Returns:
             Whether a decorator of it is `<anything>.<verb>(…)`, the verb one of `ANNOTATIONS.route_verbs`.
         """
-        verbs = [isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in ANNOTATIONS.route_verbs
-                 for d in fn.decorator_list]
+        verbs = [isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
+                 and d.func.attr in ANNOTATIONS.route_verbs for d in fn.decorator_list]
         return any(verbs)
 
 
@@ -2003,9 +2003,9 @@ class RepeatedConstants(Scan):
 class TextKeyReads(Scan):
     """One finding per value read out of a dictionary by a text key written in the code: in Python a subscript by a
     string (`raw["id"]`) and `.get("id")` or `.get("id", default)`; in Swift and TypeScript, read by the tokenizer
-    (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`STRUCTURE.ends_an_expression`, or a word
-    not in `STRUCTURE.opens_a_list_after`). Not counted: a subscript by a name, a number or an enum member; a key stored
-    (`raw["id"] = x`) or deleted."""
+    (`TS_TOKEN`), a string between `[` and `]` right after the end of an expression (`STRUCTURE.ends_an_expression`, or
+    a word not in `STRUCTURE.opens_a_list_after`). Not counted: a subscript by a name, a number or an enum member; a key
+    stored (`raw["id"] = x`) or deleted."""
     measure = Measure.TEXT_KEY_READS
     advice = ("read another company's data once into that company's class (a pydantic model in vendors/<company>.py "
               "or the client's file; a Decodable struct in Swift; a parsed type in TypeScript) and use it by "
@@ -2067,7 +2067,8 @@ class TextKeyReads(Scan):
         after = [text for _, _, text in raw[4:]] + [""]
         for (_, kind, before), (row, _, opened), (_, key_kind, key), (_, _, closed), then in zip(
                 raw, raw[1:], raw[2:], raw[3:], after):
-            subscript = opened == "[" and closed == "]" and key_kind is TsToken.STRING and STRUCTURE.template_fill not in key
+            subscript = (opened == "[" and closed == "]" and key_kind is TsToken.STRING
+                         and STRUCTURE.template_fill not in key)
             if subscript and then != STRUCTURE.assignment and self.ends_a_value(kind, before):
                 detail = f"`{before}[{key}]`"
                 yield Finding(path=source.path, line=row, measure=self.measure, detail=detail)

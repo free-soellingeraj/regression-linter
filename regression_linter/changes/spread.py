@@ -107,13 +107,16 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 
 from regression_linter.changes.files import Classes, Commits, FileClass, Sides, Spread, Touch, Touched, Unknown
 from regression_linter.config import Changes, Repository
-from regression_linter.coupling.metrics import Cost, Defined, EditSites, PythonListings, SetSite, Survey, Surveyed, UseKind
+from regression_linter.coupling.metrics import (Cost, Defined, EditSites, PythonListings, SetSite, Survey, Surveyed,
+                                                UseKind)
 from regression_linter.floors import Frozen
 from regression_linter.metrics import NOT_JUDGED, REFACTORING, Antipattern, Better, Metric
 from regression_linter.readers.change_base import NoBase
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import Checkout, Lexeme, Listing, ListingKind, Path, PythonReader, SwiftListings, SwiftReader, Token, TypeScriptListings, TypeScriptReader
+from regression_linter.readers.source_graph import (Checkout, Lexeme, Listing, ListingKind, Path, PythonReader,
+                                                    SwiftListings, SwiftReader, Token, TypeScriptListings,
+                                                    TypeScriptReader)
 from regression_linter.settings import COUPLING, SOURCE_GRAPH, SPREAD
 
 #: A JSON document, as data foreign to this program: parsed, then walked by its shape (`JsonRegistrations`).
@@ -1162,7 +1165,8 @@ class Report:
             for site in sites.sites[:COUPLING.named]:
                 at = "" if site.line is None else f":{site.line}"
                 yield f"    {site.path}{at}  {site.said}" + (f" ({sites.apart})" if site.apart else "")
-            yield from ([f"    and {len(sites.sites) - COUPLING.named} more"] if len(sites.sites) > COUPLING.named else [])
+            more = len(sites.sites) - COUPLING.named
+            yield from ([f"    and {more} more"] if more > 0 else [])
 
     def registrations(self) -> Iterator[str]:
         m = self.measured
@@ -1204,8 +1208,8 @@ class Cli:
         ap.add_argument("--head", help="the commit the change ends at (default: the working tree)")
         ap.add_argument("--json", action="store_true", help="print the scorecard as JSON")
         ap.add_argument("--history", type=int, default=SPREAD.history, metavar="N",
-                        help=f"the yardstick's recent merges into {repository.base} (default {SPREAD.history}; 0 leaves it "
-                             "out)")
+                        help=f"the yardstick's recent merges into {repository.base} "
+                             f"(default {SPREAD.history}; 0 leaves it out)")
         args = ap.parse_args(argv)
         tree = RepoTree(repository.root, repository.renames)
         try:

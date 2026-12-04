@@ -130,7 +130,8 @@ class Tokens:
                 at = end
             elif ch in SOURCE_GRAPH.quotes:
                 end = Comments.string_end(code, at)
-                quotes = len(SOURCE_GRAPH.swift_block_string) if code.startswith(SOURCE_GRAPH.swift_block_string, at) else 1
+                block = code.startswith(SOURCE_GRAPH.swift_block_string, at)
+                quotes = len(SOURCE_GRAPH.swift_block_string) if block else 1
                 out.append((Lexeme.TEXT, code[at + quotes:max(at + quotes, end - quotes)], depth))
                 lines.append(line)
                 line += code.count("\n", at, end)
@@ -1586,7 +1587,8 @@ class ListingReading(TokenWalk, ABC):
         """The array or dictionary literal opening at `at`, when every element or key is a value."""
         before = self.word(at - 1)
         close = self.partner.get(at)
-        if close is None or (before is not None and before not in SOURCE_GRAPH.literal_after) or self.mark(at - 1) in SOURCE_GRAPH.subscript_after:
+        if (close is None or (before is not None and before not in SOURCE_GRAPH.literal_after)
+                or self.mark(at - 1) in SOURCE_GRAPH.subscript_after):
             return []
         values: list[str] = []
         for start, end in self.items(at + 1, close, frozenset(",")):

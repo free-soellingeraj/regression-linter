@@ -22,7 +22,8 @@ from regression_linter.changes.spread import (Cli, Count, Declared, Document, Me
                                               ThingKind)
 from regression_linter.config import Allowance, Area, Changes, Repository
 from regression_linter.config import TestFolders as Folders
-from regression_linter.coupling.metrics import Application, Defined, EditSites, PythonComponent, Surveyed, SwiftComponent, Tables, TypeScriptComponent
+from regression_linter.coupling.metrics import (Application, Defined, EditSites, PythonComponent, Surveyed,
+                                                SwiftComponent, Tables, TypeScriptComponent)
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import (Checkout, ListingKind, PythonReader, SwiftReader,

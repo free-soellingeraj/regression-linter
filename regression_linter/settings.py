@@ -55,8 +55,8 @@ class DictionariesSettings(SettingsGroup):
 
 class MadeOfSettings(SettingsGroup):
     """What a change is made of."""
-    #: Swift's words for a function (only `func` is followed by a name) and a type; after `class`, the words that make it
-    #: a modifier.
+    #: Swift's words for a function (only `func` is followed by a name) and a type; after `class`, the words that make
+    #: it a modifier.
     swift_functions: frozenset[str] = frozenset({"func", "init", "deinit", "subscript"})
     swift_types: frozenset[str] = frozenset({"class", "struct", "enum", "actor", "extension", "protocol"})
     #: TypeScript's words for a type; before a parameter list, the words that make it no function's; the words that bind
@@ -79,8 +79,8 @@ class ReadingSettings(SettingsGroup):
     #: declaration files; and, where `exclude_generated` holds, the files `.gitattributes` marks generated. A
     #: repository's `exclude` replaces both; its `extend-exclude` adds to them. What git ignores is never read: the tree
     #: is the files git tracks.
-    exclude_default: tuple[str, ...] = ("tests/", "test/", "__tests__/", "Tests/", "testing/", "test_*.py", "*_test.py", "conftest.py",
-        "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "*Tests.swift", "migrations/", "*.d.ts")
+    exclude_default: tuple[str, ...] = ("tests/", "test/", "__tests__/", "Tests/", "testing/", "test_*.py", "*_test.py",
+        "conftest.py", "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "*Tests.swift", "migrations/", "*.d.ts")
 
 
 class RegexesSettings(SettingsGroup):
@@ -112,14 +112,14 @@ class SourcesSettings(SettingsGroup):
     """What a source file is."""
     #: Code by suffix. Prose (`.md`, `.txt`) and configuration (`.json`, `.toml`, `.yaml`,
     #: `.hcl`, `.conf`) are not source.
-    source_rule_suffixes: frozenset[str] = frozenset({".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".mts", ".swift", ".sh",
-        ".tf", ".tftpl", ".sql", ".css", ".html", ".mako"})
+    source_rule_suffixes: frozenset[str] = frozenset({".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".mts", ".swift",
+        ".sh", ".tf", ".tftpl", ".sql", ".css", ".html", ".mako"})
     #: A file in a directory of one of these names is a test.
     source_rule_test_dirs: frozenset[str] = frozenset({"tests", "Tests", "__tests__"})
     #: A file whose name starts or ends so is a test.
     source_rule_test_prefixes: tuple[str, ...] = ("test_",)
-    source_rule_test_endings: tuple[str, ...] = ("_test.py", "_test.sh", ".test.ts", ".test.tsx", ".test.mjs", ".spec.ts",
-        "Tests.swift")
+    source_rule_test_endings: tuple[str, ...] = ("_test.py", "_test.sh", ".test.ts", ".test.tsx", ".test.mjs",
+        ".spec.ts", "Tests.swift")
     source_rule_test_names: frozenset[str] = frozenset({"conftest.py"})
 
 
@@ -130,22 +130,23 @@ class SourceGraphSettings(SettingsGroup):
     quotes: str = "\"'`"
     swift_block_string: str = '"""'
     #: The words that may stand before a Swift declaration's keyword, besides its attributes.
-    swift_modifiers: frozenset[str] = frozenset({"public", "package", "internal", "open", "private", "fileprivate", "final",
-        "nonisolated", "static", "lazy", "dynamic", "override", "mutating", "nonmutating",
-        "indirect", "convenience", "required", "weak", "unowned", "optional"})
+    swift_modifiers: frozenset[str] = frozenset({"public", "package", "internal", "open", "private", "fileprivate",
+        "final", "nonisolated", "static", "lazy", "dynamic", "override", "mutating", "nonmutating", "indirect",
+        "convenience", "required", "weak", "unowned", "optional"})
     #: How many tokens a `for` loop's pattern, or a closure's signature before its `in`, is read over.
     swift_signature_reach: int = 64
     #: The keywords that open a TypeScript top-level statement: where one declaration's text ends at the
     #: latest, when it has no semicolon.
-    ts_statements: frozenset[str] = frozenset({"export", "import", "type", "const", "let", "var", "function", "interface",
-        "class", "enum", "declare", "async"})
+    ts_statements: frozenset[str] = frozenset({"export", "import", "type", "const", "let", "var", "function",
+        "interface", "class", "enum", "declare", "async"})
     #: The TypeScript declarations whose text can hold a closed set's members.
     ts_holding: frozenset[str] = frozenset({"type", "const", "let", "var", "enum"})
     #: How many texts `Comments.strip_c` keeps its answer for: every TypeScript and Swift file of two
     #: trees (a change's base and its head), each read with its strings and without.
     stripped_kept: int = 2048
     #: The words after which a `[` opens a literal: after any other word it subscripts what the word names.
-    literal_after: frozenset[str] = frozenset({"return", "in", "of", "case", "await", "yield", "throw", "try", "else", "where", "is"})
+    literal_after: frozenset[str] = frozenset({"return", "in", "of", "case", "await", "yield", "throw", "try", "else",
+        "where", "is"})
     #: The marks after which a `[` subscripts or types what stands before it (`x[0]`, `f()[0]`, `x?[0]`).
     subscript_after: frozenset[str] = frozenset({")", "]", "?", "!", "."})
     #: The marks a subject of a comparison is written with, between its words (`self.kind`, `a?.b`).
@@ -195,8 +196,8 @@ class StructureSettings(SettingsGroup):
     #: In Swift and TypeScript, what a subscript's `[` follows: the end of an expression. A word after which `[` opens a
     #: list instead is no end of one.
     ends_an_expression: frozenset[str] = frozenset({")", "]", "?", "!"})
-    opens_a_list_after: frozenset[str] = frozenset({"return", "in", "of", "case", "yield", "await", "throw", "else", "typeof", "void",
-        "new", "try", "as", "is", "extends", "keyof", "satisfies"})
+    opens_a_list_after: frozenset[str] = frozenset({"return", "in", "of", "case", "yield", "await", "throw", "else",
+        "typeof", "void", "new", "try", "as", "is", "extends", "keyof", "satisfies"})
     builtin_prefix: str = "builtins."
     #: Plan §6.3, step 5: a window with none of these is data, not code. `=` counts only as an
     #: assignment (outside any bracket), so a table of calls with keyword arguments stays data.
