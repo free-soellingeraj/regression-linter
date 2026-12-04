@@ -121,6 +121,11 @@ EXPECTED = {
     "structure.free_function_lines": 6,
     "structure.import_form": 0,
     "structure.late_imports": 0,
+    # No name is bound to a literal alone: `NUMBER` is bound to a call, `Row` to a type.
+    "structure.literal_constants": 0,
+    "structure.literal_constants.collection": 0,
+    "structure.literal_constants.number": 0,
+    "structure.literal_constants.text": 0,
     "structure.long_functions": 0,
     "structure.loose_models": 0,
     "structure.repeated_constants": 0,

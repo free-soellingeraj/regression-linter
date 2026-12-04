@@ -45,7 +45,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 
 | Metrics | What they count |
 |---|---|
-| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, dictionaries keyed by text, values read by a text key, dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
+| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, dictionaries keyed by text, values read by a text key, names bound to a literal alone (`= "pyproject.toml"`; the whole, and split into text, numbers and collections), dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
 | `annotations.*` | functions, and those not fully annotated |
 | `dictionaries.*` | parameters typed as a dictionary: with no shape, keyed by text, keyed by an id |
 | `regexes.*` | calls that hand a pattern to a regex engine |
