@@ -5,7 +5,8 @@ Each `Measure` is counted by one `Scan` (`SCANS`): lines in functions outside a 
 application's domains file, raises of a class not in its errors file, imports below the top block or of another
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
-settings file, dictionaries keyed by text, fixed values declared twice, and values read by a text key.
+settings file, dictionaries keyed by text, fixed values declared twice, values read by a text key, and names bound
+to a literal alone (`LiteralKind`).
 
 Made to run on any tree: where this file named its home repository's applications and allowances in tables, the
 `Population` here is handed a `Structure`, and a repository that says nothing gets one application at its root with
@@ -40,7 +41,7 @@ from pydantic import BaseModel, ConfigDict
 
 from quality.area import Area, Measured, Tree
 from quality.table import Application, ModuleKind, Structure
-from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
+from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
 from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, TYPESCRIPT
 
@@ -73,6 +74,7 @@ class Measure(StrEnum):
     TEXT_KEYED_DICTIONARIES = "text_keyed_dictionaries"
     REPEATED_CONSTANTS = "repeated_constants"
     TEXT_KEY_READS = "text_key_reads"
+    LITERAL_CONSTANTS = "literal_constants"
 
 
 BUILTIN_NAMES = frozenset(dir(builtins))
@@ -119,6 +121,8 @@ class Finding(BaseModel):
     measure: Measure
     weight: int = 1
     detail: str
+    #: Which of its scan's kinds it is (`Scan.kinds`); None for a scan that counts one kind.
+    kind: str | None = None
 
     def describe(self) -> str:
         return f"{self.path}:{self.line} {self.detail}"
@@ -745,6 +749,8 @@ class Scan(ABC):
     source: ClassVar[str]
     #: How the number falls without the code getting better: printed beside the fix.
     not_a_fix: ClassVar[str]
+    #: The kinds its count is split by, each reported beside the whole; none for a scan that counts one kind.
+    kinds: ClassVar[tuple[str, ...]] = ()
 
     @abstractmethod
     def run(self, population: Population) -> list[Finding]: ...
@@ -1854,6 +1860,153 @@ class TextKeyedDictionaries(ModuleScan):
 CONSTANTS = ConstantsOutsideSettings()
 
 
+class LiteralKind(StrEnum):
+    """What a name is bound to, where it is bound to a literal alone (`LiteralConstants`)."""
+    TEXT = "text"                # PYPROJECT = "pyproject.toml", and bytes
+    NUMBER = "number"            # WIDEST = 200
+    COLLECTION = "collection"    # SUFFIXES = (".ts", ".tsx"), and frozenset({".ts", ".tsx"})
+
+
+class LiteralConstants(ModuleScan):
+    """One finding per name bound, at module level or directly in a class body, to a literal alone (`LiteralKind`):
+    text or bytes; a number; or a tuple, a list or a set written out from text and numbers, as it is or handed to
+    `tuple`, `list`, `set` or `frozenset`. A model's field default is a binding like any other, and the settings
+    file is read like any other file: a name there is still a name for a literal. `A, B = "a", "b"` binds two. Not
+    counted:
+      0, 1, a truth value and None: defaults that say nothing;
+      an enum's members: each is the one place its value is written;
+      a dunder name (`__all__`, `__slots__`): Python's own;
+      a type alias (`TypeAlias`), and what TypeVar, ParamSpec, TypeVarTuple or NewType makes: a type;
+      text filled with a value (an f-string), arithmetic, a dictionary, an empty collection, any other call
+      (`ConfigDict(…)`): no literal alone;
+      a name bound inside a function: a local."""
+    measure = Measure.LITERAL_CONSTANTS
+    advice = ("write a literal one place reads where it is read; make a key a typed model's field, a name the "
+              "code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or "
+              "a value several places read")
+    source = NO_SOURCE
+    not_a_fix = ("wrapping the literal in a call or building it from parts, or moving it into a function, a "
+                 "dictionary or another file under the same name")
+    kinds = tuple(LiteralKind)
+
+    def findings(self, source: Source, population: Population) -> Iterator[Finding]:
+        """Find each name a module binds to a literal alone.
+
+        Args:
+            source: The module read.
+            population: Every module read, which says which classes are enums.
+
+        Returns:
+            One finding for each, quoting it and saying where it is bound and which kind it is.
+        """
+        for owner, name, value, line in self.bound(source, population):
+            kind = self.kind(value, source.bindings)
+            if kind is not None:
+                written = ast.unparse(value)[:STRUCTURE.quoted]
+                where = "the module" if owner is None else owner
+                detail = f"`{name} = {written}` in {where}: {kind.value}"
+                yield Finding(path=source.path, line=line, measure=self.measure, detail=detail, kind=kind)
+
+    def bound(self, source: Source, population: Population) -> Iterator[tuple[str | None, str, ast.expr, int]]:
+        """Read every name a module binds at module level or directly in a class body that is not an enum, a model's
+        fields among them.
+
+        Args:
+            source: The module read.
+            population: Every module, which says which classes are enums.
+
+        Returns:
+            Each binding's class (None at module level, else its name inside the module), name, value and line.
+        """
+        module = source.dotted + "."
+        classes = [(qualified.removeprefix(module), node) for qualified, node in source.module_classes
+                   if qualified not in population.enums]
+        for owner, scope in [(None, source.tree), *classes]:
+            for statement in CONSTANTS.statements(scope):
+                for single in self.singly(statement):
+                    yield from CONSTANTS.named(owner, single, source.bindings, False)
+
+    @staticmethod
+    def singly(statement: ast.Assign | ast.AnnAssign) -> Iterator[ast.Assign | ast.AnnAssign]:
+        """Read an assignment as one for each name it binds by position.
+
+        Args:
+            statement: The assignment.
+
+        Returns:
+            `A = "a"` and `B = "b"` for `A, B = "a", "b"`; any other assignment as it is.
+        """
+        match statement:
+            case ast.Assign(targets=[ast.Tuple(elts=names)], value=ast.Tuple(elts=values) | ast.List(elts=values)) \
+                    if len(names) == len(values):
+                for name, value in zip(names, values):
+                    yield ast.Assign(targets=[name], value=value, lineno=statement.lineno)
+            case _:
+                yield statement
+
+    @classmethod
+    def kind(cls, value: ast.expr, bindings: Bindings) -> LiteralKind | None:
+        """Say which kind of literal a value is, if it is one alone.
+
+        Args:
+            value: What a name is bound to.
+            bindings: What the module's names refer to.
+
+        Returns:
+            TEXT for text or bytes; NUMBER for a number other than 0 and 1; COLLECTION for a tuple, list or set
+            written out from text and numbers, or one handed to the builtin that makes a collection of it; None for
+            anything else. Python's own syntax, so every other expression is the last case.
+        """
+        match value:
+            case ast.Constant(value=str() | bytes()):
+                return LiteralKind.TEXT
+            case ast.Tuple(elts=items) | ast.List(elts=items) | ast.Set(elts=items):
+                return LiteralKind.COLLECTION if cls.written_out(items, bindings) else None
+            case ast.Call(func=func, args=[ast.Tuple() | ast.List() | ast.Set() as display], keywords=[]):
+                # The builtins that make a collection of the one display they are handed.
+                made = bindings.qualify(func) in {"builtins.frozenset", "builtins.set", "builtins.tuple",
+                                                  "builtins.list"}
+                return cls.kind(display, bindings) if made else None
+            case _:
+                held = cls.number(value)
+                return None if held is None or held in (0, 1) else LiteralKind.NUMBER
+
+    @classmethod
+    def written_out(cls, items: Sequence[ast.expr], bindings: Bindings) -> bool:
+        """Say whether a display is written out from text and numbers alone, and holds one at least.
+
+        Args:
+            items: The display's items.
+            bindings: What the module's names refer to.
+
+        Returns:
+            Whether there are some, and each is text, bytes, a number of any value, or such a display itself.
+        """
+        each = [cls.kind(item, bindings) is not None or cls.number(item) is not None for item in items]
+        return bool(each) and all(each)
+
+    @staticmethod
+    def number(value: ast.expr) -> int | float | complex | None:
+        """Read a number written as a literal, signed or not.
+
+        Args:
+            value: An expression.
+
+        Returns:
+            The number; None for a truth value and for anything that is no number alone.
+        """
+        match value:
+            case ast.Constant(value=bool()):
+                return None
+            case ast.Constant(value=int() | float() | complex() as held):
+                return held
+            case ast.UnaryOp(op=ast.USub(), operand=ast.Constant(value=int() | float() | complex() as held)) \
+                    if not isinstance(held, bool):
+                return -held
+            case _:
+                return None
+
+
 class RepeatedConstants(Scan):
     """One finding per declaration of a fixed value that another declaration also holds, in its file or another, a
     settings file among them: the declarations `ConstantsOutsideSettings` reads. A literal, or arithmetic of literals,
@@ -2082,7 +2235,7 @@ class TextKeyReads(Scan):
 SCANS: Mapping[Measure, Scan] = Scan.registry(
     FREE_FUNCTIONS, DUPLICATES, Dataclasses(), LOOSE, ForeignRaises(), LateImports(),
     ImportForm(), CalculationsInCalls(), LongFunctions(), UndocumentedArguments(), StringFormats(),
-    CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads())
+    CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads(), LiteralConstants())
 
 
 
@@ -2100,7 +2253,7 @@ def findings(population: Population) -> Mapping[Measure, tuple[Finding, ...]]:
 
 class StructureArea(Area):
     """The structure measures as a part of the regression data: one metric for each `Measure`, each file's share
-    its findings' weight."""
+    its findings' weight, and one beside it for each kind a scan splits its count by (`Scan.kinds`)."""
     name: ClassVar[str] = "structure"
 
     def measure(self, tree: Tree) -> list[Measured]:
@@ -2110,7 +2263,7 @@ class StructureArea(Area):
             tree: The tree read.
 
         Returns:
-            One metric for each measure.
+            One metric for each measure, and one for each of its scan's kinds, named after it and never judged.
         """
         told = StructureArea.structure(tree)
         sources = []
@@ -2126,11 +2279,15 @@ class StructureArea(Area):
         out = []
         for measure, scan in SCANS.items():
             shares: Counter[str] = Counter()
+            split: dict[str, Counter[str]] = {kind: Counter() for kind in scan.kinds}
             for finding in found[measure]:
                 shares[finding.path] += finding.weight
+                if finding.kind is not None:
+                    split[finding.kind][finding.path] += finding.weight
             metric = Metric(antipattern=None, source=scan.source, better=Better.LOWER, advice=scan.advice,
                             not_a_fix=scan.not_a_fix)
             out.append(Area.measured(f"{self.name}.{measure}", shares, metric))
+            out += [Area.measured(f"{self.name}.{measure}.{kind}", held, NOT_JUDGED) for kind, held in split.items()]
         return out
 
     @staticmethod
