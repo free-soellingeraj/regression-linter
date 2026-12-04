@@ -212,7 +212,7 @@ SHARED_REACH = Rule(better=Better.LOWER, on_worse=OnWorse.FAIL, tolerance=0.02)
 #: WHAT EACH NUMBER SAYS OF ITSELF (`regression_linter.metrics`). Each model below holds one `Metric` for each
 #: of its fields that carries a `Rule`, in `metrics`; these are the ones several fields share.
 REACH = Metric(
-    antipattern=Antipattern.RIPPLE_EFFECT, source=DESIGN_STRUCTURE, better=Better.LOWER,
+    antipattern=None, source=DESIGN_STRUCTURE, better=Better.LOWER,
     advice="Cut the dependencies that carry a change furthest: a file many others reach through should depend on "
            "little, and what it holds that only some of them need belongs in a file of its own.",
     not_a_fix="Adding files that depend on nothing, which lowers an average over the files without cutting a path.")
@@ -229,7 +229,7 @@ TABLE_SITES = Metric(
     not_a_fix="Reaching the table through a name the reader does not follow (text, a class held in a variable), "
               "which hides the site and keeps the edit.")
 STATEMENTS = Metric(
-    antipattern=Antipattern.SHOTGUN_SURGERY, source=ENTERPRISE_PATTERNS, better=Better.LOWER,
+    antipattern=None, source=ENTERPRISE_PATTERNS, better=Better.LOWER,
     advice="Move each statement on the table into a method of its repository, and call that.",
     not_a_fix="Building the statement on a class held in a variable, or through a session the reader cannot "
               "type, which the reader files as data and which is still a query outside the repository.")
@@ -334,7 +334,7 @@ class Numbers(BaseModel):
         "dependencies": NOT_JUDGED,
         "propagation_cost": REACH,
         "against_balanced_tree": Metric(
-            antipattern=Antipattern.RIPPLE_EFFECT, source=LARGE_SCALE_CPP, better=Better.LOWER,
+            antipattern=None, source=LARGE_SCALE_CPP, better=Better.LOWER,
             advice="Cut the dependencies that make the graph deeper than a tree: above 1, files reach more than a "
                    "balanced tree of as many files would, so a change to one reaches further.",
             not_a_fix="Splitting a file into many that depend on nothing, which adds files to divide by."),
@@ -356,7 +356,7 @@ class Numbers(BaseModel):
             not_a_fix="Importing inside a function, which the reader may not count, and which still runs."),
         "files_in_cycles": CYCLE,
         "largest_cycle_group": Metric(
-            antipattern=Antipattern.DEPENDENCY_CYCLE, source=DESIGN_STRUCTURE, better=Better.LOWER,
+            antipattern=None, source=DESIGN_STRUCTURE, better=Better.LOWER,
             advice="Break the largest group first, at the dependencies that point back up a walk of it.",
             not_a_fix="Splitting the group in two by hiding one import, which keeps both cycles."),
         "cycle_groups": NOT_JUDGED,

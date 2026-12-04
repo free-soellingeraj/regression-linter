@@ -92,6 +92,27 @@ def test_the_judged_numbers_with_no_published_source_are_held_exact() -> None:
     assert unsourced == UNSOURCED
 
 
+def test_every_antipattern_is_named_by_one_declared_work() -> None:
+    works = {value for name, value in vars(metrics).items() if name.isupper() and isinstance(value, str)}
+    assert set(metrics.NAMED_BY) == set(metrics.Antipattern)
+    assert set(metrics.NAMED_BY.values()) <= works - {NO_SOURCE}
+
+
+def test_a_metric_naming_an_antipattern_its_source_does_not_name_is_refused() -> None:
+    with pytest.raises(ValidationError, match="is named by"):
+        Metric(antipattern=metrics.Antipattern.DUPLICATION, source=metrics.REFACTORING, better=Better.LOWER,
+               advice=ADVICE, not_a_fix=NOT_A_FIX)
+    named = Metric(antipattern=metrics.Antipattern.DUPLICATION, source=metrics.PRAGMATIC_PROGRAMMER,
+                   better=Better.LOWER, advice=ADVICE, not_a_fix=NOT_A_FIX)
+    assert named.antipattern is metrics.Antipattern.DUPLICATION
+
+
+def test_the_two_counts_of_concept_duplication_are_named_as_their_sources_name_them() -> None:
+    copies, same = Record.metrics["tables"], Record.metrics["same"]
+    assert (copies.antipattern, copies.source) == (metrics.Antipattern.DUPLICATION, metrics.PRAGMATIC_PROGRAMMER)
+    assert (same.antipattern, same.source) == (metrics.Antipattern.DATA_CLUMPS, metrics.REFACTORING)
+
+
 def test_a_number_never_judged_names_no_antipattern() -> None:
     for model, name, metric in declared():
         if metric.better is Better.NEITHER:

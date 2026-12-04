@@ -1951,7 +1951,7 @@ class Record(Kept):
     #: What each number of the record says of itself (`regression_linter.metrics`).
     metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({
         "tables": Metric(
-            antipattern=Antipattern.DATA_CLUMPS, source=PRAGMATIC_PROGRAMMER, better=Better.LOWER,
+            antipattern=Antipattern.DUPLICATION, source=PRAGMATIC_PROGRAMMER, better=Better.LOWER,
             advice="Use the table's generated model, or its row class, where a declaration repeats its columns; a "
                    "shape that needs fewer of them takes the model and reads the fields it needs.",
             not_a_fix="Renaming the copied fields so they no longer meet the columns, which hides the copy and keeps "
