@@ -18,8 +18,11 @@ WRITES = frozenset({"write_text", "write_bytes", "extractall"})
 SHUTIL_WRITES = frozenset({"copy", "copy2", "copyfile", "copytree", "move"})
 OPENS = frozenset({"open", "fdopen"})
 WRITING_MODES = frozenset("wax+")
-#: Each module of the package that writes a file, and why. Held exact both ways; none yet.
-WRITERS: dict[str, str] = {}
+#: Each module of the package that writes a file, and why. Held exact both ways.
+WRITERS: dict[str, str] = {
+    "readers/repo_tree.py": "RepoTree.archive unpacks a commit's tree into a folder its caller names, outside the "
+                            "repository's own files",
+}
 #: What must not be in a tracked file.
 NEVER = {
     "a date": r"\b20\d\d-\d\d-\d\d\b",
