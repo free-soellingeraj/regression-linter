@@ -9,125 +9,36 @@ ROOT being the folder measured (default: the root of the repository the current 
 or every area of `Area.registry()` over one shared `Tree`.
 
 WHAT IS READ. The files git tracks under the folder that are Python, TypeScript or Swift, less what is left out, in
-one place, as ruff leaves files out (`Exclusion`): by default (`Exclusion.default`) tests and their helpers,
-migrations, type declaration files, and the files `.gitattributes` marks `linguist-generated`. No area leaves out
-anything else. A Python file that does not parse is named in `unparsed` and read by no area.
+one place, as ruff leaves files out (`quality.table.Exclusion`): by default tests and their helpers, migrations, type
+declaration files, and the files `.gitattributes` marks `linguist-generated`. No area leaves out anything else. A
+Python file that does not parse is named in `unparsed` and read by no area.
 
-SETTINGS. None are needed. A repository may say more in its `pyproject.toml`, under `[tool.regression-linter]`:
-`exclude`, which replaces the default list; `extend-exclude`, which adds to it; and any other key is an area's own,
-read by that area (`Settings.table`).
+SETTINGS. None are needed. A repository may say more in its `pyproject.toml`, under `[tool.regression-linter]`, read
+once into `quality.table.Settings`.
 """
 from __future__ import annotations
 
 import argparse
 import ast
-import fnmatch
 import importlib
 import json
 import pathlib
 import subprocess
 import sys
-import tomllib
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping, Sequence
 from typing import ClassVar
 
 from pydantic import Field
 
+from quality.table import BadSettings, Settings
 from regression_linter.floors import Frozen
 from regression_linter.metrics import Metric
 from regression_linter.readers.languages import Language
-from regression_linter.settings import READING
 
 #: The files read, by suffix.
 SUFFIXES: Mapping[str, Language] = {".py": Language.PYTHON, ".ts": Language.TYPESCRIPT,
                                     ".tsx": Language.TYPESCRIPT, ".swift": Language.SWIFT}
-
-
-class Exclusion(Frozen):
-    """What every area leaves out: paths that match a pattern, and, where `generated` holds, the files
-    `.gitattributes` marks `linguist-generated`. A pattern ending in `/` is a folder: one of that name at any depth,
-    or the path from the root it spells when it holds a `/` of its own. Any other pattern is a glob of the file's
-    name, or of its whole path when it holds a `/`."""
-    patterns: tuple[str, ...]
-    generated: bool
-
-    def leaves_out(self, path: str) -> bool:
-        """Say whether a file is left out by a pattern.
-
-        Args:
-            path: The file, from the repository's root.
-
-        Returns:
-            True when a pattern matches it.
-        """
-        return any(Exclusion.matches(pattern, path) for pattern in self.patterns)
-
-    @staticmethod
-    def matches(pattern: str, path: str) -> bool:
-        """Say whether one pattern matches a file.
-
-        Args:
-            pattern: The pattern.
-            path: The file, from the repository's root.
-
-        Returns:
-            Whether it matches, by the class's rule.
-        """
-        parts = pathlib.PurePosixPath(path).parts
-        folder = pattern.removesuffix("/")
-        if pattern.endswith("/"):
-            return path.startswith(pattern) if "/" in folder else folder in parts[:-1]
-        return fnmatch.fnmatchcase(path if "/" in pattern else parts[-1], pattern)
-
-
-    @staticmethod
-    def default() -> Exclusion:
-        """What the numbers leave out by default.
-
-        Returns:
-            The default patterns and the generated files' rule.
-        """
-        return Exclusion(patterns=READING.exclude_default, generated=READING.exclude_generated)
-
-
-
-
-class Settings(Frozen):
-    """What a repository says of itself, in its `pyproject.toml` under `[tool.regression-linter]`: what every area
-    leaves out, and the whole table, each area reading its own key of it."""
-    #: The patterns that replace the default ones (`Exclusion.default`), and with them the generated files' rule;
-    #: None keeps the defaults.
-    exclude: tuple[str, ...] | None = None
-    #: The patterns added to the default ones, or to `exclude`.
-    extend_exclude: tuple[str, ...] = ()
-    #: The table as the repository wrote it: TOML values, the repository's, validated by the area that reads them.
-    table: dict[str, object] = Field(default_factory=dict)
-
-    @classmethod
-    def of(cls, root: pathlib.Path) -> Settings:
-        """Read a repository's settings.
-
-        Args:
-            root: The repository's folder.
-
-        Returns:
-            Its settings; the defaults when its `pyproject.toml` has no such table, or there is no such file.
-        """
-        file = root / READING.pyproject
-        held = tomllib.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
-        table = held.get("tool", {}).get(READING.table, {})
-        replaced = table.get(READING.exclude)
-        return cls(exclude=None if replaced is None else tuple(replaced),
-                   extend_exclude=tuple(table.get(READING.extend_exclude, ())), table=table)
-
-    @property
-    def exclusion(self) -> Exclusion:
-        """What every area leaves out: the defaults, or `exclude` in their place, with `extend-exclude` added."""
-        if self.exclude is None:
-            default = Exclusion.default()
-            return default.model_copy(update={"patterns": (*default.patterns, *self.extend_exclude)})
-        return Exclusion(patterns=(*self.exclude, *self.extend_exclude), generated=False)
 
 
 class Measured(Frozen):
@@ -137,6 +48,10 @@ class Measured(Frozen):
     total: int | float
     files: dict[str, int | float] = Field(default_factory=dict)
     metric: Metric | None = None
+
+    def named(self) -> str:
+        """Its name: what the data's metrics are ordered by."""
+        return self.name
 
 
 class RegressionData(Frozen):
@@ -226,7 +141,7 @@ class Tree:
         """
         if not paths:
             return frozenset()
-        done = subprocess.run(["git", "-C", str(root), "check-attr", "-z", "--stdin", READING.generated],
+        done = subprocess.run(["git", "-C", str(root), "check-attr", "-z", "--stdin", "linguist-generated"],
                               input="\0".join(paths), capture_output=True, text=True, check=True)
         fields = done.stdout.split("\0")
         marked = [fields[at] for at in range(0, len(fields) - 2, 3) if fields[at + 2] in ("set", "true")]
@@ -258,10 +173,9 @@ def text(data: RegressionData) -> str:
     Returns:
         The text: the same for the same metrics, in whatever order they and their files were found.
     """
-    held = data.model_dump(mode="json")
-    held["metrics"] = sorted(held["metrics"], key=lambda each: each["name"])
-    held["unparsed"] = sorted(held["unparsed"])
-    return json.dumps(held, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+    ordered = data.model_copy(update={"metrics": tuple(sorted(data.metrics, key=Measured.named)),
+                                      "unparsed": tuple(sorted(data.unparsed))})
+    return json.dumps(ordered.model_dump(mode="json"), indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
 class Area(ABC):
@@ -305,7 +219,7 @@ class Area(ABC):
         Returns:
             The data, its part the area's name.
         """
-        found = sorted(self.measure(tree), key=lambda each: each.name)
+        found = sorted(self.measure(tree), key=Measured.named)
         return RegressionData(scope=tree.scope, part=self.name, files=len(tree.paths), unparsed=tree.unparsed,
                               metrics=tuple(found))
 
@@ -325,7 +239,7 @@ class Area(ABC):
         args = ap.parse_args(argv)
         try:
             tree = Tree(Area.root(args.root))
-        except Unreadable as refused:
+        except (Unreadable, BadSettings) as refused:
             print(f"{self.name}: {refused}", file=sys.stderr)
             return 2
         data = self.data(tree)
@@ -377,7 +291,7 @@ class Area(ABC):
         for path in sorted(folder.glob("*.py")):
             classes = [node for node in ast.parse(path.read_text(encoding="utf-8")).body
                        if isinstance(node, ast.ClassDef)
-                       and any(isinstance(base, ast.Name) and base.id == READING.base for base in node.bases)]
+                       and any(isinstance(base, ast.Name) and base.id == Area.__name__ for base in node.bases)]
             if classes and path.stem != pathlib.Path(__file__).stem:
                 importlib.import_module(f"{__package__}.{path.stem}")
         found: dict[str, Area] = {}

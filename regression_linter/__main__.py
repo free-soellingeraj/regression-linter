@@ -14,6 +14,7 @@ import sys
 from collections.abc import Sequence
 
 from quality.area import Area, Unreadable, text
+from quality.table import BadSettings
 from regression_linter.data import UnknownPart, build, parts
 from regression_linter.settings import DATA
 
@@ -35,7 +36,7 @@ def main(argv: Sequence[str]) -> int:
     args = ap.parse_args(argv)
     try:
         data = build(Area.root(args.root), args.part.lower())
-    except (Unreadable, UnknownPart) as refused:
+    except (Unreadable, BadSettings, UnknownPart) as refused:
         print(f"rlint: {refused}", file=sys.stderr)
         return 2
     print(*Area.said(data, "rlint"), sep="\n", file=sys.stderr)

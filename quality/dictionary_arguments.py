@@ -140,7 +140,8 @@ class Annotation:
         """
         match dictionary:
             case ast.Subscript(slice=ast.Tuple(elts=[key, value])):
-                if cls.name(key) != DICTIONARIES.text:
+                # The type a text key is written as.
+                if cls.name(key) != "str":
                     return Kind.BY_KEY
                 return Kind.NO_SHAPE if cls.names(value) <= LOOSE else Kind.BY_TEXT
             case _:
