@@ -7,6 +7,8 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from regression_linter import metrics
+from regression_linter.changes.files import FILE_METRICS, FileClass
+from regression_linter.changes.spread import COUNT_METRICS, Count
 from regression_linter.coupling import metrics as coupling
 from regression_linter.metrics import NO_SOURCE, Better, Metric
 
@@ -41,9 +43,20 @@ def coupling_models() -> list[type[BaseModel]]:
             and any(coupling.Rule.of(field) is not None for field in model.model_fields.values())]
 
 
+#: The tools whose numbers are the members of a closed set, each with what its members say of themselves.
+NUMBER_SETS = ((FileClass, FILE_METRICS), (Count, COUNT_METRICS))
+
+
 def declared() -> list[tuple[str, str, Metric]]:
-    """Every metric the package declares, by its model and its field."""
-    return [(model.__name__, name, model.metrics[name]) for model in coupling_models() for name in model.metrics]
+    """Every metric the package declares, by its model or set and its field or member."""
+    fields = [(model.__name__, name, model.metrics[name]) for model in coupling_models() for name in model.metrics]
+    members = [(numbers.__name__, member.name, held[member]) for numbers, held in NUMBER_SETS for member in held]
+    return [*fields, *members]
+
+
+def test_every_number_of_the_scorecard_declares_its_metric() -> None:
+    for numbers, held in NUMBER_SETS:
+        assert set(held) == set(numbers), numbers.__name__
 
 
 def test_every_number_of_the_coupling_gate_declares_its_metric_and_its_rule_agrees() -> None:

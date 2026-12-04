@@ -68,3 +68,8 @@ class Named:
                 yield from Named.chain(right)
             case ast.Constant(value=str(value)):
                 yield value.strip("/")
+
+    @staticmethod
+    def names(named: frozenset[str], path: str) -> bool:
+        """Whether a test that names `named` names `path`: whole, or by a tail of two parts or more."""
+        return any(n == path or ("/" in n and path.endswith("/" + n)) for n in named)

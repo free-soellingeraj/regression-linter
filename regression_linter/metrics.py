@@ -60,3 +60,10 @@ class Metric(Frozen):
     advice: str = Field(min_length=1)
     #: How the number falls with no gain: what is no fix.
     not_a_fix: str = Field(min_length=1)
+
+
+#: What a number says of itself when it is context for the others: shown when it moves, never judged.
+NOT_JUDGED = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.NEITHER,
+    advice="Read it beside the numbers it gives a scale to; it is not driven down.",
+    not_a_fix="None: a number that is never judged has no fix to fake.")

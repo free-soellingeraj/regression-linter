@@ -23,6 +23,23 @@ class Allowance(Frozen):
     reason: str
 
 
+class Area(Frozen):
+    """One area of a repository, as the reading of a change names it: its name, and the folders that hold it."""
+    name: str
+    folders: tuple[str, ...]
+
+
+class Changes(Frozen):
+    """What the reading of one change is told of a repository: the files a generator writes (patterns); its
+    areas, the first that holds a file being the file's; the folders under which a file's first two parts are its
+    area; the folders where a Python file is a check whatever its name; and where its Python imports are found."""
+    generated: tuple[str, ...] = ()
+    areas: tuple[Area, ...] = ()
+    roots: tuple[str, ...] = ()
+    checks: tuple[str, ...] = ()
+    import_roots: tuple[str, ...] = ()
+
+
 class TestFolders(Frozen):
     """Where one language's tests are: a file of the language under one of these folders that the language calls a
     test."""

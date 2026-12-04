@@ -112,7 +112,7 @@ from pydantic.fields import FieldInfo
 from regression_linter.config import Allowance, Repository, TestFolders
 from regression_linter.floors import Answer, Keeping, Written
 from regression_linter.metrics import (CLEAN_ARCHITECTURE, DESIGN_QUALITY_METRICS, DESIGN_STRUCTURE,
-                                       ENTERPRISE_PATTERNS, LARGE_SCALE_CPP, NO_SOURCE, REFACTORING,
+                                       ENTERPRISE_PATTERNS, LARGE_SCALE_CPP, NO_SOURCE, NOT_JUDGED, REFACTORING,
                                        RIPPLE_EFFECT_ANALYSIS, Antipattern, Better, Metric)
 from regression_linter.readers.change_base import ChangeBase, NoBase
 from regression_linter.readers.languages import Language
@@ -211,10 +211,6 @@ SHARED_REACH = Rule(better=Better.LOWER, on_worse=OnWorse.FAIL, tolerance=0.02)
 
 #: WHAT EACH NUMBER SAYS OF ITSELF (`regression_linter.metrics`). Each model below holds one `Metric` for each
 #: of its fields that carries a `Rule`, in `metrics`; these are the ones several fields share.
-NOT_JUDGED = Metric(
-    antipattern=None, source=NO_SOURCE, better=Better.NEITHER,
-    advice="Read it beside the numbers it gives a scale to; it is not driven down.",
-    not_a_fix="None: a number that is never judged has no fix to fake.")
 REACH = Metric(
     antipattern=Antipattern.RIPPLE_EFFECT, source=DESIGN_STRUCTURE, better=Better.LOWER,
     advice="Cut the dependencies that carry a change furthest: a file many others reach through should depend on "

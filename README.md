@@ -46,3 +46,23 @@ a boundary, every file that names a table or a closed set, and every place that 
 Each number carries its rule on its field (which way is better; whether a worse value fails the change or is only
 reported) and its `Metric` beside its model: the antipattern it measures, the published work it is drawn from, how
 to drive it down, and what is no fix (`regression_linter.metrics`).
+
+## The scorecard of one change: shotgun surgery, of a change
+
+`regression_linter.changes.spread` reads one change, the tree it started from against its head, and prints how far
+it spread (the files it touched, by what each is, and their areas and languages), what it introduced (tables,
+columns, closed sets, members, fields of a definitions document, modules), what each costs at the head, and every
+registration: a place the change edited only because a thing was added. It gates nothing. The repository says what
+its trees declare by implementing `Declared` (its tables, their columns, its closed sets' members, its definitions
+document's fields) and describes itself once more in `regression_linter.config.Changes`.
+
+    from regression_linter.changes.spread import Cli
+
+    sys.exit(Cli.main(sys.argv[1:], REPOSITORY, CHANGES, SURVEYED, MyDeclared))
+
+| Flag | Does |
+|---|---|
+| (none) | the working tree's change, since where it was cut from the base branch |
+| `--head REF [--base REF]` | a commit's change |
+| `--json` | the same scorecard, as JSON |
+| `--history N` | beside each number, its median over the last N merges into the base branch (0: none) |
