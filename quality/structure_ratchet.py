@@ -36,10 +36,9 @@ from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Seq
 from enum import StrEnum
 from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 
-from pydantic import BaseModel, ConfigDict
-
 
 from quality.area import Area, Measured, Tree
+from quality.floor_record import Frozen
 from quality.table import Application, ModuleKind, Structure
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
@@ -111,11 +110,9 @@ TS_TOKEN = re.compile(r"""
 TS_LAYOUT = frozenset({TsToken.COMMENT, TsToken.NEWLINE, TsToken.SPACE})
 
 
-class Finding(BaseModel):
+class Finding(Frozen):
     """One counted shape: where it is, which measure, and how much it weighs (lines for the two
     line measures, 1 for the rest)."""
-    model_config = ConfigDict(frozen=True)
-
     path: str
     line: int
     measure: Measure
@@ -131,12 +128,10 @@ class Finding(BaseModel):
         return self.path, self.line
 
 
-class Bindings(BaseModel):
+class Bindings(Frozen):
     """What each name of one module refers to, as a qualified name (`pydantic.BaseModel`,
     `node.domains.types.MatterboardModel`): its imports, anywhere in the module, and its own
     module-level classes and functions."""
-    model_config = ConfigDict(frozen=True)
-
     names: dict[str, str]
 
     def qualify(self, expr: ast.expr) -> str | None:
@@ -154,10 +149,8 @@ class Bindings(BaseModel):
         return None
 
 
-class Source(BaseModel):
+class Source(Frozen):
     """One module of the population, by its repo-relative path, and the application it is in."""
-    model_config = ConfigDict(frozen=True)
-
     path: str
     text: str
     application: Application
@@ -575,11 +568,9 @@ LEXERS: Mapping[Language, Lexer] = {lexer.language: lexer
                                      for lexer in (PythonLexer(), TypeScriptLexer())}
 
 
-class Population(BaseModel):
+class Population(Frozen):
     """The modules the ratchet holds, and what is derived from all of them at once: the
     first-party names, the module index, and which classes are models."""
-    model_config = ConfigDict(frozen=True)
-
     sources: tuple[Source, ...]
     #: What the repository says of its applications and allowances.
     structure: Structure = Structure()

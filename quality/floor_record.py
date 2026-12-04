@@ -42,6 +42,12 @@ class Frozen(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+class Closed(Frozen):
+    """A frozen model that refuses a field it does not declare: a record's shape, a settings table, a group of
+    settings."""
+    model_config = ConfigDict(extra="forbid")
+
+
 class HandedBack(Exception):
     """A record of the package was asked to write itself: it is handed back to its caller, which writes it."""
 

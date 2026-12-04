@@ -115,7 +115,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import ClassVar, NamedTuple, assert_never
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
+from pydantic import Field, JsonValue, TypeAdapter
 
 from quality.coupling_metrics import Cost, Defined, EditSites, PythonListings, SetSite, Survey, Surveyed, UseKind
 from quality.floor_record import Frozen
@@ -603,21 +603,18 @@ class Scorecard(Frozen):
     yardstick: Yardstick | None = None
 
 
-class Schema(BaseModel):
+class Schema(Frozen):
     """One entry of the definitions document's schemas, as far as this reads it: a model's fields. A closed set
     has none. The document is pydantic's JSON Schema, so the fields' values are foreign, and not read."""
-    model_config = ConfigDict(frozen=True, extra="ignore")
     properties: dict[str, JsonValue] = Field(default_factory=dict)
 
 
-class Components(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="ignore")
+class Components(Frozen):
     schemas: dict[str, Schema]
 
 
-class Document(BaseModel):
+class Document(Frozen):
     """An OpenAPI definitions document, as far as this reads it."""
-    model_config = ConfigDict(frozen=True, extra="ignore")
     components: Components
 
 
