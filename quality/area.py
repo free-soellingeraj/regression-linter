@@ -8,11 +8,10 @@ command line (`Area.main`): `python -m quality.<area> [ROOT]` prints the area's 
 ROOT being the folder measured (default: the root of the repository the current folder is in). `rlint` runs one area,
 or every area of `Area.registry()` over one shared `Tree`.
 
-WHAT IS READ. The files git tracks under the folder that a language measures (`Language.measured`: a file whose
-suffix is in a language's config), less what is left out, in one place, as ruff leaves files out
-(`quality.table.Exclusion`): by default tests and their helpers, migrations, each language's own (its config's), and
-the files `.gitattributes` marks `linguist-generated`. No area leaves out anything else. A Python file that does not
-parse is named in `unparsed` and read by no area.
+WHAT IS READ. The files git tracks under the folder that are Python, TypeScript or Swift, less what is left out, in
+one place, as ruff leaves files out (`quality.table.Exclusion`): by default tests and their helpers, migrations, type
+declaration files, and the files `.gitattributes` marks `linguist-generated`. No area leaves out anything else. A
+Python file that does not parse is named in `unparsed` and read by no area.
 
 SETTINGS. None are needed. A repository may say more in its `pyproject.toml`, under `[tool.regression-linter]`, read
 once into `quality.table.Settings`.
@@ -36,7 +35,10 @@ from quality.table import BadSettings, Settings
 from regression_linter.floors import Frozen
 from regression_linter.metrics import Metric
 from regression_linter.readers.languages import Language
-from regression_linter.settings import PYTHON
+
+#: The files read, by suffix.
+SUFFIXES: Mapping[str, Language] = {".py": Language.PYTHON, ".ts": Language.TYPESCRIPT,
+                                    ".tsx": Language.TYPESCRIPT, ".swift": Language.SWIFT}
 
 
 class Measured(Frozen):
@@ -90,7 +92,7 @@ class Tree:
                                 check=True)
         tracked = [p for p in listed.stdout.split("\0") if p]
         inside = [p for p in tracked if self.scope == "." or p.startswith(self.scope + "/")]
-        under = [p for p in inside if Language.measured(p) is not None]
+        under = [p for p in inside if pathlib.PurePosixPath(p).suffix in SUFFIXES]
         exclusion = self.settings.exclusion
         kept = [p for p in under if not exclusion.leaves_out(p) and (self.root / p).is_file()]
         generated = Tree.generated(self.root, kept) if exclusion.generated else frozenset()
@@ -99,7 +101,7 @@ class Tree:
         self.trees: dict[str, ast.Module] = {}
         unparsed: list[str] = []
         for p in self.paths:
-            if Language.measured(p) is not Language.PYTHON:
+            if SUFFIXES[pathlib.PurePosixPath(p).suffix] is not Language.PYTHON:
                 continue
             try:
                 self.trees[p] = ast.parse(self.texts[p], filename=p)
@@ -152,8 +154,7 @@ class Tree:
         Returns:
             Each, as a path from the repository's root.
         """
-        files = [pathlib.PurePosixPath(p) for p in self.trees]
-        packages = {str(file.parent) for file in files if file.name == PYTHON.package and file.parent.parts}
+        packages = {str(pathlib.PurePosixPath(p).parent) for p in self.trees if p.endswith("/__init__.py")}
         roots = set()
         for package in packages:
             top = pathlib.PurePosixPath(package)

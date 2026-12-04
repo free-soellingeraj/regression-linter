@@ -1,28 +1,15 @@
-"""THE LANGUAGES A TREE IS READ IN, each with its config, and the paths a Python test names in its strings.
+"""THE LANGUAGES A TREE IS READ IN, and the paths a Python test names in its strings.
 
-`Language` is the set of them, and `CONFIGS` gives each its config: its group of `regression_linter.settings`
-(`Language.SWIFT.config` is `SWIFT`). The config says the suffixes of the language's files, what its tests are
-called and what of it is left out, so `Language` answers, by a file's path alone, which language measures it
-(`measured`), which language's code it is (`of`), and whether it is one of the language's tests (`is_test`).
-
-ANOTHER LANGUAGE is a member here, its group in the settings, and its line in `CONFIGS`: its files are then read
-and counted, its tests left out, and its files classed where a change is read. A measure that reads a language's
-syntax has one reader for each language it reads, kept by language (`quality.structure_ratchet.LEXERS`,
-`regression_linter.coupling.metrics.COMPONENTS`, `regression_linter.changes.made_of.BRACED`,
-`regression_linter.changes.spread.READINGS`): a language with no reader there is not read by that measure.
-
-`Named` reads a Python test's text for the paths it names in its strings, so a test that reads a file by path is
-known to cover it.
+`Language` says, by a file's path, whether it is code of the language and whether it is one of its tests. `Named`
+reads a Python test's text for the paths it names in its strings, so a test that reads a file by path is known to
+cover it.
 """
 from __future__ import annotations
 
 import ast
-import fnmatch
 import pathlib
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from enum import StrEnum
-
-from regression_linter.settings import PYTHON, SWIFT, TYPESCRIPT, LanguageSettings
 
 
 class Language(StrEnum):
@@ -30,63 +17,25 @@ class Language(StrEnum):
     TYPESCRIPT = "typescript"
     SWIFT = "swift"
 
-    @property
-    def config(self) -> LanguageSettings:
-        """The language's config: its group of the settings."""
-        return CONFIGS[self]
-
     def is_test(self, path: str) -> bool:
-        """Say whether a file under a folder of the language's tests is one of them.
-
-        Args:
-            path: The file.
-
-        Returns:
-            Whether it is a file of the language that its test runner calls a test: by its name, or any file of the
-            language when the runner goes by no name.
-        """
-        p, config = pathlib.PurePosixPath(path), self.config
-        named = [fnmatch.fnmatchcase(p.name, pattern) for pattern in config.tests]
-        return p.suffix in config.suffixes and (any(named) or not named)
+        p = pathlib.PurePosixPath(path)
+        match self:
+            case Language.PYTHON:
+                return p.suffix == ".py" and p.name.startswith("test_")
+            case Language.TYPESCRIPT:
+                return p.name.endswith((".test.ts", ".test.tsx"))
+            case Language.SWIFT:
+                return p.suffix == ".swift"
 
     def is_code(self, path: str) -> bool:
-        return pathlib.PurePosixPath(path).suffix in self.config.code
-
-    @staticmethod
-    def measured(path: str) -> Language | None:
-        """The language a file is measured as.
-
-        Args:
-            path: The file.
-
-        Returns:
-            The language whose `suffixes` hold the file's; None for a file no language measures.
-        """
         suffix = pathlib.PurePosixPath(path).suffix
-        for language in Language:
-            if suffix in language.config.suffixes:
-                return language
-        return None
-
-    @staticmethod
-    def of(path: str) -> Language | None:
-        """The language a file's code is written in.
-
-        Args:
-            path: The file.
-
-        Returns:
-            The first language whose code the file is, by its suffix; None for a file in none.
-        """
-        for language in Language:
-            if language.is_code(path):
-                return language
-        return None
-
-
-#: Each language's config.
-CONFIGS: Mapping[Language, LanguageSettings] = {Language.PYTHON: PYTHON, Language.TYPESCRIPT: TYPESCRIPT,
-                                                Language.SWIFT: SWIFT}
+        match self:
+            case Language.PYTHON:
+                return suffix == ".py"
+            case Language.TYPESCRIPT:
+                return suffix in {".ts", ".tsx", ".mjs", ".js"}
+            case Language.SWIFT:
+                return suffix == ".swift"
 
 
 class Named:

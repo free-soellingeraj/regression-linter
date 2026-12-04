@@ -41,10 +41,11 @@ from enum import StrEnum
 from typing import ClassVar, NamedTuple
 
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.settings import PYTHON, SOURCE_GRAPH, SWIFT, TYPESCRIPT
+from regression_linter.settings import SOURCE_GRAPH
 
 #: A file's path from the repository root, with `/` between parts.
 Path = str
+PY, INIT = ".py", "__init__.py"
 #: The brackets that open and close a nesting, the same in Swift and TypeScript.
 OPENERS, CLOSERS = frozenset("([{"), frozenset(")]}")
 #: Every ASCII character that cannot be part of a C-family identifier, as a space: `Tokens.words`.
@@ -129,8 +130,8 @@ class Tokens:
                 at = end
             elif ch in SOURCE_GRAPH.quotes:
                 end = Comments.string_end(code, at)
-                block = code.startswith(SWIFT.block_string, at)
-                quotes = len(SWIFT.block_string) if block else 1
+                block = code.startswith(SOURCE_GRAPH.swift_block_string, at)
+                quotes = len(SOURCE_GRAPH.swift_block_string) if block else 1
                 out.append((Lexeme.TEXT, code[at + quotes:max(at + quotes, end - quotes)], depth))
                 lines.append(line)
                 line += code.count("\n", at, end)
@@ -198,7 +199,7 @@ class PythonReader:
         self.places: dict[Path, Mapping[ast.AST, Place]] = {}
         self.dotted_names: dict[Path, Mapping[str, str]] = {}
         self.packages = frozenset(str(pathlib.PurePosixPath(p).parent) for p in texts
-                                  if pathlib.PurePosixPath(p).name == PYTHON.package)
+                                  if pathlib.PurePosixPath(p).name == INIT)
         self.by_name: dict[tuple[Path, str], Path] = {}
         for path in texts:
             for root in self.roots_of(path):
@@ -218,7 +219,7 @@ class PythonReader:
         if r not in p.parents:
             return None
         parts = p.relative_to(r).with_suffix("").parts
-        return ".".join(parts[:-1] if p.name == PYTHON.package else parts) or None
+        return ".".join(parts[:-1] if p.name == INIT else parts) or None
 
     def package_of(self, path: Path) -> list[str]:
         """The dotted parts of the package `path` is in, under the first root that names it."""
@@ -226,7 +227,7 @@ class PythonReader:
             name = self.name_under(path, root)
             if name is not None:
                 parts = name.split(".")
-                return parts if pathlib.PurePosixPath(path).name == PYTHON.package else parts[:-1]
+                return parts if pathlib.PurePosixPath(path).name == INIT else parts[:-1]
         return []
 
     def candidates(self, path: Path, node: ast.AST) -> Iterator[str]:
@@ -294,9 +295,9 @@ class PythonReader:
     def submodule(self, package: Path, name: str) -> Path | None:
         """The module `name` of the package whose `__init__.py` is `package`; None for a module."""
         p = pathlib.PurePosixPath(package)
-        if p.name != PYTHON.package:
+        if p.name != INIT:
             return None
-        hits = (str(p.parent / (name + PYTHON.module)), str(p.parent / name / PYTHON.package))
+        hits = (str(p.parent / f"{name}{PY}"), str(p.parent / name / INIT))
         return next((h for h in hits if h in self.texts), None)
 
     def bound(self, path: Path, statements: Sequence[ast.AST]) -> dict[str, Binding]:
@@ -512,8 +513,8 @@ class TypeScriptReader:
                 at = code.find(keyword, end)
 
     def resolve(self, path: Path, spec: str) -> Path | None:
-        if spec.startswith(TYPESCRIPT.alias):
-            base = pathlib.PurePosixPath(self.app) / spec.removeprefix(TYPESCRIPT.alias)
+        if spec.startswith(SOURCE_GRAPH.ts_alias):
+            base = pathlib.PurePosixPath(self.app) / spec.removeprefix(SOURCE_GRAPH.ts_alias)
         elif spec.startswith("."):
             base = pathlib.PurePosixPath(path).parent / spec
         else:
@@ -526,10 +527,10 @@ class TypeScriptReader:
             elif part != ".":
                 parts.append(part)
         stem = "/".join(parts)
-        bare = functools.reduce(str.removesuffix, TYPESCRIPT.also_code, stem)
+        bare = stem.removesuffix(".js").removesuffix(".mjs")
         # The suffixes a TypeScript specifier may leave off, in TypeScript's order, then an index file.
-        left_off = (*TYPESCRIPT.suffixes, *TYPESCRIPT.also_resolved, *TYPESCRIPT.also_code)
-        for candidate in (stem, *(bare + s for s in left_off), *(stem + "/index" + s for s in TYPESCRIPT.suffixes)):
+        for candidate in (stem, *(bare + s for s in (".ts", ".tsx", ".d.ts", ".mts", ".js", ".mjs")),
+                          *(stem + i for i in ("/index.ts", "/index.tsx"))):
             if candidate in self.texts:
                 return candidate
         return None
@@ -572,7 +573,7 @@ class SurfaceReading:
                 i = self.import_clause(i + 1)
             elif self.starts(i) and word == "export":
                 i = self.export_clause(i + 1)
-            elif self.starts(i) and word in TYPESCRIPT.statements:
+            elif self.starts(i) and word in SOURCE_GRAPH.ts_statements:
                 i = self.declaration(i)
             else:
                 i += 1
@@ -647,7 +648,7 @@ class SurfaceReading:
         if kind is not Lexeme.WORD or keyword in ("declare", "async") or name == "enum":
             return i + 1  # a modifier, `const enum`, or no name: the next word is read on its own
         self.declared.add(name)
-        if keyword not in TYPESCRIPT.holding:
+        if keyword not in SOURCE_GRAPH.ts_holding:
             return i + 2
         end = self.statement_end(i + 2, braced=keyword == "enum")
         self.holding.setdefault(name, []).extend(self.tokens[i + 2:end])
@@ -666,7 +667,7 @@ class SurfaceReading:
                 nesting -= 1
             elif braced and mark and word == "}" and depth == 0:
                 return i + 1
-            ends = (mark and word == ";") or (word in TYPESCRIPT.statements and self.starts(i))
+            ends = (mark and word == ";") or (word in SOURCE_GRAPH.ts_statements and self.starts(i))
             if not braced and depth == 0 and nesting <= 0 and ends:
                 return i
             i += 1
@@ -733,9 +734,9 @@ class Comments:
     def string_end(text: str, at: int) -> int:
         """The index after the string literal that opens at `at`, its escapes honoured; a Swift
         multi-line string (three quotes) runs to its three closing quotes."""
-        if text.startswith(SWIFT.block_string, at):
-            end = text.find(SWIFT.block_string, at + len(SWIFT.block_string))
-            return len(text) if end == -1 else end + len(SWIFT.block_string)
+        if text.startswith(SOURCE_GRAPH.swift_block_string, at):
+            end = text.find(SOURCE_GRAPH.swift_block_string, at + len(SOURCE_GRAPH.swift_block_string))
+            return len(text) if end == -1 else end + len(SOURCE_GRAPH.swift_block_string)
         quote, i = text[at], at + 1
         while i < len(text):
             if text[i] == "\\":
@@ -821,10 +822,10 @@ class SwiftText:
         after it. A one-line string left open ends at its line's end."""
         text, n = self.text, len(self.text)
         raw = self.hashes(at) or 0
-        multi = text.startswith(SWIFT.block_string, at + raw)
-        close = (SWIFT.block_string if multi else '"') + "#" * raw
+        multi = text.startswith(SOURCE_GRAPH.swift_block_string, at + raw)
+        close = (SOURCE_GRAPH.swift_block_string if multi else '"') + "#" * raw
         escape = "\\" + "#" * raw
-        i, start = at + raw + (len(SWIFT.block_string) if multi else 1), at
+        i, start = at + raw + (len(SOURCE_GRAPH.swift_block_string) if multi else 1), at
         while i < n:
             if text.startswith(escape, i) and text.startswith("(", i + len(escape)):
                 self.blank(start, i + len(escape))
@@ -1001,7 +1002,7 @@ class ScopeReading(TokenWalk):
             word = self.word(j)
             if word is not None and self.mark(j - 1) == "@":
                 j -= 2
-            elif word in SWIFT.modifiers:
+            elif word in SOURCE_GRAPH.swift_modifiers:
                 if self.mark(j + 1) != "(":
                     found.add(word)
                 j -= 1
@@ -1091,7 +1092,7 @@ class ScopeReading(TokenWalk):
     def loop(self, keyword: int) -> None:
         """Binds the names a `for` loop's pattern declares, up to its `in`."""
         depth = self.at(keyword)[2]
-        for i in range(keyword + 1, min(keyword + SWIFT.signature_reach, len(self.tokens))):
+        for i in range(keyword + 1, min(keyword + SOURCE_GRAPH.swift_signature_reach, len(self.tokens))):
             if self.at(i)[2] != depth or self.word(i) == SwiftWord.IN:
                 return
             if self.word(i) is not None and not self.after_dot(i) and self.mark(i + 1) != "(":
@@ -1101,7 +1102,7 @@ class ScopeReading(TokenWalk):
         """Binds the parameters of the closure whose signature the `in` at `keyword` ends (`{ a, b in`,
         `{ (a: A) -> B in`, `{ [weak self] a in`); a `for` loop's `in` binds nothing here."""
         depth, start = self.at(keyword)[2], keyword - 1
-        while start >= 0 and keyword - start < SWIFT.signature_reach and self.at(start)[2] >= depth:
+        while start >= 0 and keyword - start < SOURCE_GRAPH.swift_signature_reach and self.at(start)[2] >= depth:
             if self.word(start) == SwiftWord.FOR or self.mark(start) in ("}", ";"):
                 return
             start -= 1
