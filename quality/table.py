@@ -40,9 +40,11 @@ class Exclusion(BaseModel):
         """What the numbers leave out by default.
 
         Returns:
-            The default patterns and the generated files' rule.
+            The patterns that are no one language's, then each language's own (`LanguageSettings.excluded`), and
+            the generated files' rule.
         """
-        return Exclusion(patterns=READING.exclude_default, generated=True)
+        own = [pattern for language in Language for pattern in language.config.excluded]
+        return Exclusion(patterns=(*READING.exclude_default, *own), generated=True)
 
     def leaves_out(self, path: str) -> bool:
         """Say whether a file is left out by a pattern.

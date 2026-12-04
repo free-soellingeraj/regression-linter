@@ -51,7 +51,7 @@ the generated `Components.Schemas.<Set>` or an enum of `String` raw values of th
 whose values are all the set's; TypeScript through what it imports, followed through re-exports to
 the declaration, or declares, of the set's name whose string literals are all the set's, besides the
 two that openapi-typescript's type of the set writes to say where it is (`components['schemas']
-['<Set>']`, `COUPLING.typescript_sets`). A
+['<Set>']`, `TYPESCRIPT.generated_sets`). A
 declaration of the same name holding anything else is another thing that happens to share the name,
 and names nothing. A set or table's own module, tests, migrations and what a generator writes
 (`Surveyed.generated`) are never sites. `Coupling.tables` and `Coupling.closed_sets` store a
@@ -120,7 +120,7 @@ from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import (CatchAll, Checkout, Comments, Lexeme, Listing, ListingKind, Path,
                                                     Place, PythonReader, SwiftEnum, SwiftListings, SwiftReader, Token,
                                                     Tokens, TypeScriptListings, TypeScriptReader, Use)
-from regression_linter.settings import COUPLING, SOURCE_GRAPH
+from regression_linter.settings import COUPLING, PYTHON, SWIFT, TYPESCRIPT
 
 #: The syntax trees of one tree's Python files, shared by every reader of them (`Survey.parsed`).
 Parsed = MutableMapping[Path, ast.Module | None]
@@ -765,7 +765,6 @@ class Component(BaseModel, ABC):
     model_config = ConfigDict(frozen=True)
 
     language: ClassVar[Language]
-    suffixes: ClassVar[tuple[str, ...]]
     reader: ClassVar[type[PythonReader] | type[TypeScriptReader] | type[SwiftReader]]
 
     #: A member of the using repository's set of component names.
@@ -782,7 +781,7 @@ class Component(BaseModel, ABC):
 
     def files(self, listing: Sequence[Path]) -> tuple[Path, ...]:
         """Its files in `listing`, in order."""
-        return tuple(sorted(p for p in listing if self.holds(p) and p.endswith(self.suffixes)
+        return tuple(sorted(p for p in listing if self.holds(p) and p.endswith(self.language.config.suffixes)
                             and not any(fnmatch.fnmatchcase(p, pattern) for pattern in self.left_out)))
 
     @abstractmethod
@@ -805,7 +804,6 @@ class Component(BaseModel, ABC):
 
 class PythonComponent(Component):
     language: ClassVar[Language] = Language.PYTHON
-    suffixes: ClassVar[tuple[str, ...]] = (".py",)
     reader: ClassVar[type[PythonReader]] = PythonReader
 
     import_roots: tuple[str, ...]
@@ -827,7 +825,6 @@ class PythonComponent(Component):
 
 class TypeScriptComponent(Component):
     language: ClassVar[Language] = Language.TYPESCRIPT
-    suffixes: ClassVar[tuple[str, ...]] = (".ts", ".tsx")
     reader: ClassVar[type[TypeScriptReader]] = TypeScriptReader
 
     app: str  # the folder `@/` stands for
@@ -841,7 +838,6 @@ class TypeScriptComponent(Component):
 
 class SwiftComponent(Component):
     language: ClassVar[Language] = Language.SWIFT
-    suffixes: ClassVar[tuple[str, ...]] = (".swift",)
     reader: ClassVar[type[SwiftReader]] = SwiftReader
 
     def graph(self, texts: Mapping[Path, str], parsed: Parsed, lexed: Lexed) -> Graph:
@@ -852,6 +848,11 @@ class SwiftComponent(Component):
         """Its Swift module's name: its folder's, as a Swift package puts
         each target at `Sources/<target>`."""
         return pathlib.PurePosixPath(self.folders[0]).name
+
+
+#: The kind of component that reads each language. A language with none here has no coupling numbers.
+COMPONENTS: Mapping[Language, type[Component]] = {
+    kind.language: kind for kind in (PythonComponent, TypeScriptComponent, SwiftComponent)}
 
 
 class Boundary(BaseModel):
@@ -883,11 +884,11 @@ class Tables(BaseModel):
     repositories: Path
 
     def in_repositories(self, path: Path) -> bool:
-        return path == f"{self.repositories}.py" or path.startswith(f"{self.repositories}/")
+        return path == self.repositories + PYTHON.module or path.startswith(f"{self.repositories}/")
 
     def declares(self, path: Path) -> bool:
         """Whether `path` is the models module, or a module of the models package."""
-        return path == f"{self.models}.py" or path.startswith(f"{self.models}/")
+        return path == self.models + PYTHON.module or path.startswith(f"{self.models}/")
 
 
 class Application(BaseModel):
@@ -902,8 +903,8 @@ class Application(BaseModel):
 
     def files(self, listing: Sequence[Path]) -> tuple[Path, ...]:
         """Its Python files in `listing`, less its tests and migrations."""
-        return tuple(sorted(p for p in listing if p.startswith(self.folder + "/") and p.endswith(".py")
-                            and not any(fnmatch.fnmatchcase(p, pattern) for pattern in COUPLING.python_left_out)))
+        return tuple(sorted(p for p in listing if p.startswith(self.folder + "/") and p.endswith(PYTHON.suffixes)
+                            and not any(fnmatch.fnmatchcase(p, pattern) for pattern in PYTHON.component_left_out)))
 
 
 class Surveyed(BaseModel):
@@ -1161,7 +1162,7 @@ class EditSites:
         its members, or the generated type of it, whose `components['schemas']['<Set>']` holds two
         literals that say where the set is, not what is in it (beside it, the generated list of its
         members, under the same name)."""
-        where = frozenset((COUPLING.typescript_sets, name))
+        where = frozenset((TYPESCRIPT.generated_sets, name))
         return name in self.set_named and (literals == where or self.is_copy(name, literals - where))
 
     @functools.cached_property
@@ -1200,13 +1201,13 @@ class EditSites:
         return self.kinds[(declared, path)]
 
     def swift_sites(self) -> Iterator[tuple[Defined, Path]]:
-        named = {n: self.set_named[s] for n, s in self.swift.aliases(COUPLING.swift_sets).items()
+        named = {n: self.set_named[s] for n, s in self.swift.aliases(SWIFT.generated_sets).items()
                  if s in self.set_named}
         for path in sorted(self.swift.texts):
             if self.set_named.keys() & set(self.swift.declares(path)):
                 named |= {n: self.set_named[n] for n, v in self.swift.raw_values(path).items() if self.is_copy(n, v)}
         for path in sorted(filter(self.reads, self.swift.texts)):
-            written = self.swift.qualified(path, COUPLING.swift_sets) & self.set_named.keys()
+            written = self.swift.qualified(path, SWIFT.generated_sets) & self.set_named.keys()
             hits = {named[n] for n in self.swift.names(path) if n in named} | {self.set_named[n] for n in written}
             yield from ((defined, path) for defined in sorted(hits))
 
@@ -1408,7 +1409,7 @@ class PythonListings:
     `Enumerations.python_declarations`.
 
     A catch-all is LOUD (`CatchAll`) when its arm's last statement raises: a `raise`, or a call to a
-    function of `SOURCE_GRAPH.python_raising` by its name (`assert_never(x)`, `return assert_never(x)`; a conditional
+    function of `PYTHON.raising` by its name (`assert_never(x)`, `return assert_never(x)`; a conditional
     expression's last `else`, the call itself), and no `return`, `break` or `continue` stands anywhere
     before it in the arm; SILENT otherwise. What it cannot see: a call to any other function that
     raises (`fail(x)`) is no raise, and a function of ours named `assert_never` is trusted by its name.
@@ -1465,7 +1466,7 @@ class PythonListings:
 
     @staticmethod
     def raises(statement: ast.stmt) -> bool:
-        """Whether `statement` raises: a `raise`, or a call to a function of `SOURCE_GRAPH.python_raising`, alone or
+        """Whether `statement` raises: a `raise`, or a call to a function of `PYTHON.raising`, alone or
         returned."""
         match statement:
             case ast.Raise():
@@ -1486,10 +1487,10 @@ class PythonListings:
 
     @staticmethod
     def raising(value: ast.expr | None) -> bool:
-        """Whether `value` is a call to a function of `SOURCE_GRAPH.python_raising`, by its name."""
+        """Whether `value` is a call to a function of `PYTHON.raising`, by its name."""
         match value:
             case ast.Call(func=ast.Name(id=name) | ast.Attribute(attr=name)):
-                return name in SOURCE_GRAPH.python_raising
+                return name in PYTHON.raising
         return False
 
     def branch(self, line: int, cases: Sequence[ast.match_case]) -> Iterator[tuple[Defined, Listing]]:
@@ -1644,7 +1645,7 @@ class Enumerations:
     @functools.cached_property
     def swift_names(self) -> Mapping[Defined, frozenset[str]]:
         """Each set's names in Swift, under which a case may be written: its own, and each alias of it."""
-        aliases = self.tests.swift.aliases(COUPLING.swift_sets)
+        aliases = self.tests.swift.aliases(SWIFT.generated_sets)
         return {(module, name): frozenset({name, *(a for a, target in aliases.items() if target == name)})
                 for module, name in self.production.sets}
 
@@ -1726,12 +1727,11 @@ class Enumerations:
             case Language.SWIFT:
                 mine = frozenset(name for _, name in named) & frozenset(reading.swift.declares(path))
                 declared = reading.swift.raw_values(path) if mine else {}
-                # The keyword a Swift hand copy of a closed set is declared with (`enum Label: String { … }`).
-                keywords = frozenset({"enum"})
+                keywords = frozenset({SWIFT.set_keyword})
             case _:
                 surface = reading.typescript.surface(path)
-                declared = {name: held - {COUPLING.typescript_sets, name} for name, held in surface.literals.items()}
-                keywords = SOURCE_GRAPH.ts_holding
+                declared = {name: held - {TYPESCRIPT.generated_sets, name} for name, held in surface.literals.items()}
+                keywords = TYPESCRIPT.holding
         for defined in named:
             values = declared.get(defined[1], frozenset())
             if not reading.is_copy(defined[1], values):
