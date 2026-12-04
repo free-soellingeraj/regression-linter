@@ -1,49 +1,40 @@
-"""A TYPE VARIABLE TIES TWO THINGS TOGETHER, OR IT IS NOT WRITTEN (the owner, 2026-12-01, reading
-`E = TypeVar("E", bound=StrEnum)` above a class nobody named with a type: "why do we need to define weird
-variables? why can't we just use the types directly", and "it's just so dumb to define variables that are just
-restating something that's already clearer to read").
+"""TYPE VARIABLES THAT TIE NOTHING TOGETHER.
 
 A type variable earns its place in one of three ways, each read from the source:
 
     def read(reply: bytes, kind: type[T]) -> T: ...             # it ties what a function takes to what it gives
-    class Repository(Generic[M]): ...    Repository[Message]    # it is a part of a class others name with a type
-    Ordered = Annotated[frozenset[T], ...]    Ordered[SourceRef]   # the same, for a type that is given a name
+    class Repository(Generic[M]): ...    Repository[Order]      # it is a part of a class others name with a type
+    Ordered = Annotated[frozenset[T], ...]    Ordered[Customer]   # the same, for a type that is given a name
 
 One that does none of these stands for its bound and nothing more, and the bound is clearer to read:
 
     Client = TypeVar("Client")
     def guard(client: Client) -> int: ...        # says `client: object`, by a detour
 
-    E = TypeVar("E", bound=StrEnum)
-    class Member(TypeDecorator[E], Generic[E]): ...   # and nobody writes `Member[...]`: it is `TypeDecorator[StrEnum]`
-
-The seven found on 2026-12-01 were of both kinds (`E`, `K`, `Taken`, `Client`, `FQ`, `FA`, `FJ`), and are gone.
-
-What is read: every tracked Python file of the repository, tests included, and `mb`, which is one without the
-suffix. A class is "named with a type" when something written somewhere subscripts its name with a real type
-(`Repository[Message]`, a subclass's bases included), or with another class's type variable that itself earns
-its place (`Answerers[J]` inside `Work`, which is named `Work[..., LocalJudge | JevJudge]`). A class naming
-itself with its own variable is no such thing: `def copy(self) -> Member[E]` inside `Member` is how `E` and `K`
-passed the first form of this check. The reading is by name, which is exact enough for a rule about what a
-person reads: a class named with a type in one file and declared in another is found.
-
-    prototypes/server/.venv/bin/python -m tools.ci.quality.type_variables      # say each that ties nothing
-
-`tools/ci/tests/test_type_variables.py` is red while one is declared, with the break a later author would make.
+A class is "named with a type" when something written somewhere subscripts its name with a real type, or with
+another class's type variable that itself earns its place. A class naming itself with its own variable is no such
+thing. The reading is by name. Made to run on any tree, it is handed
+every parsed module at once.
 """
 from __future__ import annotations
 
-import argparse
 import ast
 import operator
-import pathlib
 import sys
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple
 
-from tools.ci.readers.repo_tree import RepoTree
-from tools.ci.root import REPO
+from quality.area import Area, Measured, Tree
+from regression_linter.metrics import NO_SOURCE, Better, Metric
+
+#: What the count of type variables that tie nothing says of itself.
+TIE_NOTHING = Metric(
+    antipattern=None, source=NO_SOURCE, better=Better.LOWER,
+    advice="write the type it stands for (its bound, or `object`) where it is used, and delete it",
+    not_a_fix="a second use of the variable in a signature that ties nothing it did not already")
+
 
 
 class Earns(StrEnum):
@@ -85,8 +76,6 @@ class TypeVariables:
     """Every type variable the repository declares, and whether each earns its place."""
     #: What declares one.
     MAKERS: ClassVar[frozenset[str]] = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple"})
-    #: A Python file with no suffix.
-    UNSUFFIXED: ClassVar[frozenset[str]] = frozenset({"prototypes/local/mb"})
 
     def __init__(self, sources: Sequence[Source]) -> None:
         self.sources = sources
@@ -94,17 +83,6 @@ class TypeVariables:
         #: Every type variable's name, whichever file declares it: a slot that holds only these names no real type.
         self.variable_names = frozenset(name for _path, name in self.declared)
         self.namings = self._namings()
-
-    @classmethod
-    def of(cls, repo: pathlib.Path) -> TypeVariables:
-        """The tracked Python files under `repo`, read."""
-        sources = []
-        for path in RepoTree(repo).files():
-            if not (path.endswith(".py") or path in cls.UNSUFFIXED) or not (repo / path).is_file():
-                continue
-            text = (repo / path).read_text(encoding="utf-8")
-            sources.append(Source(path=path, text=text, tree=ast.parse(text)))
-        return cls(sources)
 
     def _namings(self) -> Mapping[str, list[Naming]]:
         """Each name something subscripts, with every such naming: whether its slot holds a real type, and
@@ -217,18 +195,25 @@ class TypeVariables:
         return {way: sum(1 for each in self.all() if way in each.earns) for way in Earns}
 
 
-class Main:
-    """The command line."""
 
-    @staticmethod
-    def run(argv: list[str]) -> int:
-        argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0]).parse_args(argv)
-        found = TypeVariables.of(REPO)
-        for fault in found.faults():
-            print(fault.said)
-        print(f"{len(found.all())} type variables, {len(found.faults())} that tie nothing together")
-        return 1 if found.faults() else 0
+class TypeVariablesArea(Area):
+    """The type variables that tie nothing together, read from every Python module at once."""
+    name: ClassVar[str] = "type_variables"
+
+    def measure(self, tree: Tree) -> list[Measured]:
+        """Find each type variable that ties nothing.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The metric, each file's share the number it declares.
+        """
+        typed = TypeVariables([Source(path=path, text=tree.texts[path], tree=parsed)
+                               for path, parsed in tree.trees.items()])
+        faults = Counter(fault.path for fault in typed.faults())
+        return [Area.measured(f"{self.name}.tie_nothing", faults, TIE_NOTHING)]
 
 
 if __name__ == "__main__":
-    sys.exit(Main.run(sys.argv[1:]))
+    sys.exit(TypeVariablesArea().main(sys.argv[1:]))

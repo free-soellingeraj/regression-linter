@@ -1,0 +1,52 @@
+"""THE COMMAND: `rlint [ROOT] [PART]`, or `python -m regression_linter [ROOT] [PART]`.
+
+It builds the regression data of ROOT (default: the root of the repository the current folder is in; a folder in
+it measures only the files under it), for PART (default: all; any area's name, in any case), and prints it to
+standard output as JSON: keys sorted, one value to a line, nothing else. What is said to a person, how many files
+were read and any that did not parse, goes to standard error. A caller that wants a file redirects the output. It
+gates nothing: the exit code is 0 when the data was built. Each area also runs alone, as `python -m quality.<area>`.
+"""
+from __future__ import annotations
+
+import argparse
+import pathlib
+import sys
+from collections.abc import Sequence
+
+from quality.area import Area, Unreadable, text
+from quality.table import BadSettings
+from regression_linter.data import ALL, UnknownPart, build, parts
+
+
+def main(argv: Sequence[str]) -> int:
+    """Answer the command line.
+
+    Args:
+        argv: The arguments.
+
+    Returns:
+        The exit code: 0 when the data was built; 2 when ROOT is no folder of a git repository, or PART names no
+        area.
+    """
+    ap = argparse.ArgumentParser(prog="rlint", description=(__doc__ or "").split("\n")[0])
+    ap.add_argument("root", nargs="?", type=pathlib.Path,
+                    help="the folder measured (default: the root of the repository the current folder is in)")
+    ap.add_argument("part", nargs="?", default=ALL, help=f"the part of the data: {', '.join(parts())} (default: all)")
+    args = ap.parse_args(argv)
+    try:
+        data = build(Area.root(args.root), args.part.lower())
+    except (Unreadable, BadSettings, UnknownPart) as refused:
+        print(f"rlint: {refused}", file=sys.stderr)
+        return 2
+    print(*Area.said(data, "rlint"), sep="\n", file=sys.stderr)
+    sys.stdout.write(text(data))
+    return 0
+
+
+def run() -> None:
+    """The console script: the command line, and its exit code."""
+    sys.exit(main(sys.argv[1:]))
+
+
+if __name__ == "__main__":
+    run()
