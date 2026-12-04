@@ -20,7 +20,6 @@ from typing import Generic
 from regression_linter.counts import Count, Moved, Names, Numbers, Reading
 from regression_linter.floors import Frozen
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.settings import COUNTS
 
 
 
@@ -123,7 +122,7 @@ class Elsewhere:
             The folder.
         """
         with tempfile.TemporaryDirectory(prefix="counts-") as scratch:
-            folder = pathlib.Path(scratch) / COUNTS.checked_out
+            folder = pathlib.Path(scratch) / "tree"
             Elsewhere.git(tree, "worktree", "add", "--detach", str(folder), sha)
             try:
                 yield folder

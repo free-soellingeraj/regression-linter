@@ -9,7 +9,7 @@ Each is one of three kinds (`Kind`), by the outermost dictionary its annotation 
   * NO SHAPE: no key or value is said (`dict`, `Iterable[dict]`), or its keys are text and its values are loose
     (`LOOSE`: text, numbers, `Any`, `object`, and lists and dictionaries of them). This is the one that stands in
     for a model.
-  * BY DICTIONARIES.text: its keys are text and each value is a type of ours (`dict[str, OrderRow]`): rows found by a text.
+  * BY TEXT: its keys are text and each value is a type of ours (`dict[str, OrderRow]`): rows found by a text.
   * BY KEY: it is keyed by an id, a closed set or a tuple (`Mapping[OrderId, Total]`): a look-up.
 
 Made to run on any tree, it is handed a parsed module; its record and command line are gone. AST only.
@@ -26,7 +26,7 @@ from typing import ClassVar
 from quality.area import Area, Measured, Tree
 from regression_linter.floors import Frozen
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
-from regression_linter.settings import AREAS, DICTIONARIES
+from regression_linter.settings import DICTIONARIES
 
 #: What the count of parameters typed as a dictionary with no shape says of itself.
 NO_SHAPE = Metric(
@@ -171,7 +171,7 @@ def read(tree: ast.Module, path: str) -> Iterator[Taken]:
 
 class DictionariesArea(Area):
     """The parameters of each Python module typed as a dictionary, by kind."""
-    name: ClassVar[str] = AREAS.dictionaries
+    name: ClassVar[str] = "dictionaries"
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Count each module's parameters typed as a dictionary, by kind.

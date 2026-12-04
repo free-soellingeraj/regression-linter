@@ -22,7 +22,7 @@ from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
-from regression_linter.settings import AREAS, REGEXES
+from regression_linter.settings import REGEXES
 
 #: What the count of regex sites says of itself.
 SITES = Metric(
@@ -105,7 +105,8 @@ def _regex_call(call: ast.Call, scope: _Scope) -> tuple[str, ast.expr | None] | 
         return f"{f.value.id}.{f.attr}", _first_arg(call, "pattern")
     if isinstance(f, ast.Name) and f.id in scope.re_funcs:
         return f"re.{scope.re_funcs[f.id]}", _first_arg(call, "pattern")
-    if isinstance(f, ast.Attribute) and f.attr in REGEXES.db_regex_methods:
+    # SQLAlchemy column methods whose first argument is a regex.
+    if isinstance(f, ast.Attribute) and f.attr in {"regexp_match", "regexp_replace"}:
         return f.attr, _first_arg(call, "pattern")
     if isinstance(f, ast.Call) and isinstance(f.func, ast.Attribute) and f.func.attr == "op" \
             and len(f.args) == 1:
@@ -119,7 +120,8 @@ def _db_ops(expr: ast.expr) -> tuple[str, ...]:
     """The regex operators an `.op(...)` argument can evaluate to: a constant, or a conditional
     between constants (`"~*" if ignore_case else "~"`). Empty when it is not a regex operator."""
     if isinstance(expr, ast.Constant):
-        return (expr.value,) if expr.value in REGEXES.db_regex_ops else ()
+        # SQLAlchemy `.op(...)` operators that hand their right-hand side to Postgres as a POSIX regex.
+        return (expr.value,) if expr.value in {"~", "~*", "!~", "!~*"} else ()
     if isinstance(expr, ast.IfExp):
         both = _db_ops(expr.body) + _db_ops(expr.orelse)
         return both if len(both) == 2 else ()
@@ -205,7 +207,7 @@ def scan_tree(tree: ast.Module, path: str) -> list[Site]:
 
 class RegexesArea(Area):
     """The calls of each Python module that hand a pattern to a regex engine."""
-    name: ClassVar[str] = AREAS.regexes
+    name: ClassVar[str] = "regexes"
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Count each module's regex sites.

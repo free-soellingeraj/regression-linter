@@ -244,7 +244,7 @@ class Classes:
         parts = pathlib.PurePosixPath(path).parts
         if parts[0] in self.changes.roots and len(parts) > 2:
             return SourceRule.top_folder(path)
-        return parts[0] if len(parts) > 1 else CHANGE_FILES.root_area
+        return parts[0] if len(parts) > 1 else "(root)"
 
     @staticmethod
     def language(path: Path) -> Language | None:

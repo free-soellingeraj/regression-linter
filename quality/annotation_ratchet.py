@@ -21,7 +21,7 @@ from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Better, Metric
-from regression_linter.settings import ANNOTATIONS, AREAS
+from regression_linter.settings import ANNOTATIONS
 
 #: What the count of functions not fully annotated says of itself.
 UNANNOTATED = Metric(
@@ -124,7 +124,7 @@ def scan_source(source: str, path: str) -> list[Signature]:
 
 class AnnotationsArea(Area):
     """Each Python module's functions, and those not fully annotated."""
-    name: ClassVar[str] = AREAS.annotations
+    name: ClassVar[str] = "annotations"
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Count each module's functions, and those not fully annotated.

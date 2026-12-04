@@ -13,7 +13,6 @@ import pathlib
 import re
 
 from pydantic import BaseModel
-from regression_linter.settings import PIN
 
 #: A commit's full name.
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -53,7 +52,7 @@ class Pin:
             ValueError: When the file has not exactly one requirement line, or that line names no commit.
         """
         lines = [line.strip() for line in pin_file.read_text(encoding="utf-8").splitlines()]
-        required = [line for line in lines if line and not line.startswith(PIN.comment)]
+        required = [line for line in lines if line and not line.startswith("#")]
         if len(required) != 1:
             raise ValueError(f"{pin_file}: {len(required)} requirement lines, where a pin is one")
         commit = required[0].rpartition("@")[2]
@@ -86,7 +85,7 @@ class Pin:
         Raises:
             importlib.metadata.PackageNotFoundError: When the package is not installed at all.
         """
-        recorded = importlib.metadata.distribution(DISTRIBUTION).read_text(PIN.direct_url)
+        recorded = importlib.metadata.distribution(DISTRIBUTION).read_text("direct_url.json")
         return cls.commit_of(recorded)
 
     @classmethod

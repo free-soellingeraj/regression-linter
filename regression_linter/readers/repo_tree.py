@@ -44,7 +44,6 @@ from enum import IntEnum, StrEnum
 from typing import NamedTuple
 
 from regression_linter.config import Rename
-from regression_linter.settings import REPO_TREE
 
 
 class Renamed:
@@ -163,11 +162,7 @@ class RepoTree:
     parts; `renames` are the repository's, oldest first."""
 
     #: `git grep`'s options that leave no path at the start of an output line.
-    GREP_NO_PATH = REPO_TREE.repo_tree_grep_no_path
-    #: Ends git's options; in `grep`, what follows the last one is pathspecs.
-    END_OF_OPTIONS = REPO_TREE.repo_tree_end_of_options
-    #: The mode git gives a gitlink in the index: git's protocol, not ours.
-    GITLINK_MODE = REPO_TREE.repo_tree_gitlink_mode
+    GREP_NO_PATH = frozenset({"-h", "--no-filename"})
     #: What `trailers` has git write before each commit and between two values, as git's format writes each, and
     #: as it reads back.
     COMMIT_MARK, COMMIT = "%x1e", "\x1e"
@@ -251,7 +246,8 @@ class RepoTree:
             if line:
                 meta, path = line.split("\t", 1)
                 mode, name, _stage = meta.split(" ")
-                if mode == self.GITLINK_MODE:
+                # the mode git gives a gitlink in the index: git's protocol, not ours
+                if mode == "160000":
                     found.append(Mount(path, MountKind.GITLINK, name))
         return tuple(found)
 
@@ -512,7 +508,8 @@ class RepoTree:
         if not untracked:
             return self._git(["grep", "--recurse-submodules", *args], ok=frozenset(Status),
                              literal=False).stdout.decode("utf-8")
-        if self.GREP_NO_PATH & set(args) or self.END_OF_OPTIONS in args:
+        # `--` ends git's options; in `grep`, what follows the last one is pathspecs
+        if self.GREP_NO_PATH & set(args) or "--" in args:
             raise GrepRefused(f"git grep --untracked {' '.join(args)}: across a submodule its "
                               "output needs a path on every line and no pathspec")
         out = [self._git(["grep", "--untracked", *args], ok=frozenset(Status),

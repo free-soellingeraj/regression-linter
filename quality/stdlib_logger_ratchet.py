@@ -13,7 +13,6 @@ from typing import ClassVar
 
 from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
-from regression_linter.settings import AREAS
 
 #: What the count of modules calling the standard library's logger says of itself.
 GETLOGGER = Metric(
@@ -50,7 +49,7 @@ def calls_get_logger(tree: ast.Module) -> bool:
 
 class LoggersArea(Area):
     """The Python modules that call the standard library's `logging.getLogger`."""
-    name: ClassVar[str] = AREAS.loggers
+    name: ClassVar[str] = "loggers"
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Find each module that calls it.

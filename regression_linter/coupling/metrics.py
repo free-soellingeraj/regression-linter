@@ -803,7 +803,7 @@ class Component(BaseModel, ABC):
 
 class PythonComponent(Component):
     language: ClassVar[Language] = Language.PYTHON
-    suffixes: ClassVar[tuple[str, ...]] = COUPLING.python_component_suffixes
+    suffixes: ClassVar[tuple[str, ...]] = (".py",)
     reader: ClassVar[type[PythonReader]] = PythonReader
 
     import_roots: tuple[str, ...]
@@ -825,7 +825,7 @@ class PythonComponent(Component):
 
 class TypeScriptComponent(Component):
     language: ClassVar[Language] = Language.TYPESCRIPT
-    suffixes: ClassVar[tuple[str, ...]] = COUPLING.type_script_component_suffixes
+    suffixes: ClassVar[tuple[str, ...]] = (".ts", ".tsx")
     reader: ClassVar[type[TypeScriptReader]] = TypeScriptReader
 
     app: str  # the folder `@/` stands for
@@ -839,7 +839,7 @@ class TypeScriptComponent(Component):
 
 class SwiftComponent(Component):
     language: ClassVar[Language] = Language.SWIFT
-    suffixes: ClassVar[tuple[str, ...]] = COUPLING.swift_component_suffixes
+    suffixes: ClassVar[tuple[str, ...]] = (".swift",)
     reader: ClassVar[type[SwiftReader]] = SwiftReader
 
     def graph(self, texts: Mapping[Path, str], parsed: Parsed, lexed: Lexed) -> Graph:
@@ -1723,7 +1723,8 @@ class Enumerations:
             case Language.SWIFT:
                 mine = frozenset(name for _, name in named) & frozenset(reading.swift.declares(path))
                 declared = reading.swift.raw_values(path) if mine else {}
-                keywords = COUPLING.swift_enum
+                # The keyword a Swift hand copy of a closed set is declared with (`enum Label: String { … }`).
+                keywords = frozenset({"enum"})
             case _:
                 surface = reading.typescript.surface(path)
                 declared = {name: held - {COUPLING.typescript_sets, name} for name, held in surface.literals.items()}

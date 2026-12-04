@@ -845,7 +845,7 @@ class PythonMapping:
             case ast.BinOp(op=ast.BitOr(), left=inner, right=ast.Constant(value=None)) \
                     | ast.BinOp(op=ast.BitOr(), left=ast.Constant(value=None), right=inner):
                 return self.type_of(inner)
-            case ast.Subscript(value=container, slice=inner) if self.called(container) == REPRESENTATIONS.optional:
+            case ast.Subscript(value=container, slice=inner) if self.called(container) == "Optional":
                 return self.type_of(inner)
             case ast.Name() | ast.Attribute():
                 return self.declaration(annotation)
@@ -881,7 +881,11 @@ class PythonMapping:
             case ast.Subscript(value=container, slice=ast.Tuple(elts=[element, rest])) \
                     if self.called(container) in REPRESENTATIONS.tuples and self.rest(rest):
                 return element
-            case ast.Subscript(value=container, slice=element) if self.called(container) in REPRESENTATIONS.elements:
+            # The Python containers a loop over yields one element type of (`Sequence[X]` yields `X`); a
+            # dictionary yields its keys, and is none of them.
+            case ast.Subscript(value=container, slice=element) if self.called(container) in {
+                    "list", "List", "Sequence", "MutableSequence", "Iterable", "Iterator", "Collection", "set", "Set",
+                    "frozenset", "FrozenSet", "AbstractSet", "MutableSet"}:
                 return element
         return None
 

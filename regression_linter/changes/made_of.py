@@ -138,7 +138,7 @@ class Lines(Frozen):
             return None
         last = max(firsts)
         names = [span.name for span in sorted(around, key=Lines.order) if span.first <= last]
-        return MADE_OF.dot.join(names)
+        return ".".join(names)
 
     @staticmethod
     def order(span: Span) -> int:
@@ -377,7 +377,7 @@ class BraceLines(TokenWalk, ABC):
         """
         top, ahead = self.at(at)[2] == 0, at + 1
         follows = self.mark(ahead)
-        if self.word(at) != MADE_OF.import_word or not top or follows in (Mark.OPEN, Mark.DOT):
+        if self.word(at) != "import" or not top or follows in (Mark.OPEN, Mark.DOT):
             return range(0)
         end = self.import_end(at)
         return LineNumbers.between(self.lines[at], self.lines[end])
@@ -440,9 +440,10 @@ class SwiftLines(BraceLines):
         if word is None or self.mark(behind) == Mark.DOT:
             return None
         if word in MADE_OF.swift_functions:
-            name = follows if word == MADE_OF.swift_named and follows is not None else word
+            name = follows if word == "func" and follows is not None else word
             return self.span(at, Kind.FUNCTION, name)
-        if word in MADE_OF.swift_types and follows is not None and follows not in MADE_OF.swift_not_a_type:
+        if (word in MADE_OF.swift_types and follows is not None
+                and follows not in {"var", "let", "static", "final", "override"}):
             return self.span(at, Kind.CLASS, follows)
         return None
 
@@ -528,7 +529,10 @@ class TypeScriptLines(BraceLines):
             typed = self.mark(ahead) == Mark.COLON
             if (mark == Mark.CLOSE and (right_before or typed)) or (right_before and self.arrow(step)):
                 return step
-            if mark in HEAD_STOPS or self.word(step) in MADE_OF.ts_statements:
+            if mark in HEAD_STOPS or self.word(step) in {"return", "case", "default", "else", "do", "try",
+                                                         "finally", "await", "yield", "new", "throw", "export",
+                                                         "import", "const", "let", "var", "type", "interface",
+                                                         "class"}:
                 return None
             step = self.pairs.get(step, step) - 1
         return None
@@ -556,7 +560,7 @@ class TypeScriptLines(BraceLines):
         """
         before = self.pairs.get(close, 0) - 1
         name = self.word(before)
-        if name is None or name in MADE_OF.ts_control:
+        if name is None or name in {"if", "for", "while", "switch", "catch", "with", "function", "return"}:
             return None
         return name, before
 
@@ -573,7 +577,7 @@ class TypeScriptLines(BraceLines):
         while step >= 0:
             ahead = step + 1
             name = self.word(ahead)
-            if self.word(step) in MADE_OF.ts_binding and name is not None:
+            if self.word(step) in {"const", "let", "var"} and name is not None:
                 return name, ahead
             if self.mark(step) in ARROW_STOPS:
                 return None
@@ -624,8 +628,11 @@ class Diff:
         """
         old, new = before.splitlines(), after.splitlines()
         steps = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
-        removed = [number + 1 for tag, first, last, _, _ in steps if tag in MADE_OF.removing for number in range(first, last)]
-        added = [number + 1 for tag, _, _, first, last in steps if tag in MADE_OF.adding for number in range(first, last)]
+        # difflib's steps that remove lines, and that add them.
+        removed = [number + 1 for tag, first, last, _, _ in steps if tag in {"replace", "delete"}
+                   for number in range(first, last)]
+        added = [number + 1 for tag, _, _, first, last in steps if tag in {"replace", "insert"}
+                 for number in range(first, last)]
         return tuple(removed), tuple(added)
 
 

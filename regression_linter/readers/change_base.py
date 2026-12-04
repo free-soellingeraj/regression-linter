@@ -15,7 +15,6 @@ Every git read goes through `repo_tree.py`.
 from __future__ import annotations
 
 from regression_linter.readers.repo_tree import Change, RepoTree
-from regression_linter.settings import CHANGE_BASE
 
 
 
@@ -41,7 +40,7 @@ class ChangeBase:
         """The branch the checked-out branch was cut from: the one it tracks, unless that is its
         own copy on a remote, and else the base branch."""
         upstream, branch = self.tree.upstream(), self.tree.branch()
-        if upstream is None or branch is None or upstream.split(CHANGE_BASE.remote_separator, 1)[-1] == branch:
+        if upstream is None or branch is None or upstream.split("/", 1)[-1] == branch:
             return self.ref
         return upstream
 

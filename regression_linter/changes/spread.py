@@ -410,7 +410,8 @@ class Spellings:
     @staticmethod
     def camel(value: str) -> str:
         """The Swift generator's idiomatic name for a value (`read_write` is `readWrite`)."""
-        for join in SPREAD.word_joins:
+        # The marks that join the words of a value (`read_write`).
+        for join in ("-", "."):
             value = value.replace(join, "_")
         first, *rest = value.split("_")
         return first + "".join(word[:1].upper() + word[1:] for word in rest)
@@ -473,7 +474,7 @@ class Introductions:
             was = self.before.fields.get(model, ())
             for field in fields if model in self.before.fields else ():
                 if field not in was:
-                    yield Thing(kind=ThingKind.FIELD, name=f"{model}.{field}", home=SPREAD.definitions,
+                    yield Thing(kind=ThingKind.FIELD, name=f"{model}.{field}", home="the definitions document",
                                 texts=(field,), cases=(Spellings.camel(field),))
 
 
@@ -769,7 +770,7 @@ class TypeScriptReading(Reading):
     literals."""
     language: ClassVar[Language] = Language.TYPESCRIPT
     declaring: ClassVar[frozenset[str]] = SOURCE_GRAPH.ts_holding
-    shown: ClassVar[str] = SPREAD.type_script_reading_shown
+    shown: ClassVar[str] = "type"
 
     def read(self, path: Path, text: str) -> Read:
         typescript = TypeScriptReader({path: text}, "")
@@ -854,7 +855,7 @@ class Registrations:
         data file no generator writes."""
         return [t for t in touched if t.touch is Touch.CHANGED and self.surveyed.opened(t.path) and (
             (t.file in (FileClass.SOURCE, FileClass.TEST) and t.language is not None)
-            or (t.file in (FileClass.BOOKKEEPING, FileClass.UNCHECKED) and t.path.endswith(SPREAD.json_suffix)))]
+            or (t.file in (FileClass.BOOKKEEPING, FileClass.UNCHECKED) and t.path.endswith(".json")))]
 
     def of(self, sides: Sides, touched: Sequence[Touched]) -> tuple[Registration, ...]:
         if not self.things:

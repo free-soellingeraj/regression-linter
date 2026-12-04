@@ -499,7 +499,7 @@ class TypeScriptReader:
         """Every string that follows `from`, `import` or `require` (with an optional parenthesis),
         outside comments."""
         code = Comments.strip_c(text, keep_strings=True)
-        for keyword in SOURCE_GRAPH.ts_keywords:
+        for keyword in ("from", "import", "require"):
             at = code.find(keyword)
             while at != -1:
                 end = at + len(keyword)
@@ -527,7 +527,9 @@ class TypeScriptReader:
                 parts.append(part)
         stem = "/".join(parts)
         bare = stem.removesuffix(".js").removesuffix(".mjs")
-        for candidate in (stem, *(bare + s for s in SOURCE_GRAPH.ts_suffixes), *(stem + i for i in SOURCE_GRAPH.ts_index)):
+        # The suffixes a TypeScript specifier may leave off, in TypeScript's order, then an index file.
+        for candidate in (stem, *(bare + s for s in (".ts", ".tsx", ".d.ts", ".mts", ".js", ".mjs")),
+                          *(stem + i for i in ("/index.ts", "/index.tsx"))):
             if candidate in self.texts:
                 return candidate
         return None
@@ -976,7 +978,8 @@ class ScopeReading(TokenWalk):
             return
         self.declaring.add(i)
         self.own.add(name)
-        if not self.modifiers(keyword) & SOURCE_GRAPH.swift_file_private:
+        # The modifiers that keep a declaration at file scope to its own file.
+        if not self.modifiers(keyword) & frozenset({"private", "fileprivate"}):
             self.shared.add(name)
 
     def bind(self, i: int) -> None:
@@ -1106,7 +1109,8 @@ class ScopeReading(TokenWalk):
             return
         first = self.closing(start + 1) + 1 if self.mark(start + 1) == "[" else start + 1
         for i in range(first, keyword):
-            if self.word(i) is not None and self.mark(i - 1) in SOURCE_GRAPH.swift_list_starts:
+            # The marks a Swift closure's parameter follows: its opening, a comma, a capture list.
+            if self.word(i) is not None and self.mark(i - 1) in {"(", ",", "{", "]"}:
                 self.bind(i)
 
 
@@ -1194,7 +1198,8 @@ class SwiftReader:
         for word, depth in self.listing(path):
             if opened and depth == 0 and word[:1].isupper():
                 found.append(word)
-            opened = depth == 0 and word in SOURCE_GRAPH.swift_declaring
+            # The keywords that open a Swift type declaration, followed by its name.
+            opened = depth == 0 and word in {"class", "struct", "enum", "protocol", "actor", "typealias"}
         return found
 
     def names(self, path: Path) -> frozenset[str]:
@@ -1539,7 +1544,8 @@ class ListingReading(TokenWalk, ABC):
 
     def labels(self, i: int) -> bool:
         """Whether the `case` at `i` labels a switch's clause, not a pattern in a condition."""
-        return self.word(i - 1) not in SOURCE_GRAPH.swift_conditions and self.mark(i - 1) != ","
+        # The words that make a Swift `case` a pattern in a condition, not a switch's label (`if case .a = x`).
+        return self.word(i - 1) not in {"if", "guard", "while", "for"} and self.mark(i - 1) != ","
 
     def pattern(self, start: int, end: int) -> tuple[Pattern, str]:
         """What the case item from `start` to `end` is, and its value when it is one. A guard
@@ -1625,7 +1631,8 @@ class ListingReading(TokenWalk, ABC):
         round: `x == .a`, `"a" === x`."""
         i = start
         while i < end:
-            if not (self.mark(i) == "=" and self.mark(i + 1) == "=" and self.mark(i - 1) not in SOURCE_GRAPH.not_equality):
+            # The marks that may stand before `==` without making it another operator (`!=`, `<=`, `>=`, `===`).
+            if not (self.mark(i) == "=" and self.mark(i + 1) == "=" and self.mark(i - 1) not in {"=", "!", "<", ">"}):
                 i += 1
                 continue
             after = i + 2 + (self.mark(i + 2) == "=")
@@ -1671,8 +1678,10 @@ class SwiftListings(ListingReading):
     `SourceProvider.apple`, either one optional (`.apple?`); a switch's body is the first `{` after
     its subject; an `if`'s condition runs to its body's `{`."""
 
-    member_test: ClassVar[str] = SOURCE_GRAPH.swift_listings_member_test
-    raising: ClassVar[frozenset[str]] = SOURCE_GRAPH.swift_raising
+    member_test: ClassVar[str] = "contains"
+    #: The words a Swift catch-all raises with (`CatchAll.LOUD`): `throw`, and the two traps a release build
+    #: keeps. `assertionFailure` is none: a release build drops it and falls through.
+    raising: ClassVar[frozenset[str]] = frozenset({"throw", "fatalError", "preconditionFailure"})
 
     def value_at(self, i: int) -> tuple[str, int] | None:
         if self.mark(i) == "." and (name := self.word(i + 1)) is not None:
@@ -1707,8 +1716,10 @@ class TypeScriptListings(ListingReading):
     condition are in parentheses, the `if`'s body a block or one statement; an object literal or object
     type whose every item is `key: …` or `key?: …` (separated by `,` or `;`) is a table of its keys."""
 
-    member_test: ClassVar[str] = SOURCE_GRAPH.type_script_listings_member_test
-    raising: ClassVar[frozenset[str]] = SOURCE_GRAPH.ts_raising
+    member_test: ClassVar[str] = "includes"
+    #: The word a TypeScript catch-all raises with (`CatchAll.LOUD`); a `never` check that does not throw is
+    #: no raise, and a call to a function that throws is not read into.
+    raising: ClassVar[frozenset[str]] = frozenset({"throw"})
 
     def value_at(self, i: int) -> tuple[str, int] | None:
         text = self.text(i)

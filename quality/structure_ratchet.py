@@ -42,7 +42,7 @@ from quality.area import Area, Measured, Tree
 from quality.table import Application, ModuleKind, Structure
 from regression_linter.metrics import NO_SOURCE, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
-from regression_linter.settings import ANNOTATIONS, AREAS, STRUCTURE
+from regression_linter.settings import ANNOTATIONS, STRUCTURE
 
 
 #: What a literal, or arithmetic of literals, works out to (`RepeatedConstants`), and the arithmetic, by Python's own
@@ -348,7 +348,7 @@ class Lexer(ABC):
 
     @staticmethod
     def operator(row: int, text: str, depth: int,
-                 brackets: tuple[frozenset[str], frozenset[str]]) -> tuple[Token, int]:
+                 brackets: tuple[tuple[str, ...], tuple[str, ...]]) -> tuple[Token, int]:
         """Keep an operator: logic when it is one of `STRUCTURE.logic_operators`, or `=` outside every bracket.
 
         Args:
@@ -422,10 +422,11 @@ class PythonLexer(Lexer):
             case tokenize.NUMBER:
                 return Token(row, STRUCTURE.number_token, False, False), depth
             case tokenize.NAME:
-                is_keyword = keyword.iskeyword(tok.string) or (tok.string in STRUCTURE.soft_keywords and soft)
+                # Python's soft keywords that are statements only where the AST says so.
+                is_keyword = keyword.iskeyword(tok.string) or (tok.string in {"match", "case"} and soft)
                 return Lexer.word(row, tok.string, is_keyword), depth
             case _:
-                return Lexer.operator(row, tok.string, depth, (STRUCTURE.py_openers, STRUCTURE.py_closers))
+                return Lexer.operator(row, tok.string, depth, (("(", "[", "{"), (")", "]", "}")))
 
     @staticmethod
     def _soft_keyword_rows(tree: ast.Module) -> frozenset[int]:
@@ -533,10 +534,20 @@ class TypeScriptLexer(Lexer):
             case TsToken.NAME:
                 before = statements[at - 1][2] if at else ""
                 after = statements[at + 1][2] if at + 1 < len(statements) else ""
-                is_keyword = text in STRUCTURE.ts_keywords and before not in STRUCTURE.ts_member_access and after not in STRUCTURE.ts_member_key
+                # TypeScript's reserved and contextual keywords; not one where it is a member's name, after an
+                # access or before a key's colon (or `?:`).
+                is_keyword = (text in {
+                    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
+                    "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false",
+                    "finally", "for", "from", "function", "if", "implements", "import", "in", "infer", "instanceof",
+                    "interface", "is", "keyof", "let", "namespace", "new", "null", "of", "private", "protected",
+                    "public", "readonly", "return", "satisfies", "static", "super", "switch", "this", "throw",
+                    "true", "try", "type", "typeof", "undefined", "unique", "var", "void", "while", "with", "yield"}
+                    and before not in {".", "?."} and after not in {":", "?"})
                 return Lexer.word(row, text, is_keyword), depth
             case _:
-                return Lexer.operator(row, text, depth, (STRUCTURE.ts_openers, STRUCTURE.ts_closers))
+                # TypeScript's braces open blocks as well as objects, so only these count as brackets for `=`.
+                return Lexer.operator(row, text, depth, (("(", "["), (")", "]")))
 
     @staticmethod
     def _statements(raw: list[tuple[int, TsToken, str]]) -> Iterator[tuple[int, TsToken, str]]:
@@ -546,7 +557,7 @@ class TypeScriptLexer(Lexer):
         for row, kind, text in raw:
             rows.setdefault(row, []).append((kind, text))
         data_rows = {row for row, toks in rows.items()
-                     if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == STRUCTURE.ts_data_line
+                     if len(toks) in (5, 6) and (toks[0][1], toks[1][1]) == ("export", "const")
                      and toks[2][0] is TsToken.NAME and toks[3][1] == STRUCTURE.assignment
                      and toks[4][0] is TsToken.STRING
                      and (len(toks) == 5 or toks[5][1] == STRUCTURE.ts_statement_end)}
@@ -556,7 +567,7 @@ class TypeScriptLexer(Lexer):
             starts_line = at == 0 or raw[at - 1][0] != row
             follower = raw[at + 1][2] if at + 1 < len(raw) else ""
             if (kind is TsToken.NAME and text == "import" and starts_line
-                    and follower not in STRUCTURE.ts_dynamic_import_followers):
+                    and follower not in {"(", "."}):
                 while at < len(raw) and raw[at][1] is not TsToken.STRING \
                         and raw[at][2] != STRUCTURE.ts_statement_end:
                     at += 1
@@ -673,7 +684,9 @@ class Population(BaseModel):
 
     def is_dataclass(self, source: Source, node: ast.ClassDef) -> bool:
         decorators = [d.func if isinstance(d, ast.Call) else d for d in node.decorator_list]
-        dataclass = [source.bindings.qualify(d) in STRUCTURE.dataclass_decorators for d in decorators]
+        # The decorators that make a dataclass.
+        dataclass = [source.bindings.qualify(d) in {"dataclasses.dataclass", "pydantic.dataclasses.dataclass"}
+                     for d in decorators]
         return any(dataclass)
 
     @functools.cached_property
@@ -942,17 +955,20 @@ class ForeignRaises(ModuleScan):
         """D5: the built-ins a library's protocol requires."""
         called = [d.func if isinstance(d, ast.Call) else d for d in fn.decorator_list]
         decorators = {source.bindings.qualify(d) for d in called}
-        # D5: pydantic's own refusal AT A FIELD, raised from a validator. A `ValueError` from a model
-        # validator is reported at the model as a whole with a "Value error," prefix; this is how a
-        # validator names the argument it is about instead (`domains.ToolInput.needs_met`). Exempt only
-        # inside a pydantic validator, like the built-ins above.
-        if qualified in STRUCTURE.validator_errors or qualified == "pydantic.ValidationError.from_exception_data":
-            validating = [d is not None and d.split(".")[0] == STRUCTURE.pydantic and d.rpartition(".")[2] in STRUCTURE.validator_decorators
-                          for d in decorators]
+        # D5: the built-ins pydantic's validator protocol requires, and pydantic's own refusal AT A FIELD, raised
+        # from a validator. A `ValueError` from a model validator is reported at the model as a whole with a
+        # "Value error," prefix; this is how a validator names the argument it is about instead
+        # (`domains.ToolInput.needs_met`). Each is exempt only inside a pydantic validator.
+        if qualified in {"builtins.ValueError", "builtins.AssertionError",
+                         "pydantic.ValidationError.from_exception_data"}:
+            # Pydantic's validator decorators.
+            validating = [d is not None and d.split(".")[0] == "pydantic"
+                          and d.rpartition(".")[2] in {"field_validator", "model_validator"} for d in decorators]
             return fn.name in validators or any(validating)
         if qualified == "builtins.TypeError":
-            metaclass = [] if owner is None else [source.bindings.qualify(b) in STRUCTURE.metaclass_bases for b in owner.bases]
-            return fn.name in STRUCTURE.class_hooks or any(metaclass)
+            metaclass_bases = {"builtins.type", "abc.ABCMeta", "enum.EnumMeta", "enum.EnumType"}
+            metaclass = [] if owner is None else [source.bindings.qualify(b) in metaclass_bases for b in owner.bases]
+            return fn.name in {"__init_subclass__", "__class_getitem__"} or any(metaclass)
         if qualified == "builtins.NotImplementedError":
             return "abc.abstractmethod" in decorators
         return False
@@ -966,8 +982,9 @@ class ForeignRaises(ModuleScan):
             if not isinstance(call, ast.Call):
                 continue
             wrapper = source.bindings.qualify(call.func)
-            if wrapper is not None and wrapper.split(".")[0] == STRUCTURE.pydantic \
-                    and wrapper.rpartition(".")[2] in STRUCTURE.validator_wrappers:
+            # Pydantic's wrappers a validator function is passed to.
+            if wrapper is not None and wrapper.split(".")[0] == "pydantic" \
+                    and wrapper.rpartition(".")[2] in {"AfterValidator", "BeforeValidator", "PlainValidator"}:
                 names |= {a.id for a in call.args if isinstance(a, ast.Name)}
         return frozenset(names)
 
@@ -1327,7 +1344,7 @@ class UndocumentedArguments(ModuleScan):
     source = NO_SOURCE
     not_a_fix = "an `Args:` entry that only repeats the parameter's name (`row: The row.`)"
     #: What a method's first parameter is named: the class says what it is, so no entry is asked for it.
-    OWN: ClassVar[frozenset[str]] = STRUCTURE.undocumented_arguments_own
+    OWN: ClassVar[frozenset[str]] = frozenset({"self", "cls"})
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         """Find each function of a module whose docstring leaves an argument out.
@@ -1705,12 +1722,14 @@ class ConstantsOutsideSettings(ModuleScan):
                 names = [target.id for target in targets if type(target) is ast.Name]
             case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation, value=ast.expr() as value):
                 marked = bindings.qualify(annotation)
-                field = is_model and marked not in STRUCTURE.class_vars
-                names = [] if field or marked in STRUCTURE.type_aliases else [name]
+                # What marks a class body's annotated name as the class's own, not a model's field; and a type alias.
+                field = is_model and marked not in {"typing.ClassVar", "typing_extensions.ClassVar"}
+                names = [] if field or marked in {"typing.TypeAlias", "typing_extensions.TypeAlias"} else [name]
             case _:
                 return
         made = cls.called(value.func) if type(value) is ast.Call else None
-        if made in STRUCTURE.type_makers:
+        # The calls that make a type, by name: what they bind is a type, not a value.
+        if made in {"TypeVar", "ParamSpec", "TypeVarTuple", "NewType"}:
             return
         for name in names:
             if not (name.startswith("__") and name.endswith("__")):
@@ -2025,7 +2044,10 @@ class TextKeyReads(Scan):
         match node:
             case ast.Subscript(value=value, slice=ast.Constant(value=str()), ctx=ast.Load()):
                 typed = bindings.qualify(value) or ""
-                return typed.partition(".")[0] not in STRUCTURE.type_modules and typed not in STRUCTURE.builtin_types
+                # What a type subscripted by a string is (`Literal["a"]`, `list["Row"]`): not a dictionary read.
+                return (typed.partition(".")[0] not in {"typing", "typing_extensions"}
+                        and typed not in {"builtins.list", "builtins.dict", "builtins.tuple", "builtins.set",
+                                          "builtins.frozenset", "builtins.type"})
             case ast.Call(func=ast.Attribute(attr=method), args=[ast.Constant(value=str() as key), *_]):
                 # a dictionary read by a text key, not a request's path or address
                 return method == "get" and not key.startswith("/") and "://" not in key
@@ -2088,7 +2110,7 @@ def findings(population: Population) -> Mapping[Measure, tuple[Finding, ...]]:
 class StructureArea(Area):
     """The structure measures as a part of the regression data: one metric for each `Measure`, each file's share
     its findings' weight."""
-    name: ClassVar[str] = AREAS.structure
+    name: ClassVar[str] = "structure"
 
     def measure(self, tree: Tree) -> list[Measured]:
         """Run every scan over a tree's files.

@@ -60,7 +60,7 @@ class Writers:
             Each model and its commits, the most first; a commit naming none counts as `PROFILE.unnamed`.
         """
         last = head or "HEAD"
-        commits = tree.trailers(base, last, PROFILE.trailer)
+        commits = tree.trailers(base, last, "Co-Authored-By")
         named = [name for values in commits for name in Writers.names(values)]
         unnamed = [PROFILE.unnamed for values in commits if not values]
         counted = Counter([*named, *unnamed])
@@ -117,7 +117,7 @@ class Writers:
             `Written with: A Model 1.0 (12 commits), no model named (1 commit).`; `no commit yet` for none.
         """
         if not writers:
-            return f"Written with: {PROFILE.no_commit}."
+            return "Written with: no commit yet."
         units = ["commit" if writer.commits == 1 else "commits" for writer in writers]
         named = [f"{writer.name} ({writer.commits} {unit})" for writer, unit in zip(writers, units)]
         return f"Written with: {', '.join(named)}."
@@ -321,13 +321,13 @@ class Shown:
             Its cells.
         """
         number = Shown.sentence(new.number)
-        return number, "", Shown.number(new.total), PROFILE.new, ""
+        return number, "", Shown.number(new.total), "new in this change", ""
 
 
 class Markdown:
     """The section a pull request's description carries."""
-    MADE_OF = PROFILE.markdown_made_of
-    COUNTS = PROFILE.markdown_counts
+    MADE_OF = ("What it is made of", "Files", "Lines added", "Lines removed", "Functions", "Classes")
+    COUNTS = ("Count", "Before", "After", "Change", "In the files it touches")
 
     @staticmethod
     def section(profile: Profile, branch: str) -> str:
@@ -630,5 +630,6 @@ class ChangeProfile:
         shown = ap.add_mutually_exclusive_group()
         shown.add_argument("--markdown", action="store_true", help="print the section a pull request carries")
         shown.add_argument("--json", action="store_true", help="print the profile as JSON")
-        ap.add_argument("--pull-requests", action="store_true", help=PROFILE.writes)
+        ap.add_argument("--pull-requests", action="store_true",
+                        help="write the section into every open pull request into the base branch")
         return ap

@@ -15,14 +15,14 @@ class SourceRule:
     #: `.hcl`, `.conf`) are not source.
     SUFFIXES = SOURCES.source_rule_suffixes
     #: A Dockerfile, by its name or as `<name>.Dockerfile`.
-    DOCKERFILE = SOURCES.source_rule_dockerfile
+    DOCKERFILE = "Dockerfile"
     #: A file in a directory of one of these names is a test.
     TEST_DIRS = SOURCES.source_rule_test_dirs
     #: A file whose name starts or ends so is a test.
     TEST_PREFIXES = SOURCES.source_rule_test_prefixes
     TEST_ENDINGS = SOURCES.source_rule_test_endings
     TEST_NAMES = SOURCES.source_rule_test_names
-    SHEBANG = SOURCES.source_rule_shebang
+    SHEBANG = b"#!"
 
     def __init__(self, root: pathlib.Path) -> None:
         self.root = root
