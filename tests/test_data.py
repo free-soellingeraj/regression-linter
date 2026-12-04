@@ -108,6 +108,11 @@ EXPECTED = {
     "dictionaries.by_text": 0,
     # `prices: dict` says no key and no value.
     "dictionaries.no_shape": 1,
+    # One data model, the dataclass `Order`, and no enum; no home is named, so nothing is outside one.
+    **{f"duplication.{group}{number}": 0 for group in ("", "python.", "typescript.", "swift.")
+       for number in ("enums", "enum_files", "enum_folders", "models", "model_files", "model_folders")},
+    "duplication.models": 1, "duplication.model_files": 1, "duplication.model_folders": 1,
+    "duplication.python.models": 1, "duplication.python.model_files": 1, "duplication.python.model_folders": 1,
     "loggers.stdlib_getlogger": 1,
     "regexes.sites": 1,
     # The generator handed to `sum` in `total`.
@@ -262,8 +267,8 @@ def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> No
     """Derived from the registry, itself derived from the classes in `quality/`: each area extends `Area`, has a
     name of its own, measures, and runs by the one shared `main`."""
     areas = Area.registry()
-    assert set(areas) == {"annotations", "coupling", "dictionaries", "loggers", "regexes", "structure",
-                          "type_variables"}
+    assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "regexes",
+                          "structure", "type_variables"}
     for name, area in areas.items():
         kind = type(area)
         assert isinstance(area, Area) and kind.name == name and not inspect.isabstract(kind), name
@@ -314,7 +319,8 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
     assert main([str(root), "speed"]) == 2
     printed = capsys.readouterr()
     assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, annotations, coupling, "
-                                                 "dictionaries, loggers, regexes, structure, type_variables\n")
+                                                 "dictionaries, duplication, loggers, regexes, structure, "
+                                                 "type_variables\n")
     with pytest.raises(SystemExit) as refused_flag:
         main([str(root), "--json"])
     assert refused_flag.value.code == 2
@@ -327,6 +333,6 @@ def test_a_setting_the_table_does_not_declare_is_refused_naming_the_ones_it_does
         tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = repository(tmp_path / "repo", 'exclud = ["web/"]')
     with pytest.raises(BadSettings, match="no setting exclud; the settings are components, exclude, extend-exclude, "
-                                          "structure"):
+                                          "homes, structure"):
         Settings.of(root)
     assert main([str(root)]) == 2 and "no setting exclud" in capsys.readouterr().err

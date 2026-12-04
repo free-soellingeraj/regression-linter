@@ -19,8 +19,8 @@ One command, `rlint [ROOT] [PART]`, run in a repository as you would run `ruff c
 
 It prints the data as JSON on standard output and nothing else there; how many files it read, and any it could
 not parse, go to standard error. The parts are `all` (the default), `structure`, `annotations`, `dictionaries`,
-`loggers`, `regexes`, `type_variables` and `coupling`, in any case. `python -m regression_linter` takes the same
-arguments. It gates nothing: the exit code is 0 when the data was built.
+`loggers`, `regexes`, `type_variables`, `duplication` and `coupling`, in any case. `python -m regression_linter`
+takes the same arguments. It gates nothing: the exit code is 0 when the data was built.
 
 Each part is one file of `quality/` with the same small interface (`quality/area.py`), and runs alone too:
 `python -m quality.structure_ratchet [ROOT]` prints what `rlint ROOT structure` prints.
@@ -51,6 +51,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 | `regexes.*` | calls that hand a pattern to a regex engine |
 | `loggers.*` | modules that call the standard library's `logging.getLogger` |
 | `type_variables.*` | type variables that tie nothing together |
+| `duplication.*` | how far the enums and the data models are spread, in all and for each language (`duplication.python.*`): how many there are, the files that declare at least one (the number judged, lower is better), their folders, and, with homes named in the settings, how many are outside them |
 | `coupling.*` | with settings: each component's propagation cost, cycles, reach, and fan-in and fan-out |
 
 The data also says the folder read, how many files it read, and any Python file that did not parse.
@@ -73,6 +74,10 @@ repository may say more in its `pyproject.toml`:
     language = "python"
     folders = ["services/shop/shop"]
     import_roots = ["services/shop"]
+
+    [tool.regression-linter.homes]                   # where enums and data models belong: adds the numbers outside
+    enums = ["services/shop/shop/sets.py"]           # a file, a glob, or a folder ending in /
+    models = ["services/shop/shop/domains.py"]
 
     [[tool.regression-linter.structure.applications]]   # tells the structure measures where things live
     name = "shop"
@@ -99,4 +104,5 @@ tree.
 `quality/` is the original tooling, from the repository it was written for, with that repository's records. Six of
 its tools are changed to run on any tree, and `rlint` runs them from there: `structure_ratchet.py`,
 `annotation_ratchet.py`, `dictionary_arguments.py`, `stdlib_logger_ratchet.py`, `regex_ratchet.py` and
-`type_variables.py`. The rest are kept as they are, and nothing imports them yet.
+`type_variables.py`. `dispersion.py` is new here, and is the `duplication` part. The rest are kept as they are, and
+nothing imports them yet.

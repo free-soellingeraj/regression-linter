@@ -1,5 +1,5 @@
 {
- "files": 55,
+ "files": 56,
  "metrics": [
   {
    "files": {
@@ -17,6 +17,7 @@
     "quality/counts/shape.py": 3,
     "quality/counts/structure.py": 3,
     "quality/dictionary_arguments.py": 7,
+    "quality/dispersion.py": 5,
     "quality/minimum_shape.py": 62,
     "quality/models_layout.py": 24,
     "quality/node_image_check.py": 32,
@@ -41,13 +42,13 @@
     "regression_linter/counts/registry.py": 9,
     "regression_linter/coupling/metrics.py": 160,
     "regression_linter/data.py": 7,
-    "regression_linter/duplication/representations.py": 119,
+    "regression_linter/duplication/representations.py": 124,
     "regression_linter/floors.py": 18,
     "regression_linter/pin.py": 4,
     "regression_linter/readers/change_base.py": 5,
     "regression_linter/readers/languages.py": 8,
     "regression_linter/readers/repo_tree.py": 36,
-    "regression_linter/readers/source_graph.py": 129,
+    "regression_linter/readers/source_graph.py": 131,
     "regression_linter/readers/sources.py": 5,
     "regression_linter/settings.py": 3
    },
@@ -59,7 +60,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1472
+   "total": 1484
   },
   {
    "files": {
@@ -84,7 +85,7 @@
     "quality/stored_members.py": 2,
     "quality/structure_ratchet.py": 3,
     "regression_linter/coupling/metrics.py": 12,
-    "regression_linter/duplication/representations.py": 4,
+    "regression_linter/duplication/representations.py": 8,
     "regression_linter/readers/source_graph.py": 5
    },
    "metric": {
@@ -95,7 +96,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "dictionaries.by_key",
-   "total": 37
+   "total": 41
   },
   {
    "files": {
@@ -135,6 +136,408 @@
    },
    "name": "dictionaries.no_shape",
    "total": 7
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.enum_files",
+   "total": 23
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.enum_folders",
+   "total": 6
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 2,
+    "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 2,
+    "quality/minimum_shape.py": 2,
+    "quality/models_layout.py": 2,
+    "quality/node_image_check.py": 4,
+    "quality/pii_pipe.py": 3,
+    "quality/stored_members.py": 5,
+    "quality/structure_ratchet.py": 6,
+    "quality/table.py": 1,
+    "quality/type_variables.py": 1,
+    "quality/vault_protocol.py": 1,
+    "quality/ways_in.py": 2,
+    "regression_linter/changes/files.py": 2,
+    "regression_linter/changes/made_of.py": 4,
+    "regression_linter/changes/spread.py": 3,
+    "regression_linter/coupling/metrics.py": 5,
+    "regression_linter/duplication/representations.py": 3,
+    "regression_linter/floors.py": 1,
+    "regression_linter/metrics.py": 2,
+    "regression_linter/readers/languages.py": 1,
+    "regression_linter/readers/repo_tree.py": 4,
+    "regression_linter/readers/source_graph.py": 6
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.enums",
+   "total": 63
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.model_files",
+   "total": 32
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.model_folders",
+   "total": 7
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 1,
+    "quality/area.py": 2,
+    "quality/column_audit.py": 7,
+    "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 2,
+    "quality/minimum_shape.py": 4,
+    "quality/models_layout.py": 1,
+    "quality/node_image_check.py": 4,
+    "quality/pii_pipe.py": 16,
+    "quality/public_docs_ready.py": 1,
+    "quality/regex_ratchet.py": 1,
+    "quality/stored_members.py": 10,
+    "quality/structure_ratchet.py": 6,
+    "quality/table.py": 10,
+    "quality/type_variables.py": 3,
+    "quality/vault_protocol.py": 4,
+    "quality/ways_in.py": 1,
+    "regression_linter/changes/files.py": 2,
+    "regression_linter/changes/made_of.py": 4,
+    "regression_linter/changes/profile.py": 4,
+    "regression_linter/changes/spread.py": 14,
+    "regression_linter/config.py": 8,
+    "regression_linter/counts/__init__.py": 4,
+    "regression_linter/counts/registry.py": 1,
+    "regression_linter/coupling/metrics.py": 20,
+    "regression_linter/duplication/representations.py": 7,
+    "regression_linter/floors.py": 4,
+    "regression_linter/metrics.py": 1,
+    "regression_linter/pin.py": 2,
+    "regression_linter/readers/repo_tree.py": 3,
+    "regression_linter/readers/source_graph.py": 6,
+    "regression_linter/settings.py": 16
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.models",
+   "total": 170
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.python.enum_files",
+   "total": 23
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.python.enum_folders",
+   "total": 6
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 2,
+    "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 2,
+    "quality/minimum_shape.py": 2,
+    "quality/models_layout.py": 2,
+    "quality/node_image_check.py": 4,
+    "quality/pii_pipe.py": 3,
+    "quality/stored_members.py": 5,
+    "quality/structure_ratchet.py": 6,
+    "quality/table.py": 1,
+    "quality/type_variables.py": 1,
+    "quality/vault_protocol.py": 1,
+    "quality/ways_in.py": 2,
+    "regression_linter/changes/files.py": 2,
+    "regression_linter/changes/made_of.py": 4,
+    "regression_linter/changes/spread.py": 3,
+    "regression_linter/coupling/metrics.py": 5,
+    "regression_linter/duplication/representations.py": 3,
+    "regression_linter/floors.py": 1,
+    "regression_linter/metrics.py": 2,
+    "regression_linter/readers/languages.py": 1,
+    "regression_linter/readers/repo_tree.py": 4,
+    "regression_linter/readers/source_graph.py": 6
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.python.enums",
+   "total": 63
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.python.model_files",
+   "total": 32
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.python.model_folders",
+   "total": 7
+  },
+  {
+   "files": {
+    "quality/annotation_ratchet.py": 1,
+    "quality/area.py": 2,
+    "quality/column_audit.py": 7,
+    "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 2,
+    "quality/minimum_shape.py": 4,
+    "quality/models_layout.py": 1,
+    "quality/node_image_check.py": 4,
+    "quality/pii_pipe.py": 16,
+    "quality/public_docs_ready.py": 1,
+    "quality/regex_ratchet.py": 1,
+    "quality/stored_members.py": 10,
+    "quality/structure_ratchet.py": 6,
+    "quality/table.py": 10,
+    "quality/type_variables.py": 3,
+    "quality/vault_protocol.py": 4,
+    "quality/ways_in.py": 1,
+    "regression_linter/changes/files.py": 2,
+    "regression_linter/changes/made_of.py": 4,
+    "regression_linter/changes/profile.py": 4,
+    "regression_linter/changes/spread.py": 14,
+    "regression_linter/config.py": 8,
+    "regression_linter/counts/__init__.py": 4,
+    "regression_linter/counts/registry.py": 1,
+    "regression_linter/coupling/metrics.py": 20,
+    "regression_linter/duplication/representations.py": 7,
+    "regression_linter/floors.py": 4,
+    "regression_linter/metrics.py": 1,
+    "regression_linter/pin.py": 2,
+    "regression_linter/readers/repo_tree.py": 3,
+    "regression_linter/readers/source_graph.py": 6,
+    "regression_linter/settings.py": 16
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.python.models",
+   "total": 170
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.swift.enum_files",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.swift.enum_folders",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.swift.enums",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.swift.model_files",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.swift.model_folders",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.swift.models",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.typescript.enum_files",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.typescript.enum_folders",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.typescript.enums",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "declare each kind in one home per application, one file for the closed sets and one for the data models, and import from there",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.typescript.model_files",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.typescript.model_folders",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "duplication.typescript.models",
+   "total": 0
   },
   {
    "files": {},
@@ -221,6 +624,7 @@
     "quality/counts/regexes.py": 1,
     "quality/counts/representations.py": 1,
     "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 1,
     "quality/minimum_shape.py": 33,
     "quality/models_layout.py": 4,
     "quality/node_image_check.py": 15,
@@ -231,7 +635,7 @@
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 7,
     "quality/structure_ratchet.py": 38,
-    "quality/table.py": 8,
+    "quality/table.py": 9,
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
@@ -241,7 +645,7 @@
     "regression_linter/coupling/metrics.py": 18,
     "regression_linter/data.py": 1,
     "regression_linter/floors.py": 1,
-    "regression_linter/metrics.py": 9,
+    "regression_linter/metrics.py": 10,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2
@@ -254,7 +658,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 318
+   "total": 321
   },
   {
    "files": {
@@ -354,6 +758,7 @@
     "quality/counts/regexes.py": 3,
     "quality/counts/representations.py": 1,
     "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 1,
     "quality/minimum_shape.py": 44,
     "quality/models_layout.py": 4,
     "quality/node_image_check.py": 22,
@@ -373,7 +778,7 @@
     "regression_linter/changes/spread.py": 3,
     "regression_linter/data.py": 1,
     "regression_linter/duplication/representations.py": 2,
-    "regression_linter/metrics.py": 9,
+    "regression_linter/metrics.py": 10,
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
@@ -387,7 +792,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants",
-   "total": 365
+   "total": 367
   },
   {
    "files": {
@@ -443,6 +848,7 @@
     "quality/counts/regexes.py": 3,
     "quality/counts/representations.py": 1,
     "quality/dictionary_arguments.py": 1,
+    "quality/dispersion.py": 1,
     "quality/minimum_shape.py": 25,
     "quality/node_image_check.py": 15,
     "quality/pii_pipe.py": 69,
@@ -459,7 +865,7 @@
     "regression_linter/changes/spread.py": 1,
     "regression_linter/data.py": 1,
     "regression_linter/duplication/representations.py": 2,
-    "regression_linter/metrics.py": 9,
+    "regression_linter/metrics.py": 10,
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
@@ -473,7 +879,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 218
+   "total": 220
   },
   {
    "files": {
@@ -517,7 +923,7 @@
     "quality/minimum_shape.py": 2,
     "quality/node_image_check.py": 2,
     "quality/pii_pipe.py": 16,
-    "quality/table.py": 6,
+    "quality/table.py": 7,
     "quality/ways_in.py": 1,
     "regression_linter/changes/spread.py": 3,
     "regression_linter/coupling/metrics.py": 5,
@@ -531,7 +937,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.repeated_constants",
-   "total": 36
+   "total": 37
   },
   {
    "files": {
@@ -540,6 +946,7 @@
     "quality/audit_verdict.py": 12,
     "quality/column_audit.py": 24,
     "quality/dictionary_arguments.py": 4,
+    "quality/dispersion.py": 2,
     "quality/minimum_shape.py": 42,
     "quality/models_layout.py": 6,
     "quality/node_image_check.py": 37,
@@ -579,7 +986,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 606
+   "total": 608
   },
   {
    "files": {

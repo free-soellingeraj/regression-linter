@@ -2,8 +2,9 @@
 
 None of it is needed. `Settings` is the whole table, its fields its keys: `exclude`, which replaces the default list
 of what every area leaves out (`Exclusion.default`); `extend-exclude`, which adds to it; `components`, the coupling
-numbers' components; and `structure`, what the structure measures are told of the repository's applications. A key
-the table does not declare is refused, by a message naming the ones it does.
+numbers' components; `structure`, what the structure measures are told of the repository's applications; and
+`homes`, where its enums and data models belong. A key the table does not declare is refused, by a message naming
+the ones it does.
 """
 from __future__ import annotations
 
@@ -165,6 +166,15 @@ class Structure(BaseModel):
 
 
 
+class Homes(BaseModel):
+    """Where a repository says its enums and its data models belong, as patterns (`Exclusion.matches`): a file, a
+    glob, or a folder ending in `/`. A kind with none has no number outside its home."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enums: tuple[str, ...] = ()
+    models: tuple[str, ...] = ()
+
+
 class ComponentSetting(BaseModel):
     """One component the coupling numbers are read for: its name, its language, the folders that hold it, and for
     Python the folders its imports are found under, for TypeScript the folder `@/` stands for."""
@@ -190,6 +200,8 @@ class Settings(BaseModel):
     components: tuple[ComponentSetting, ...] = ()
     #: What the structure measures are told; None, and the tree's own packages say it.
     structure: Structure | None = None
+    #: Where the enums and the data models belong; without it no declaration is outside a home.
+    homes: Homes = Homes()
 
     @model_validator(mode="before")
     @classmethod
