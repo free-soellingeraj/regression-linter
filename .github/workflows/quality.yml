@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # What the regression data's files are called and where they are kept: named here, nowhere else.
+      # DATA_FILE is kept in the repository too, at its root, and a tree whose file is not its own data fails.
       DATA_FILE: regression-data.json
       BASE_DATA_FILE: regression-data-base.json
       BASE_TREE: ${{ github.workspace }}/../regression-base
@@ -54,6 +55,12 @@ jobs:
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Hold the data kept in the repository to the tree
+        run: |
+          if ! git diff --exit-code -- "$DATA_FILE"; then
+            echo "::error file=$DATA_FILE::$DATA_FILE is not what this tree makes: write it again with 'rlint . > $DATA_FILE' and commit it"
+            exit 1
+          fi
       - name: Keep the regression data
         if: always()
         uses: actions/upload-artifact@v4
