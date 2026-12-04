@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,7 @@ name = "regression_linter"
 version = "0.1.0"
 description = "The regression linter is a CI tool that helps solve shotgun surgery and concept duplication."
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = ["pydantic>=2.13,<3"]
 
 [tool.setuptools.packages.find]
