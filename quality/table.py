@@ -15,23 +15,22 @@ import tomllib
 from collections.abc import Mapping
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import ConfigDict, Field, ValidationError, model_validator
 
+from quality.floor_record import Closed, Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.settings import READING
-
 
 
 class BadSettings(ValueError):
     """The table says something the package does not read: a key it does not declare, or a value of another type."""
 
 
-class Exclusion(BaseModel):
+class Exclusion(Frozen):
     """What every area leaves out: paths that match a pattern, and, where `generated` holds, the files
     `.gitattributes` marks `linguist-generated`. A pattern ending in `/` is a folder: one of that name at any depth,
     or the path from the root it spells when it holds a `/` of its own. Any other pattern is a glob of the file's
     name, or of its whole path when it holds a `/`."""
-    model_config = ConfigDict(frozen=True)
 
     patterns: tuple[str, ...]
     generated: bool
@@ -76,12 +75,10 @@ class Exclusion(BaseModel):
         return fnmatch.fnmatchcase(path if "/" in pattern else parts[-1], pattern)
 
 
-class Application(BaseModel):
+class Application(Closed):
     """Where an application lives, by paths from the repository's root. `errors` and `domains` are None when it has
     no such file, so FOREIGN_RAISES or LOOSE_MODELS does not apply; `settings` None while it has none, so every
     constant it holds is outside one."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     name: str
     root: str
     errors: str | None = None
@@ -106,10 +103,8 @@ class ModuleKind(StrEnum):
     HELPERS = "helpers"    # pure functions of values; the module is their namespace
 
 
-class Allowed(BaseModel):
+class Allowed(Closed):
     """One module a rule allows, and why."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     path: str
     reason: str
 
@@ -119,13 +114,11 @@ class FreeFunctions(Allowed):
     kind: ModuleKind
 
 
-class Structure(BaseModel):
+class Structure(Closed):
     """What the structure measures are told of a repository: its applications, a path being the first one's whose
     root holds it (so a root inside another's comes before it); the modules that may hold free functions; the
     modules that cannot use pydantic; the modules whose public models stay beside what declares them. With none of
     it, the whole tree is one application. What is left out is the reader's to say (`quality.area`), never this."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     applications: tuple[Application, ...] = (Application(name=".", root="."),)
     free_functions: tuple[FreeFunctions, ...] = ()
     stdlib_only: tuple[Allowed, ...] = ()
@@ -166,20 +159,16 @@ class Structure(BaseModel):
 
 
 
-class Homes(BaseModel):
+class Homes(Closed):
     """Where a repository says its enums and its data models belong, as patterns (`Exclusion.matches`): a file, a
     glob, or a folder ending in `/`. A kind with none has no number outside its home."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     enums: tuple[str, ...] = ()
     models: tuple[str, ...] = ()
 
 
-class ComponentSetting(BaseModel):
+class ComponentSetting(Closed):
     """One component the coupling numbers are read for: its name, its language, the folders that hold it, and for
     Python the folders its imports are found under, for TypeScript the folder `@/` stands for."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     name: str
     language: Language
     folders: tuple[str, ...]
@@ -187,9 +176,9 @@ class ComponentSetting(BaseModel):
     app: str = ""
 
 
-class Settings(BaseModel):
+class Settings(Closed):
     """`[tool.regression-linter]`, its fields its keys. Every one may be left out."""
-    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True)
 
     #: The patterns that replace the default ones (`Exclusion.default`), and with them the generated files' rule;
     #: None keeps the defaults.
@@ -253,15 +242,11 @@ class Settings(BaseModel):
         return Exclusion(patterns=(*self.exclude, *self.extend_exclude), generated=False)
 
 
-class Tools(BaseModel):
+class Tools(Frozen):
     """`[tool]` of a `pyproject.toml`: the package's own table, every other tool's left as it is."""
-    model_config = ConfigDict(frozen=True, extra="ignore")
-
     regression_linter: Settings = Field(default_factory=Settings, alias="regression-linter")
 
 
-class PyProject(BaseModel):
+class PyProject(Frozen):
     """A `pyproject.toml`, as far as the package reads it."""
-    model_config = ConfigDict(frozen=True, extra="ignore")
-
     tool: Tools = Field(default_factory=Tools)

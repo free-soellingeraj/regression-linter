@@ -115,7 +115,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.fields import FieldInfo
 
 from quality.area import Area, Measured, Tree
-from quality.floor_record import Answer, Keeping, Written
+from quality.floor_record import Answer, Closed, Frozen, Keeping, Written
 from quality.table import BadSettings, ComponentSetting
 from regression_linter.config import Allowance, Repository, TestFolders
 from regression_linter.metrics import (CLEAN_ARCHITECTURE, DESIGN_QUALITY_METRICS, DESIGN_STRUCTURE,
@@ -156,11 +156,9 @@ class Verdict(StrEnum):
     MOVED = "moved"
 
 
-class Rule(BaseModel):
+class Rule(Frozen):
     """What the gate does with one number: which way is better, whether a worse value fails the
     change or is only reported, and the share of its base value it may grow by before it fails."""
-    model_config = ConfigDict(frozen=True)
-
     better: Better
     on_worse: OnWorse
     tolerance: float = 0.0
@@ -258,10 +256,8 @@ class Cost(StrEnum):
     LOOK = "should look at"  # it names some, or a catch-all takes the rest: the new one may belong, and nothing says
 
 
-class Numbers(BaseModel):
+class Numbers(Closed):
     """One component's numbers, each a pure function of its files."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     language: Language
     files: int = Field(
         title="files", ge=0, json_schema_extra=CONTEXT.extra(),
@@ -360,11 +356,9 @@ class Numbers(BaseModel):
     })
 
 
-class SharedReach(BaseModel):
+class SharedReach(Frozen):
     """What a change did to the paths between the files present on both sides of it. Measured only
     when two trees are compared, so never stored."""
-    model_config = ConfigDict(frozen=True)
-
     reach: int = Field(
         title="reach among the files on both sides", ge=0, json_schema_extra=SHARED_REACH.extra(),
         description="For each file present on both sides, how many of the others it can reach, summed. "
@@ -374,10 +368,8 @@ class SharedReach(BaseModel):
     metrics: ClassVar[Mapping[str, Metric]] = MappingProxyType({"reach": REACH})
 
 
-class Crossing(BaseModel):
+class Crossing(Closed):
     """The dependencies from one component's files into another's."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     imports: int = Field(
         title="imports across it", ge=0, json_schema_extra=FAILS.extra(),
         description="Dependencies from a file of the importing component to a file of the imported one: "
@@ -424,10 +416,8 @@ CALLED_FROM: Mapping[str, UseKind] = MappingProxyType({"sqlalchemy": UseKind.STA
                                                        "typing": UseKind.ANNOTATION})
 
 
-class TableSites(BaseModel):
+class TableSites(Closed):
     """One application's tables, and the files that name them (`EditSites`)."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     tables: int = Field(
         title="tables", ge=0, json_schema_extra=CONTEXT.extra(),
         description="Classes the application's models module declares with a __tablename__. Context.")
@@ -477,10 +467,8 @@ class TableSites(BaseModel):
     })
 
 
-class SetSites(BaseModel):
+class SetSites(Closed):
     """Every application's closed sets, and the files that name them (`EditSites`)."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     sets: int = Field(
         title="closed sets", ge=0, json_schema_extra=CONTEXT.extra(),
         description="StrEnums the applications' sets modules declare. Context.")
@@ -509,12 +497,10 @@ class SetSites(BaseModel):
     })
 
 
-class EnumerationSites(BaseModel):
+class EnumerationSites(Closed):
     """Every application's closed sets, and the places that list their members (`Enumerations`): what
     adding one member to a set costs. Reported, never failed, but for one count: the production sites
     with a silent catch-all, which a change may not raise."""
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
     sites: int = Field(
         title="enumeration sites in production", ge=0, json_schema_extra=CONTEXT.extra(),
         description="Places in production code, in any language, that list members of a closed set: a branch, a "
@@ -598,11 +584,9 @@ class EnumerationSites(BaseModel):
     })
 
 
-class SharedTables(BaseModel):
+class SharedTables(Frozen):
     """What a change did to the files outside the repositories of the tables present on both sides
     of it. Measured only when two trees are compared, so never stored."""
-    model_config = ConfigDict(frozen=True)
-
     statement_pairs: int = Field(
         title="pairs outside the repositories that build a statement, over the tables on both sides", ge=0,
         json_schema_extra=FAILS.extra(),
@@ -621,11 +605,11 @@ class SharedTables(BaseModel):
                                                                  "pairs_outside_repositories": TABLE_SITES})
 
 
-class Coupling(BaseModel, Generic[ComponentNames, BoundaryNames, TablesNames]):
+class Coupling(Closed, Generic[ComponentNames, BoundaryNames, TablesNames]):
     """What the coupling record holds, over the using repository's three sets of names; its schema's description
     says the rest."""
     model_config = ConfigDict(
-        frozen=True, extra="forbid", title="Coupling and entanglement, per component",
+        title="Coupling and entanglement, per component",
         json_schema_extra={
             "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "coupling.schema.json",
             "description": "The shape of the coupling record. Every number in it is a pure function of "
@@ -766,11 +750,9 @@ class NotDefined(Exception):
     """`--sites` was asked for a table or closed set that no application declares."""
 
 
-class Component(BaseModel, ABC):
+class Component(Frozen, ABC):
     """A set of source files in one language, read as one dependency graph: the files under its
     folders with its language's suffixes, less what it leaves out."""
-    model_config = ConfigDict(frozen=True)
-
     language: ClassVar[Language]
     reader: ClassVar[type[PythonReader] | type[TypeScriptReader] | type[SwiftReader]]
 
@@ -862,10 +844,8 @@ COMPONENTS: Mapping[Language, type[Component]] = {
     kind.language: kind for kind in (PythonComponent, TypeScriptComponent, SwiftComponent)}
 
 
-class Boundary(BaseModel):
+class Boundary(Frozen):
     """The imports from one Python component into another, read as one graph of the two."""
-    model_config = ConfigDict(frozen=True)
-
     #: A member of the using repository's set of boundary names.
     name: StrEnum
     importer: PythonComponent
@@ -879,11 +859,9 @@ class Boundary(BaseModel):
         return frozenset((a, b) for a in importer for b in reader.imports(a) if b in imported)
 
 
-class Tables(BaseModel):
+class Tables(Frozen):
     """Where one application declares its tables, and the repositories every reader is meant to go
     through: a module, or a package of them."""
-    model_config = ConfigDict(frozen=True)
-
     #: A member of the using repository's set of tables' names.
     name: StrEnum
     #: The models, without `.py`: one module of that name, or a package of them (a module to each database).
@@ -898,11 +876,9 @@ class Tables(BaseModel):
         return path == self.models + PYTHON.module or path.startswith(f"{self.models}/")
 
 
-class Application(BaseModel):
+class Application(Frozen):
     """An application whose definitions are counted: its folder and import root, the module that
     declares its closed sets, and its tables if it has any."""
-    model_config = ConfigDict(frozen=True)
-
     folder: str
     import_root: str
     sets: Path
@@ -914,12 +890,10 @@ class Application(BaseModel):
                             and not any(fnmatch.fnmatchcase(p, pattern) for pattern in PYTHON.component_left_out)))
 
 
-class Surveyed(BaseModel):
+class Surveyed(Frozen):
     """What the gate reads of a repository: its components and the boundaries between them, the applications
     whose tables and closed sets are counted, the files a generator writes (patterns), the files the enumeration
     reader does not open past their import lines, and where each language's tests are."""
-    model_config = ConfigDict(frozen=True)
-
     components: tuple[Component, ...]
     boundaries: tuple[Boundary, ...] = ()
     applications: tuple[Application, ...] = ()
@@ -1346,10 +1320,8 @@ class EditSites:
             yield from (f"    {p}  ({language})" for p, language in sorted(mine.items()))
 
 
-class SetSite(BaseModel):
+class SetSite(Frozen):
     """One place that lists members of a closed set: one of its enumeration sites (`Enumerations`)."""
-    model_config = ConfigDict(frozen=True)
-
     path: Path
     line: int
     language: Language
@@ -1384,11 +1356,9 @@ class SetSite(BaseModel):
         return self.path, name, self.kind, self.values
 
 
-class Ambiguous(BaseModel):
+class Ambiguous(Frozen):
     """A Swift or TypeScript place whose values are all members of more than one set its file names, or
     in Swift all cases of an enum that is no set: the set is not named there, so it is left out."""
-    model_config = ConfigDict(frozen=True)
-
     path: Path
     line: int
     kind: ListingKind
@@ -1572,10 +1542,8 @@ class PythonListings:
                         yield ast.dump(left), found
 
 
-class Placed(BaseModel):
+class Placed(Frozen):
     """One place attributed to a closed set (`Enumerations`)."""
-    model_config = ConfigDict(frozen=True)
-
     defined: Defined
     site: SetSite
 
@@ -1994,10 +1962,8 @@ class Survey:
         return " ".join((docstring or "").split("\n\n")[0].split())
 
 
-class Moved(BaseModel):
+class Moved(Frozen):
     """One number a change moved: where, which, from what to what, and what that means."""
-    model_config = ConfigDict(frozen=True)
-
     #: A component's, a boundary's or an application's tables' name, or one of `SetsName`.
     where: StrEnum
     title: str
