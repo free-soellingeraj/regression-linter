@@ -18,9 +18,18 @@ The regression linter is a CI tool that helps solve shotgun surgery and concept 
 
 ## Install
 
-The package is installed from this repository by commit; it is not on PyPI. It needs Python 3.11 or newer and git.
+From PyPI:
+
+    pip install regression-linter
+
+or from this repository by commit:
 
     pip install "regression_linter @ git+<this repository's address>@<commit>"
+
+It needs Python 3.11 or newer and git. Each version that reaches `main` is published to PyPI by
+`.github/workflows/publish.yml`, by PyPI's trusted publishing: the repository keeps no token. The same workflow
+builds the distributions on every pull request, installs the wheel alone and runs it over a made-up repository in
+the three languages.
 
 ## Use
 
