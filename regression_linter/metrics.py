@@ -44,6 +44,8 @@ CLEAN_CODE = ('Martin, "Clean Code: A Handbook of Agile Software Craftsmanship" 
               'Structures": a class that is half object and half data structure is a hybrid, to be avoided')
 GO_STYLE = ('Google, "Go Style Decisions", "Constant names": a constant that has no role apart from its value need not '
             "be defined as a constant")
+TYPING_BEST_PRACTICES = ('Python typing documentation, "Typing Best Practices": avoid union return types, since '
+                         "they require isinstance() checks")
 CONCERN_DIFFUSION = ("Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of "
                      'Aspect-Oriented Software: An Assessment Framework", SBES (2003): Concern Diffusion over '
                      "Components, the number of components that hold a concern")

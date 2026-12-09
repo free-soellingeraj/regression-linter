@@ -156,6 +156,12 @@ EXPECTED = {
     "structure.text_keyed_dictionaries": 0,
     # `total`, `label` and `first` say nothing of their arguments; `Prices.of` neither.
     "structure.undocumented_arguments": 4,
+    # No annotation and no declaration of the shop writes a union of types out.
+    "structure.union_types": 0,
+    "structure.union_types.declared": 0,
+    "structure.union_types.parameter": 0,
+    "structure.union_types.result": 0,
+    "structure.union_types.variable": 0,
     # `Row` is used once in a signature: it ties nothing.
     "type_variables.tie_nothing": 1,
 }
