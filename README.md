@@ -1,5 +1,9 @@
 # Regression Linter
 
+[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](#languages)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](#languages)
+[![Swift](https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white)](#languages)
+
 The regression linter is a CI tool that helps solve shotgun surgery and concept duplication.  The approach produces a set of metrics drawn from code quality and engineering literature that are related to specific antipatterns.  AI coding systems are better at regressing variables than they are at following if/then statements.  This library solves the problem of AI slop by providing a set of quantitative metrics the AI can use to attack anti-patterns in a more direct manner versus traditional linters and CI.
 ## Examples
 ### Gating PRs on Regression Metrics
