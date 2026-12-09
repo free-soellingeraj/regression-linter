@@ -41,8 +41,8 @@ from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 from quality.area import Area, Measured, Tree
 from quality.floor_record import Frozen
 from quality.table import Application, ModuleKind, Structure
-from regression_linter.metrics import (CLEAN_CODE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Better,
-                                       Metric)
+from regression_linter.metrics import (CLEAN_CODE, GO_STYLE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING,
+                                       Better, Metric)
 from regression_linter.readers.languages import Language
 from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, SWIFT, TYPESCRIPT
 
@@ -1929,7 +1929,7 @@ class LiteralConstants(Scan):
     advice = ("write a literal one place reads where it is read; make a key a typed model's field, a name the "
               "code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or "
               "a value several places read")
-    source = NO_SOURCE
+    source = GO_STYLE
     not_a_fix = ("wrapping the literal in a call or building it from parts, or moving it into a function, a "
                  "dictionary or another file under the same name")
     kinds = tuple(LiteralKind)
@@ -3688,13 +3688,15 @@ class TokenLiterals(Literals):
         sides = self.sides(outline, first, after)
         if sides is None or not self.declares(outline, owner, sides[0]):
             return
+        ends = self.ends | {","}
         while sides is not None:
             name, value = sides
-            stop = listed = self.value_stop(outline, value, after, self.ends | {","})
+            stop = listed = self.value_stop(outline, value, after, ends)
             kind = self.kind(outline, value, stop)
             if kind is not None:
-                written = "".join(TokenDefaults.spaced(outline.raw[value:stop]))
-                yield Bound(owner, outline.text(name), written, outline.row(name), kind)
+                # A text of several lines is quoted on one.
+                pieces = "".join(TokenDefaults.spaced(outline.raw[value:stop])).split()
+                yield Bound(owner, outline.text(name), " ".join(pieces), outline.row(name), kind)
             if outline.text(stop) != ",":
                 listed = self.value_stop(outline, stop, after, {","})
             following = listed + 1
@@ -3901,9 +3903,13 @@ class SwiftLiterals(TokenLiterals):
             text: The text's token, with its quotes.
 
         Returns:
-            Whether it holds `\\(`.
+            Whether it holds `\\(`; in a text with extended delimiters, `\\#(` with as many `#` as open the text.
         """
-        return "\\(" in text
+        hashes = len(text) - len(text.lstrip("#"))
+        marks = "#" * hashes
+        escaped = text.split("\\")[1:]
+        written_in = [after.startswith(marks) and after[hashes:].startswith("(") for after in escaped]
+        return any(written_in)
 
 
 #: Each language's reader of the names a module binds to a literal alone.
