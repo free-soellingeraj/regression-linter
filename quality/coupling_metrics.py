@@ -1283,7 +1283,7 @@ class EditSites:
     def rank(self, defined: Defined) -> tuple[int, str, Path]:
         return -len(self.sites[defined]), defined[1], defined[0]
 
-    def report(self, shown: int = COUPLING.shown_sites) -> Iterator[str]:
+    def report(self, shown: int) -> Iterator[str]:
         """The `shown` tables and closed sets with the most sites, each with its files."""
         tables, sets = self.ranked(iter(self.tables)), self.ranked(iter(self.sets))
         yield f"tables, the most edit sites first ({min(shown, len(tables))} of {len(tables)}):"
@@ -1835,7 +1835,7 @@ class Enumerations:
         yield from (f"      left out: {p} names it and is not opened past its import lines ({self.surveyed.why_unopened(p)})"
                     for p in self.unopened(defined))
 
-    def report(self, shown: int = COUPLING.shown_sites) -> Iterator[str]:
+    def report(self, shown: int) -> Iterator[str]:
         """The `shown` sets that cost the most to add a member to, each with its sites."""
         ranked = self.costliest()
         yield f"closed sets, the costliest to add a member to first ({min(shown, len(ranked))} of {len(ranked)}):"
@@ -1946,8 +1946,9 @@ class Survey:
     def report(self) -> Iterator[str]:
         """`--sites`: the tables and closed sets with the most edit sites, then the sets that cost the
         most to add a member to."""
-        yield from self.edit_sites.report()
-        yield from self.enumerations.report()
+        shown = COUPLING.shown_sites
+        yield from self.edit_sites.report(shown)
+        yield from self.enumerations.report(shown)
 
     def report_on(self, name: str) -> Iterator[str]:
         """`--sites NAME`: the table or closed set named `name`, its files, and a set's enumeration

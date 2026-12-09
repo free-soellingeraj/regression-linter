@@ -474,7 +474,7 @@ class RepoTree:
                          ok=frozenset(Status))
         return Status(done.returncode) is Status.NO
 
-    def history(self, path: str, count: int, rev: str = "HEAD") -> tuple[str, ...]:
+    def history(self, path: str, count: int, rev: str) -> tuple[str, ...]:
         """The last `count` commits of this repository reachable from `rev` that changed `path`,
         newest first (`git log --format=%H -n <count> <rev> -- <path>`). For a path inside a
         gitlink at `rev`, or in a folder that was renamed (`Renamed`), a commit counts when the

@@ -134,6 +134,8 @@ EXPECTED = {
     "structure.long_functions": 0,
     "structure.loose_models": 0,
     "structure.repeated_constants": 0,
+    # No name is given the same default twice: no function of the shop has a default.
+    "structure.repeated_defaults": 0,
     # The f-string in `label`.
     "structure.string_formats": 1,
     # `prices[item]` is read by a name, `row["items"]` by a text.

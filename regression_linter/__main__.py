@@ -31,11 +31,13 @@ def main(argv: Sequence[str]) -> int:
     ap = argparse.ArgumentParser(prog="rlint", description=(__doc__ or "").split("\n")[0])
     ap.add_argument("root", nargs="?", type=pathlib.Path,
                     help="the folder measured (default: the root of the repository the current folder is in)")
-    ap.add_argument("part", nargs="?", default="all",
+    ap.add_argument("part", nargs="?", type=str.lower,
                     help=f"the part of the data: {', '.join(parts())} (default: all)")
     args = ap.parse_args(argv)
+    # The part named, when one is: `build` holds the default.
+    named = [] if args.part is None else [args.part]
     try:
-        data = build(Area.root(args.root), args.part.lower())
+        data = build(Area.root(args.root), *named)
     except (Unreadable, BadSettings, UnknownPart) as refused:
         print(f"rlint: {refused}", file=sys.stderr)
         return 2

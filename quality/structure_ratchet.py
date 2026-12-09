@@ -5,8 +5,8 @@ Each `Measure` is counted by one `Scan` (`SCANS`): lines in functions outside a 
 application's domains file, raises of a class not in its errors file, imports below the top block or of another
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
-settings file, dictionaries keyed by text, fixed values declared twice, values read by a text key, and names bound
-to a literal alone (`LiteralKind`).
+settings file, dictionaries keyed by text, fixed values declared twice, values read by a text key, names bound to a
+literal alone (`LiteralKind`), and names given the same default in more than one place.
 
 Made to run on any tree: where this file named its home repository's applications and allowances in tables, the
 `Population` here is handed a `Structure`, and a repository that says nothing gets one application at its root with
@@ -74,6 +74,7 @@ class Measure(StrEnum):
     REPEATED_CONSTANTS = "repeated_constants"
     TEXT_KEY_READS = "text_key_reads"
     LITERAL_CONSTANTS = "literal_constants"
+    REPEATED_DEFAULTS = "repeated_defaults"
 
 
 BUILTIN_NAMES = frozenset(dir(builtins))
@@ -147,6 +148,17 @@ class Bindings(Frozen):
             case ast.Subscript(value=value):
                 return self.qualify(value)
         return None
+
+    def class_own(self, annotation: ast.expr) -> bool:
+        """Say whether an annotation marks a class body's name as the class's own, not a field of its objects.
+
+        Args:
+            annotation: The annotation.
+
+        Returns:
+            Whether it is `ClassVar`.
+        """
+        return self.qualify(annotation) in {"typing.ClassVar", "typing_extensions.ClassVar"}
 
 
 class Source(Frozen):
@@ -1708,10 +1720,10 @@ class ConstantsOutsideSettings(ModuleScan):
             case ast.Assign(targets=targets, value=value):
                 names = [target.id for target in targets if type(target) is ast.Name]
             case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation, value=ast.expr() as value):
-                marked = bindings.qualify(annotation)
-                # What marks a class body's annotated name as the class's own, not a model's field; and a type alias.
-                field = is_model and marked not in {"typing.ClassVar", "typing_extensions.ClassVar"}
-                names = [] if field or marked in {"typing.TypeAlias", "typing_extensions.TypeAlias"} else [name]
+                field = is_model and not bindings.class_own(annotation)
+                # What marks an annotated name as a type alias.
+                alias = bindings.qualify(annotation) in {"typing.TypeAlias", "typing_extensions.TypeAlias"}
+                names = [] if field or alias else [name]
             case _:
                 return
         made = cls.called(value.func) if type(value) is ast.Call else None
@@ -1998,31 +2010,17 @@ class LiteralConstants(ModuleScan):
                 return None
 
 
-class RepeatedConstants(Scan):
-    """One finding per declaration of a fixed value that another declaration also holds, in its file or another, a
-    settings file among them: the declarations `ConstantsOutsideSettings` reads. A literal, or arithmetic of literals,
-    is compared by what it works out to (`20 * 1024 * 1024` is `20971520`); any other value by its syntax as written,
-    so a class built from literals by its call, a collection by its contents in their order. Not counted:
-      a value holding no number of `LARGE` or more and no text of `LONG` characters or more: it repeats by coincidence;
-      Swift and TypeScript: not read here."""
-    measure = Measure.REPEATED_CONSTANTS
-    advice = ("declare it once, in the application's settings file, and import it; a value more than one application "
-              "needs is written from one definition, never typed again")
-    source = NO_SOURCE
-    not_a_fix = ("spelling the same value differently so it no longer compares equal (`20 * 1024 * 1024` as "
-                 "`20971520`, a string split in two), or deriving it by arithmetic from an unrelated constant")
-    #: The smallest number, and the fewest characters of text, that do not repeat by coincidence.
-    LARGE: ClassVar[int] = STRUCTURE.repeated_constants_large
-    LONG: ClassVar[int] = STRUCTURE.repeated_constants_long
+class Repeated(Scan):
+    """A measure of what is declared in more than one place: one finding for each of the places."""
 
     def run(self, population: Population) -> list[Finding]:
-        """Find each declaration whose value another declaration also holds.
+        """Find each declaration that another declaration repeats.
 
         Args:
             population: Every module read.
 
         Returns:
-            One finding for each declaration of a value declared more than once.
+            One finding for each declaration of what is declared more than once.
         """
         held: dict[Hashable, list[tuple[str, int, str]]] = {}
         for source in population.python:
@@ -2031,27 +2029,40 @@ class RepeatedConstants(Scan):
         repeated = [places for places in held.values() if len(places) > 1]
         return [self.finding(place, places) for places in repeated for place in places]
 
+    @abstractmethod
     def declared(self, source: Source, population: Population) -> Iterator[tuple[Hashable, tuple[str, int, str]]]:
-        """Read a module's declarations of a fixed value that does not repeat by coincidence.
+        """Read a module's declarations.
 
         Args:
             source: The module read.
-            population: Every module read, which says which classes are models and which enums.
+            population: Every module read.
 
         Returns:
-            Each one's value as compared, and its place: path, line and how it is written.
+            Each one's value as compared, and its place (`place`).
         """
-        for _owner, name, value, line in CONSTANTS.bound(source, population):
-            if CONSTANTS.fixed(value, source.bindings) and self.telling(value):
-                written = ast.unparse(value)[:STRUCTURE.quoted]
-                yield self.compared(value), (source.path, line, f"`{name} = {written}`")
+
+    @staticmethod
+    def place(source: Source, line: int, name: str, value: ast.expr) -> tuple[str, int, str]:
+        """Say where a name is given a value.
+
+        Args:
+            source: The module.
+            line: The line.
+            name: The name.
+            value: The value as written.
+
+        Returns:
+            The module's path, the line, and the two as a finding quotes them.
+        """
+        written = ast.unparse(value)[:STRUCTURE.quoted]
+        return source.path, line, f"`{name} = {written}`"
 
     def finding(self, place: tuple[str, int, str], places: Sequence[tuple[str, int, str]]) -> Finding:
-        """Make the finding of one declaration of a value declared more than once.
+        """Make the finding of one declaration of what is declared more than once.
 
         Args:
             place: The declaration: path, line and how it is written.
-            places: Every declaration of its value, it among them.
+            places: Every declaration of the same, it among them.
 
         Returns:
             The finding, naming at most `STRUCTURE.partners` of the others.
@@ -2064,7 +2075,7 @@ class RepeatedConstants(Scan):
 
     @classmethod
     def compared(cls, value: ast.expr) -> Hashable:
-        """Say what a fixed value is compared as.
+        """Say what a value is compared as.
 
         Args:
             value: The value as written.
@@ -2096,6 +2107,38 @@ class RepeatedConstants(Scan):
                 return None if first is None or second is None else BINARY[type(op)](first, second)
             case _:
                 return None
+
+
+class RepeatedConstants(Repeated):
+    """One finding per declaration of a fixed value that another declaration also holds, in its file or another, a
+    settings file among them: the declarations `ConstantsOutsideSettings` reads. A literal, or arithmetic of literals,
+    is compared by what it works out to (`20 * 1024 * 1024` is `20971520`); any other value by its syntax as written,
+    so a class built from literals by its call, a collection by its contents in their order. Not counted:
+      a value holding no number of `LARGE` or more and no text of `LONG` characters or more: it repeats by coincidence;
+      Swift and TypeScript: not read here."""
+    measure = Measure.REPEATED_CONSTANTS
+    advice = ("declare it once, in the application's settings file, and import it; a value more than one application "
+              "needs is written from one definition, never typed again")
+    source = NO_SOURCE
+    not_a_fix = ("spelling the same value differently so it no longer compares equal (`20 * 1024 * 1024` as "
+                 "`20971520`, a string split in two), or deriving it by arithmetic from an unrelated constant")
+    #: The smallest number, and the fewest characters of text, that do not repeat by coincidence.
+    LARGE: ClassVar[int] = STRUCTURE.repeated_constants_large
+    LONG: ClassVar[int] = STRUCTURE.repeated_constants_long
+
+    def declared(self, source: Source, population: Population) -> Iterator[tuple[Hashable, tuple[str, int, str]]]:
+        """Read a module's declarations of a fixed value that does not repeat by coincidence.
+
+        Args:
+            source: The module read.
+            population: Every module read, which says which classes are models and which enums.
+
+        Returns:
+            Each one's value as compared, and its place: path, line and how it is written.
+        """
+        for _owner, name, value, line in CONSTANTS.bound(source, population):
+            if CONSTANTS.fixed(value, source.bindings) and self.telling(value):
+                yield self.compared(value), self.place(source, line, name, value)
 
     @classmethod
     def telling(cls, value: ast.expr) -> bool:
@@ -2183,10 +2226,21 @@ class TextKeyReads(Scan):
                         and typed not in {"builtins.list", "builtins.dict", "builtins.tuple", "builtins.set",
                                           "builtins.frozenset", "builtins.type"})
             case ast.Call(func=ast.Attribute(attr=method), args=[ast.Constant(value=str() as key), *_]):
-                # a dictionary read by a text key, not a request's path or address
-                return method == "get" and not key.startswith("/") and "://" not in key
+                return method == "get" and TextKeyReads.keyed(key)
             case _:
                 return False
+
+    @staticmethod
+    def keyed(text: str) -> bool:
+        """Say whether a text handed to a read is a key.
+
+        Args:
+            text: The text.
+
+        Returns:
+            Whether it is no request's path and no address (`http.get("/me")` reads no dictionary).
+        """
+        return not text.startswith("/") and "://" not in text
 
     def tokens(self, source: Source) -> Iterator[Finding]:
         """Find each value a Swift or TypeScript module reads by a text key.
@@ -2223,10 +2277,185 @@ class TextKeyReads(Scan):
         return named or text in STRUCTURE.ends_an_expression
 
 
+class RepeatedDefaults(Repeated):
+    """One finding per place a name is given a default that another place gives the same name, in its file or
+    another. A name is given a default by:
+      a parameter of a `def` (`def read(path, encoding="utf-8")`);
+      a field: a name a class's body annotates, not ClassVar (`encoding: str = "utf-8"`). Its default is the `default`
+        a call hands it (`Field(default="utf-8")`), or what its `default_factory` makes; else the value itself. A call
+        of anything but a class that hands it neither (`mapped_column(String)`) gives no default;
+      a read by a text key that says what to use when the key is missing: `.get("encoding", "utf-8")`, `.pop`,
+        `.setdefault`, `getenv`, and `getattr(raw, "encoding", "utf-8")`;
+      a call handed the name as text and a `default` (`add_argument("--encoding", default="utf-8")`): the name is the
+        call's longest text, without its leading dashes and with `_` for `-`, as argparse names the value.
+    Two defaults are the same when they compare equal as `RepeatedConstants` compares values, so two places that name
+    one constant give the same default twice. Not counted:
+      `None` and `...`: placeholders; and an empty value (`""`, `()`, `[]`, `{}`, `dict()`, a `default_factory` of
+        `list`): each says that nothing is given;
+      a lambda's parameter: `lambda row=row: row` keeps a value, it chooses no default;
+      Swift and TypeScript: not read here."""
+    measure = Measure.REPEATED_DEFAULTS
+    advice = ("give the default in one place: the field of the settings model, or the one function that takes the "
+              "value from outside (the command, the route); every function below it takes the value as a required "
+              "argument")
+    source = NO_SOURCE
+    not_a_fix = ("naming the value and writing that name as the default in each place; spelling the value differently "
+                 "so it no longer compares equal; renaming the parameter in one of the places; or a default of None "
+                 "that each body fills in (`limit or 200`)")
+
+    def declared(self, source: Source, population: Population) -> Iterator[tuple[Hashable, tuple[str, int, str]]]:
+        """Read the defaults a module gives its names.
+
+        Args:
+            source: The module read.
+            population: Every module read.
+
+        Returns:
+            Each name with its default as compared, and its place. A default two readings find (a field whose value is
+            a call handed a text and a `default`) is given once.
+        """
+        seen: set[tuple[int, int]] = set()
+        for name, default in self.given(source):
+            at = (default.lineno, default.col_offset)
+            if at not in seen and not self.says_nothing(default, source.bindings):
+                seen.add(at)
+                yield (name, self.compared(default)), self.place(source, default.lineno, name, default)
+
+    def given(self, source: Source) -> Iterator[tuple[str, ast.expr]]:
+        """Read every default a module gives a name, the empty ones among them.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            Each name and its default as written: Python's own syntax, so every other node is the last case.
+        """
+        for node in ast.walk(source.tree):
+            match node:
+                case ast.FunctionDef(args=args) | ast.AsyncFunctionDef(args=args):
+                    yield from self.parameters(args)
+                case ast.ClassDef():
+                    yield from self.fields(node, source.bindings)
+                case ast.Call():
+                    yield from self.read(node)
+                case _:
+                    pass
+
+    @staticmethod
+    def parameters(args: ast.arguments) -> Iterator[tuple[str, ast.expr]]:
+        """Read the defaults of a function's parameters.
+
+        Args:
+            args: The function's parameters.
+
+        Returns:
+            Each parameter that has a default, and the default.
+        """
+        positional = [*args.posonlyargs, *args.args]
+        first = len(positional) - len(args.defaults)
+        pairs = [*zip(positional[first:], args.defaults), *zip(args.kwonlyargs, args.kw_defaults)]
+        for parameter, default in pairs:
+            if default is not None:
+                yield parameter.arg, default
+
+    @classmethod
+    def fields(cls, node: ast.ClassDef, bindings: Bindings) -> Iterator[tuple[str, ast.expr]]:
+        """Read the defaults of a class's fields.
+
+        Args:
+            node: The class.
+            bindings: What the module's names refer to.
+
+        Returns:
+            Each name its body annotates and gives a default, and the default: an assignment is Python's own syntax,
+            so every other one is the last case.
+        """
+        for statement in CONSTANTS.statements(node):
+            match statement:
+                case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation, value=ast.expr() as value):
+                    default = None if bindings.class_own(annotation) else cls.handed(value, bindings)
+                    if default is not None:
+                        yield name, default
+                case _:
+                    pass
+
+    @staticmethod
+    def handed(value: ast.expr, bindings: Bindings) -> ast.expr | None:
+        """Read the default a field's value gives it.
+
+        Args:
+            value: What the field is bound to.
+            bindings: What the module's names refer to.
+
+        Returns:
+            The `default` a call hands it, or a call of its `default_factory`; else the value itself; None for a call of
+            anything but a class that hands it neither.
+        """
+        if type(value) is not ast.Call:
+            return value
+        for argument in value.keywords:
+            if argument.arg == "default":
+                return argument.value
+            if argument.arg == "default_factory":
+                made = ast.Call(func=argument.value, args=[], keywords=[])
+                return ast.copy_location(made, argument.value)
+        return value if CONSTANTS.constructs(value.func, bindings) else None
+
+    @staticmethod
+    def read(call: ast.Call) -> Iterator[tuple[str, ast.expr]]:
+        """Read the default a call gives a name it is handed as text.
+
+        Args:
+            call: The call.
+
+        Returns:
+            The name and the default, of a read by a key that says what to use when the key is missing, or of a call
+            handed a text and a `default`; nothing for any other call.
+        """
+        called = CONSTANTS.called(call.func)
+        texts = [each.value for each in call.args if type(each) is ast.Constant and type(each.value) is str]
+        defaults = [argument.value for argument in call.keywords if argument.arg == "default"]
+        match call.args:
+            # The reads that take what to use when the key is missing, by name.
+            case [ast.Constant(value=str() as key), default] if called in {"get", "getenv", "pop", "setdefault"}:
+                if TextKeyReads.keyed(key):
+                    yield key, default
+            case [_, ast.Constant(value=str() as key), default] if called == "getattr":
+                yield key, default
+            case _ if texts and defaults:
+                longest = max(texts, key=len)
+                yield longest.lstrip("-").replace("-", "_"), defaults[0]
+            case _:
+                pass
+
+    @staticmethod
+    def says_nothing(default: ast.expr, bindings: Bindings) -> bool:
+        """Say whether a default says that nothing is given.
+
+        Args:
+            default: The default as written.
+            bindings: What the module's names refer to.
+
+        Returns:
+            Whether it is None, `...`, empty text, an empty display, or a built-in type called with nothing: Python's
+            own syntax, so every other expression is the last case.
+        """
+        match default:
+            case ast.Constant(value=held):
+                return held is None or held is Ellipsis or held in ("", b"")
+            case ast.Tuple(elts=[]) | ast.List(elts=[]) | ast.Dict(keys=[]):
+                return True
+            case ast.Call(func=func, args=[], keywords=[]):
+                return bindings.qualify(func) in STRUCTURE.lower_case_types
+            case _:
+                return False
+
+
 SCANS: Mapping[Measure, Scan] = Scan.registry(
     FREE_FUNCTIONS, DUPLICATES, Dataclasses(), LOOSE, ForeignRaises(), LateImports(),
     ImportForm(), CalculationsInCalls(), LongFunctions(), UndocumentedArguments(), StringFormats(),
-    CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads(), LiteralConstants())
+    CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads(), LiteralConstants(),
+    RepeatedDefaults())
 
 
 
