@@ -101,10 +101,13 @@ class TsToken(StrEnum):
 #: How the TypeScript tokenizer's pattern is read: laid out over lines, and a dot matching a newline.
 TS_FLAGS = re.VERBOSE | re.DOTALL
 #: The one TypeScript tokenizer (classified TOOLING in `tools/ci/quality/regex_baseline.json`): comments,
-#: string and template literals (a template is one literal), numbers, names, operators.
+#: string and template literals (a template is one literal), numbers, names, operators. Swift is read by it too,
+#: so a string is also Swift's two that C's rules do not end: one with extended delimiters (`#"…"#`, as many `#`
+#: closing it as open it) and a multiline one (three quotes), each one literal.
 TS_TOKEN = re.compile(r"""
     (?P<comment> //[^\n]* | /\*.*?\*/ )
-  | (?P<string> "(?:\\.|[^"\\\n])*" | '(?:\\.|[^'\\\n])*' | `(?:\\.|[^`\\])*` )
+  | (?P<string> (?P<hashes>\#+)".*?"(?P=hashes) | \"{3}(?:\\.|[^\\])*?\"{3}
+              | "(?:\\.|[^"\\\n])*" | '(?:\\.|[^'\\\n])*' | `(?:\\.|[^`\\])*` )
   | (?P<number> 0[xXoObB][0-9a-fA-F_]+n? | \d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?n? | \.\d[\d_]* )
   | (?P<name> [A-Za-z_$][\w$]* )
   | (?P<newline> \n )
@@ -2886,7 +2889,10 @@ class TokenDefaults(Defaults):
         texts = [text for _, _, text in tokens]
         match tokens:
             case [(_, TsToken.STRING, text)]:
-                return text[1:-1]
+                # Swift's extended delimiters and its three quotes are no part of what the text says.
+                bare = text.strip("#")
+                quotes = len(SWIFT.block_string) if bare.startswith(SWIFT.block_string) else 1
+                return bare[quotes:-quotes]
             case [(_, TsToken.NUMBER, text)] | [(_, TsToken.OP, "-"), (_, TsToken.NUMBER, text)]:
                 try:
                     worth = ast.literal_eval(text.rstrip("n"))
