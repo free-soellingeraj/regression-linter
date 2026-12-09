@@ -55,7 +55,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 
 | Metrics | What they count |
 |---|---|
-| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, dictionaries keyed by text, values read by a text key, names bound to a literal alone (`= "pyproject.toml"`; the whole, and split into text, numbers and collections), dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
+| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, names given the same default in more than one place, in any of the three languages (a parameter, a field, a read by its key, a command's option, a schema's field; what stands after `??`), dictionaries keyed by text, values read by a text key, names bound to a literal alone (`= "pyproject.toml"`; the whole, and split into text, numbers and collections), dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
 | `annotations.*` | functions, and those not fully annotated |
 | `dictionaries.*` | parameters typed as a dictionary: with no shape, keyed by text, keyed by an id |
 | `regexes.*` | calls that hand a pattern to a regex engine |
@@ -105,9 +105,16 @@ the words its readers look for. What is one language's is written there and nowh
 Another language is its name in `Language` and its line in `CONFIGS` (`regression_linter/readers/languages.py`), and
 its group in the settings. With those its files are read and counted, its tests are left out, and
 `structure.text_key_reads`, which reads tokens alone, reads it. A measure that reads a language's syntax keeps one
-reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `COMPONENTS` for
-`coupling.*`. A language is read by that measure once it has a reader there. The other metrics read Python's syntax
-tree.
+reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `DEFAULTS` for
+`structure.repeated_defaults`, `COMPONENTS` for `coupling.*`. A language is read by that measure once it has a
+reader there. The other metrics read Python's syntax tree.
+
+## Research
+
+`research/` holds one file for each metric that has its research written down, under the metric's name
+(`research/structure.repeated_defaults.md`): what is counted, as an equation; why; the published work it rests on,
+with the passages quoted and where each was read; the work that argues the other way; what other tools already
+count; how it is read in each language; and what could not be verified.
 
 ## `quality/`
 

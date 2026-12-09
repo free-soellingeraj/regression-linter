@@ -23,6 +23,31 @@ Before a pull request is opened, and again after every push to it:
 5. No number is lowered by what its `not_a_fix` names.
 6. The description says what moved: each judged number that changed, before and after.
 
+## Every pull request has its research, its citations and every language
+
+Every pull request, whatever it changes: a metric, a fix, a refactor, a document, the workflow. None is left out,
+and none is too small.
+
+1. **Research, documented.** What was looked into before the change, and what was found: the problem and how it
+   was established, what others do about it, the ways considered and why this one, the limits. For a metric it is a
+   file, `research/<its name>.md`, which also has what is counted, written as an equation; a change to how a metric
+   counts changes its file in the same pull request. For any other change it is in the description.
+2. **Citations, and why.** Each claim the reasoning rests on names the published work (a paper, a book, a
+   standard, a tool's own documentation), quotes the passage, the equation or the table it is cited for, and says
+   where it was read and why it bears on the change. A work that argues the other way is cited the same. Nothing
+   is cited from memory: what could not be read on a publisher's or an author's page goes under "Could not
+   verify" and carries no claim. A metric's `source` names the work its measure is drawn from, or says there is
+   none.
+3. **Every supported language.** What the change makes the package read, count or check, it does in each language
+   of `Language` (Python, TypeScript, Swift), each by a reader of that language's own syntax, kept by language,
+   with a test in each. A fault fixed in one language's reader is looked for in the others' and fixed there in the
+   same pull request. The research says, for each language, what is read and what that language's own reference
+   calls it.
+
+The description has one heading for the three, `## Research, citations, every language`, and says under it what
+was done for each. A pull request already open that lacks them gets them before it is merged; what is already
+merged gets them in a pull request of its own.
+
 ## A pull request that only lowers a number
 
 A pull request may do nothing else. It takes one pattern and fixes it wherever it is in the files that run, changes
