@@ -44,6 +44,14 @@ CLEAN_CODE = ('Martin, "Clean Code: A Handbook of Agile Software Craftsmanship" 
               'Structures": a class that is half object and half data structure is a hybrid, to be avoided')
 REFACTORING_TO_PATTERNS = ('Kerievsky, "Refactoring to Patterns" (2004), chapter 4, "Code Smells": the smell '
                            "Solution Sprawl")
+WEAKNESS_ENUMERATION = ('MITRE, "Common Weakness Enumeration", CWE-74, "Improper Neutralization of Special Elements '
+                        'in Output Used by a Downstream Component", by its common name Injection: a command, a data '
+                        "structure or a record built from externally-influenced input")
+TAINTED_OBJECT_PROPAGATION = ('Livshits and Lam, "Finding Security Vulnerabilities in Java Applications with Static '
+                              'Analysis", USENIX Security Symposium (2005): the tainted object propagation problem, '
+                              "its sources, derivations and sinks")
+ATTACK_SURFACE_METRIC = ('Manadhata and Wing, "An Attack Surface Metric", Carnegie Mellon University technical '
+                         "report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system")
 
 
 class Better(StrEnum):
@@ -62,6 +70,7 @@ class Antipattern(StrEnum):
     DATA_CLUMPS = "data clumps"                # REFACTORING
     DUPLICATION = "duplication"                # PRAGMATIC_PROGRAMMER, its topic "DRY—The Evils of Duplication"
     SOLUTION_SPRAWL = "solution sprawl"        # REFACTORING_TO_PATTERNS, one of its chapter's smells
+    INJECTION = "injection"                    # WEAKNESS_ENUMERATION, the common name of its CWE-74
 
 
 #: The work that names each antipattern. It is independent of a metric's `source`, the work its measure is drawn
@@ -74,6 +83,7 @@ NAMED_BY: Mapping[Antipattern, str] = MappingProxyType({
     Antipattern.DATA_CLUMPS: REFACTORING,
     Antipattern.DUPLICATION: PRAGMATIC_PROGRAMMER,
     Antipattern.SOLUTION_SPRAWL: REFACTORING_TO_PATTERNS,
+    Antipattern.INJECTION: WEAKNESS_ENUMERATION,
 })
 
 

@@ -93,6 +93,236 @@ class RepresentationsSettings(SettingsGroup):
     tuples: frozenset[str] = frozenset({"tuple", "Tuple"})
 
 
+class SecurityWords(SettingsGroup):
+    """What one language's reader of the security part looks for. A name is written as the reader meets it:
+    `subprocess.run`, a call by the name the file's imports give it; `eval`, a call the language gives every file;
+    `.execute`, a call by its last name alone, whatever it is called on; `.write(to:`, a call whose first argument
+    has that label (Swift); and `verify=`, a keyword, a property or a member given a value."""
+    #: What runs a program. The command is the call's first argument, or the value given.
+    run: frozenset[str] = frozenset()
+    #: What makes code from data, builds objects from it, or looks code up by a name (an import, an attribute, a
+    #: class). The data or the name is the first argument.
+    evaluate: frozenset[str] = frozenset()
+    #: What writes, moves or deletes a file. The path is the first argument.
+    write: frozenset[str] = frozenset()
+    #: What hands a statement to a database. The statement is the first argument.
+    query: frozenset[str] = frozenset()
+    #: What draws markup, or opens a link. The markup or the link is the first argument, or the value given.
+    draw: frozenset[str] = frozenset()
+    #: Of all those, what counts only where the value is not written out in the call: a statement, a link's
+    #: address, a name that code is looked up by.
+    unless_written_out: frozenset[str] = frozenset()
+    #: What turns a certificate check off: a call, or a name given one of `off`.
+    unverified: frozenset[str] = frozenset()
+    off: frozenset[str] = frozenset()
+    #: Where the value stands when it is not the first argument: the second; every argument; what the call is
+    #: made on.
+    second: frozenset[str] = frozenset()
+    every: frozenset[str] = frozenset()
+    receiver: frozenset[str] = frozenset()
+    #: What brings a value in from outside the program, by where it comes from: a call, or a name read.
+    network: frozenset[str] = frozenset()
+    file: frozenset[str] = frozenset()
+    environment: frozenset[str] = frozenset()
+    command_line: frozenset[str] = frozenset()
+    standard_input: frozenset[str] = frozenset()
+    request: frozenset[str] = frozenset()
+    #: Of those, the calls that hand back something to read from (a connection, an open file): a call made on a
+    #: name bound to one reads from outside, and carries nothing of its own arguments.
+    handles: frozenset[str] = frozenset()
+    #: The calls whose result carries nothing of their arguments: a number, a truth value, a quoted text.
+    cleans: frozenset[str] = frozenset()
+    #: The calls that pick one of what they are made on by their first argument: the result carries what they are
+    #: made on, never the key.
+    chooses: frozenset[str] = frozenset()
+    #: What opens and closes code inside a string of the language; empty where its reader is handed the code apart
+    #: (Python's syntax, Swift's stripped text).
+    opens_code: str = ""
+    closes_code: str = ""
+
+
+class SecuritySettings(SettingsGroup):
+    """The security part: each language's words, and what its readers share."""
+    #: The letters of a mode that open a file to write it (`open(path, "w")`).
+    writing: frozenset[str] = frozenset("wax+")
+    #: The loaders that make `yaml.load` build plain data only: a call that names one evaluates nothing.
+    plain_loaders: frozenset[str] = frozenset({"SafeLoader", "CSafeLoader", "BaseLoader", "CBaseLoader"})
+    #: The Python types a parameter is annotated with when it is the command line, or a request.
+    command_line_types: frozenset[str] = frozenset({"argparse.Namespace"})
+    request_types: frozenset[str] = frozenset({
+        "fastapi.Request", "starlette.requests.Request", "flask.Request", "django.http.HttpRequest",
+        "aiohttp.web.Request"})
+    #: Swift's property wrappers for a command line's arguments (swift-argument-parser).
+    command_line_wrappers: frozenset[str] = frozenset({"Argument", "Option", "Flag"})
+    #: The words a token reader never takes for a name that carries a value.
+    not_names: frozenset[str] = frozenset({
+        "true", "false", "null", "nil", "undefined", "new", "await", "async", "try", "typeof", "void", "as", "is",
+        "in", "of", "let", "var", "const", "return", "throw", "throws", "rethrows", "if", "else", "guard", "for",
+        "while", "switch", "case", "default", "function", "func", "self", "this", "super", "inout", "some", "any",
+        "instanceof", "delete", "yield", "where", "do", "catch", "defer", "static", "private", "public",
+        "protected", "readonly", "export", "import", "class", "struct", "enum", "extension", "init"})
+    #: The names a method's own object goes by.
+    own: frozenset[str] = frozenset({"self", "cls", "this"})
+    #: The words that open a type's body, and those that open another declaration before a body was found.
+    type_words: frozenset[str] = frozenset({
+        "class", "struct", "enum", "actor", "extension", "interface", "protocol", "namespace"})
+    declares: frozenset[str] = frozenset({"func", "var", "let", "init", "case", "typealias", "import"})
+    #: The decorator that makes a Python function a command of a command line (click, typer): `<anything>.command`.
+    command_decorators: frozenset[str] = frozenset({"command"})
+    python: SecurityWords = SecurityWords(
+        run=frozenset({
+            "subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output",
+            "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen",
+            "os.execv", "os.execve", "os.execvp", "os.execvpe", "os.execl", "os.execle", "os.execlp", "os.execlpe",
+            "os.spawnv", "os.spawnve", "os.spawnvp", "os.spawnvpe", "os.spawnl", "os.spawnle", "os.spawnlp",
+            "os.spawnlpe", "os.posix_spawn", "os.posix_spawnp", "os.startfile", "pty.spawn",
+            "asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell"}),
+        evaluate=frozenset({
+            "eval", "exec", "compile", "pickle.load", "pickle.loads", "pickle.Unpickler", "marshal.load",
+            "marshal.loads", "shelve.open", "dill.load", "dill.loads", "jsonpickle.decode", "yaml.load",
+            "yaml.load_all", "yaml.unsafe_load", "yaml.full_load", "runpy.run_path", "runpy.run_module", "getattr",
+            "__import__", "importlib.import_module"}),
+        write=frozenset({
+            "open", "io.open", ".write_text", ".write_bytes", ".unlink", ".rmdir", ".mkdir", "os.remove",
+            "os.unlink", "os.rmdir", "os.mkdir", "os.makedirs", "os.removedirs", "os.rename", "os.replace",
+            "shutil.rmtree", "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copytree", "shutil.move"}),
+        query=frozenset({".execute", ".executemany", ".executescript", "sqlalchemy.text"}),
+        draw=frozenset({
+            "markupsafe.Markup", "flask.Markup", "jinja2.Markup", "django.utils.safestring.mark_safe",
+            "django.utils.html.format_html", "flask.render_template_string", "webbrowser.open"}),
+        unless_written_out=frozenset({
+            "getattr", "__import__", "importlib.import_module", ".execute", ".executemany", ".executescript",
+            "sqlalchemy.text", "webbrowser.open"}),
+        unverified=frozenset({
+            "ssl._create_unverified_context", "verify=", "check_hostname=", "verify_mode=", "verify_ssl=",
+            "cert_reqs="}),
+        off=frozenset({"False", "CERT_NONE"}),
+        second=frozenset({"getattr"}),
+        every=frozenset({
+            "os.execv", "os.execve", "os.execvp", "os.execvpe", "os.execl", "os.execle", "os.execlp", "os.execlpe",
+            "os.spawnv", "os.spawnve", "os.spawnvp", "os.spawnvpe", "os.spawnl", "os.spawnle", "os.spawnlp",
+            "os.spawnlpe", "os.posix_spawn", "os.posix_spawnp", "asyncio.create_subprocess_exec", "os.rename",
+            "os.replace", "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copytree", "shutil.move"}),
+        receiver=frozenset({".write_text", ".write_bytes", ".unlink", ".rmdir", ".mkdir"}),
+        network=frozenset({
+            "urllib.request.urlopen", "urllib.request.build_opener", "urllib.request.urlretrieve",
+            "http.client.HTTPConnection", "http.client.HTTPSConnection", "socket.socket",
+            "socket.create_connection", "requests.get", "requests.post", "requests.put", "requests.patch",
+            "requests.delete", "requests.head", "requests.request", "requests.Session", "httpx.get", "httpx.post",
+            "httpx.put", "httpx.patch", "httpx.delete", "httpx.request", "httpx.Client", "httpx.AsyncClient",
+            "aiohttp.ClientSession", "urllib3.PoolManager", "websockets.connect", ".recv", ".recvfrom"}),
+        file=frozenset({"open", "io.open", ".read_text", ".read_bytes", "fileinput.input"}),
+        environment=frozenset({"os.environ", "os.environb", "os.getenv", "os.getenvb"}),
+        command_line=frozenset({
+            "sys.argv", ".parse_args", ".parse_known_args", ".parse_intermixed_args", "click.get_current_context"}),
+        standard_input=frozenset({"input", "sys.stdin", "getpass.getpass"}),
+        request=frozenset({"flask.request"}),
+        handles=frozenset({
+            "open", "io.open", "urllib.request.urlopen", "urllib.request.build_opener",
+            "http.client.HTTPConnection", "http.client.HTTPSConnection", "socket.socket",
+            "socket.create_connection", "requests.Session", "httpx.Client", "httpx.AsyncClient",
+            "aiohttp.ClientSession", "urllib3.PoolManager", "websockets.connect"}),
+        cleans=frozenset({
+            "int", "float", "bool", "len", "isinstance", "hash", "shlex.quote", "urllib.parse.quote",
+            "urllib.parse.quote_plus", "html.escape", "markupsafe.escape", "uuid.UUID", "ipaddress.ip_address"}),
+        chooses=frozenset({".get", ".pop", ".setdefault"}))
+    typescript: SecurityWords = SecurityWords(
+        run=frozenset({
+            "child_process.exec", "child_process.execSync", "child_process.spawn", "child_process.spawnSync",
+            "child_process.execFile", "child_process.execFileSync", "child_process.fork", "execa.execa",
+            "execa.execaSync", "execa.execaCommand", "shelljs.exec", "Bun.spawn", "Bun.spawnSync", "Deno.run",
+            "Deno.Command"}),
+        evaluate=frozenset({
+            "eval", "Function", "vm.runInNewContext", "vm.runInThisContext", "vm.runInContext", "vm.Script",
+            "vm.compileFunction", "require", "import"}),
+        write=frozenset({
+            "fs.writeFile", "fs.writeFileSync", "fs.appendFile", "fs.appendFileSync", "fs.createWriteStream",
+            "fs.rm", "fs.rmSync", "fs.unlink", "fs.unlinkSync", "fs.rmdir", "fs.rmdirSync", "fs.mkdir",
+            "fs.mkdirSync", "fs.rename", "fs.renameSync", "fs.copyFile", "fs.copyFileSync", "fs.cp", "fs.cpSync",
+            "fs/promises.writeFile", "fs/promises.appendFile", "fs/promises.rm", "fs/promises.unlink",
+            "fs/promises.rmdir", "fs/promises.mkdir", "fs/promises.rename", "fs/promises.copyFile",
+            "fs/promises.cp", "Deno.writeTextFile", "Deno.writeFile", "Deno.remove", "Bun.write"}),
+        query=frozenset({".query", ".execute", ".$queryRawUnsafe", ".$executeRawUnsafe"}),
+        draw=frozenset({
+            "dangerouslySetInnerHTML=", ".innerHTML=", ".outerHTML=", "document.write", "document.writeln",
+            ".insertAdjacentHTML", "href=", ".href=", "window.open", "location.assign", "location.replace"}),
+        unless_written_out=frozenset({
+            "require", "import", ".query", ".execute", ".$queryRawUnsafe", ".$executeRawUnsafe", "href=", ".href=",
+            "window.open", "location.assign", "location.replace"}),
+        unverified=frozenset({"rejectUnauthorized=", "strictSSL=", ".NODE_TLS_REJECT_UNAUTHORIZED="}),
+        off=frozenset({"false", "0"}),
+        second=frozenset({".insertAdjacentHTML"}),
+        every=frozenset({
+            "child_process.spawn", "child_process.spawnSync", "child_process.execFile",
+            "child_process.execFileSync", "child_process.fork", "execa.execa", "execa.execaSync", "Bun.spawn",
+            "Bun.spawnSync", "Deno.Command", "fs.rename", "fs.renameSync", "fs.copyFile", "fs.copyFileSync",
+            "fs.cp", "fs.cpSync", "fs/promises.rename", "fs/promises.copyFile", "fs/promises.cp"}),
+        network=frozenset({
+            "fetch", "axios", "axios.get", "axios.post", "axios.put", "axios.patch", "axios.delete",
+            "axios.request", "http.get", "http.request", "https.get", "https.request", "XMLHttpRequest",
+            "WebSocket", "EventSource", "got", "ky"}),
+        file=frozenset({
+            "fs.readFile", "fs.readFileSync", "fs.createReadStream", "fs/promises.readFile", "Deno.readTextFile",
+            "Deno.readFile", "Bun.file"}),
+        environment=frozenset({"process.env", "Deno.env", "Bun.env", "import.meta.env"}),
+        command_line=frozenset({"process.argv", "Deno.args", "Bun.argv", "util.parseArgs", ".opts"}),
+        standard_input=frozenset({"process.stdin", "prompt", "readline.createInterface"}),
+        request=frozenset({
+            "req.body", "req.query", "req.params", "req.headers", "req.cookies", "req.url", "request.body",
+            "request.query", "request.params", "request.headers", "request.cookies", "request.url",
+            "request.json", "request.text", "request.formData", "location.search", "location.hash",
+            "location.href", "window.location", "document.location", "document.URL", "document.referrer",
+            "document.cookie", "useSearchParams", "useParams"}),
+        cleans=frozenset({
+            "Number", "parseInt", "parseFloat", "Boolean", "encodeURIComponent", "DOMPurify.sanitize"}),
+        chooses=frozenset({".get", ".at"}),
+        opens_code="${", closes_code="}")
+    swift: SecurityWords = SecurityWords(
+        run=frozenset({
+            ".executableURL=", ".launchPath=", ".arguments=", "Process.run", "Process.launchedProcess",
+            "NSTask.launchedTask", "system", "popen", "posix_spawn", "posix_spawnp", "execv", "execvp", "execve"}),
+        evaluate=frozenset({
+            "NSExpression(format:", "NSPredicate(format:", "NSAppleScript(source:", ".evaluateJavaScript",
+            ".evaluateScript", "NSKeyedUnarchiver.unarchiveObject", "NSKeyedUnarchiver.unarchiveObject(with:",
+            "NSKeyedUnarchiver.unarchiveObject(withFile:", "NSKeyedUnarchiver.unarchiveTopLevelObjectWithData",
+            "dlopen", "NSClassFromString", "NSSelectorFromString", "dlsym"}),
+        write=frozenset({
+            ".write(to:", ".write(toFile:", ".createFile(atPath:", ".removeItem(at:", ".removeItem(atPath:",
+            ".moveItem(at:", ".moveItem(atPath:", ".copyItem(at:", ".copyItem(atPath:", ".createDirectory(at:",
+            ".createDirectory(atPath:", ".replaceItemAt"}),
+        query=frozenset({
+            "sqlite3_exec", "sqlite3_prepare", "sqlite3_prepare_v2", "sqlite3_prepare_v3", ".execute(sql:",
+            ".executeQuery", ".executeUpdate"}),
+        draw=frozenset({
+            ".loadHTMLString", "NSWorkspace.shared.open", "UIApplication.shared.open", "openURL",
+            "Link(destination:"}),
+        unless_written_out=frozenset({
+            "dlopen", "NSClassFromString", "NSSelectorFromString", "dlsym", "sqlite3_exec", "sqlite3_prepare",
+            "sqlite3_prepare_v2", "sqlite3_prepare_v3", ".execute(sql:", ".executeQuery", ".executeUpdate",
+            "NSWorkspace.shared.open", "UIApplication.shared.open", "openURL", "Link(destination:"}),
+        unverified=frozenset({
+            "URLCredential(trust:", "SecTrustSetExceptions", "DisabledTrustEvaluator", ".validatesDomainName=",
+            ".validatesCertificateChain="}),
+        off=frozenset({"false"}),
+        second=frozenset({
+            "sqlite3_exec", "sqlite3_prepare", "sqlite3_prepare_v2", "sqlite3_prepare_v3", "posix_spawn",
+            "posix_spawnp", "dlsym"}),
+        every=frozenset({
+            "Process.run", "Process.launchedProcess", "NSTask.launchedTask", "execv", "execvp", "execve",
+            ".moveItem(at:", ".moveItem(atPath:", ".copyItem(at:", ".copyItem(atPath:"}),
+        network=frozenset({
+            "URLSession.shared", "URLSession", ".dataTask", ".downloadTask", ".webSocketTask", "NWConnection"}),
+        file=frozenset({
+            "String(contentsOfFile:", "String(contentsOf:", "Data(contentsOf:", ".contents(atPath:",
+            "NSDictionary(contentsOfFile:", "NSArray(contentsOfFile:", "FileHandle(forReadingAtPath:",
+            "FileHandle(forReadingFrom:"}),
+        environment=frozenset({"ProcessInfo.processInfo.environment", "getenv"}),
+        command_line=frozenset({"CommandLine.arguments", "ProcessInfo.processInfo.arguments"}),
+        standard_input=frozenset({"readLine", "FileHandle.standardInput"}),
+        request=frozenset({".queryItems"}),
+        cleans=frozenset({"Int", "Double", "Bool", "UUID"}))
+
+
 class SourcesSettings(SettingsGroup):
     """What a source file is, besides the code and the tests of each language (`LanguageSettings`)."""
     #: Code by suffix, in no language the linter reads. Prose (`.md`, `.txt`) and configuration (`.json`, `.toml`,
@@ -332,6 +562,7 @@ PYTHON = PythonSettings()
 READING = ReadingSettings()
 REGEXES = RegexesSettings()
 REPRESENTATIONS = RepresentationsSettings()
+SECURITY = SecuritySettings()
 SOURCES = SourcesSettings()
 SOURCE_GRAPH = SourceGraphSettings()
 SPREAD = SpreadSettings()
