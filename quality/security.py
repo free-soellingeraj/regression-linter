@@ -396,12 +396,43 @@ class PythonFile:
             case ast.FunctionDef() | ast.AsyncFunctionDef():
                 self.function(node)
             case ast.ClassDef(name=name, body=body):
-                outer = self.owner
-                self.owner = outer if self.unit or outer else name
-                self.block(body)
-                self.owner = outer
+                self.classed(name, body)
             case ast.Return(value=value) if value is not None:
                 self.found.give(self.back, self.carried(value))
+            case ast.Assign() | ast.AnnAssign() | ast.AugAssign():
+                self.assigned(node)
+            case ast.For(target=target, iter=source) | ast.AsyncFor(target=target, iter=source):
+                self.bind(target, self.carried(source), None)
+                self.block([*node.body, *node.orelse])
+            case ast.With(items=items, body=body) | ast.AsyncWith(items=items, body=body):
+                self.managed(items, body)
+            case ast.Match(subject=subject, cases=cases):
+                self.matched(subject, cases)
+            case ast.Expr(value=ast.Call(func=ast.Attribute() as func) as call):
+                self.effect(call, func)
+            case _:
+                self.rest(node)
+
+    def classed(self, name: str, body: Sequence[ast.stmt]) -> None:
+        """Read a class: its methods are units of the class; one inside a unit, or inside another class, is not.
+
+        Args:
+            name: The class's name.
+            body: Its statements.
+        """
+        outer = self.owner
+        self.owner = outer if self.unit or outer else name
+        self.block(body)
+        self.owner = outer
+
+    def assigned(self, node: ast.Assign | ast.AnnAssign | ast.AugAssign) -> None:
+        """Read an assignment: what is assigned to is given what the value carries, and its annotation says what
+        kind of object it holds.
+
+        Args:
+            node: The assignment.
+        """
+        match node:
             case ast.Assign(targets=targets, value=value):
                 held = self.carried(value)
                 for target in targets:
@@ -411,31 +442,49 @@ class PythonFile:
                 self.bind(target, self.carried(value), value)
             case ast.AugAssign(target=target, value=value):
                 self.bind(target, self.carried(value), None)
-            case ast.For(target=target, iter=source) | ast.AsyncFor(target=target, iter=source):
-                self.bind(target, self.carried(source), None)
-                self.block([*node.body, *node.orelse])
-            case ast.With(items=items, body=body) | ast.AsyncWith(items=items, body=body):
-                for item in items:
-                    held = self.carried(item.context_expr)
-                    if item.optional_vars is not None:
-                        self.bind(item.optional_vars, held, item.context_expr)
-                self.block(body)
-            case ast.Match(subject=subject, cases=cases):
-                held = self.carried(subject)
-                for case in cases:
-                    for part in ast.walk(case.pattern):
-                        self.captured(part, held)
-                    self.carried(case.guard)
-                    self.block(case.body)
-            case ast.Expr(value=ast.Call(func=ast.Attribute(value=base) as func, args=args, keywords=keywords)):
-                added = [self.carried(each) for each in [*args, *(keyword.value for keyword in keywords)]]
-                spelled = self.spelled(func)
-                named = self.words.act(spelled) is not None or self.words.origin(spelled) is not None
-                for slot in self.slots(base) if not named and not self.targets(func) else []:
-                    self.found.give(slot, frozenset().union(*added))
-                self.carried(node.value)
-            case _:
-                self.rest(node)
+
+    def managed(self, items: Sequence[ast.withitem], body: Sequence[ast.stmt]) -> None:
+        """Read a `with`: the name after `as` is given what the value before it carries.
+
+        Args:
+            items: What the `with` opens.
+            body: Its statements.
+        """
+        for item in items:
+            held = self.carried(item.context_expr)
+            if item.optional_vars is not None:
+                self.bind(item.optional_vars, held, item.context_expr)
+        self.block(body)
+
+    def matched(self, subject: ast.expr, cases: Sequence[ast.match_case]) -> None:
+        """Read a `match`: each name a pattern captures is given what the matched value carries.
+
+        Args:
+            subject: The matched value.
+            cases: Its cases.
+        """
+        held = self.carried(subject)
+        for case in cases:
+            for part in ast.walk(case.pattern):
+                self.captured(part, held)
+            self.carried(case.guard)
+            self.block(case.body)
+
+    def effect(self, call: ast.Call, func: ast.Attribute) -> None:
+        """Read a call made on something for its effect (`parts.append(name)`): what it is made on is given what
+        the arguments carry, unless a word names the call or it runs one of the file's own functions.
+
+        Args:
+            call: The call, a statement of its own.
+            func: What is called.
+        """
+        values = [*call.args, *(keyword.value for keyword in call.keywords)]
+        added = [self.carried(each) for each in values]
+        spelled = self.spelled(func)
+        named = self.words.act(spelled) is not None or self.words.origin(spelled) is not None
+        for slot in self.slots(func.value) if not named and not self.targets(func) else []:
+            self.found.give(slot, frozenset().union(*added))
+        self.carried(call)
 
     def captured(self, part: ast.AST, held: Held) -> None:
         """Give a name that a `match` pattern captures what the matched value carries.
@@ -497,7 +546,8 @@ class PythonFile:
         for each in self.parameters(node):
             slot = Reading.local(self.unit, each.arg)
             origin = handed or self.annotated(each.annotation)
-            self.found.give(slot, [origin] if origin is not None else [])
+            origins = [origin] if origin is not None else []
+            self.found.give(slot, origins)
             self.typed([slot], each.annotation)
         self.typed([self.back], node.returns)
         self.block(node.body)
@@ -580,7 +630,8 @@ class PythonFile:
         """
         name, _, line = kind.partition("@")
         places = [kind] if line else sorted(self.made_at.get(name, ()))
-        return [*(Reading.member(each, attr) for each in places), *(Reading.member(Reading.every(each), attr) for each in self.lineage(name))]
+        every = [Reading.every(each) for each in self.lineage(name)]
+        return [Reading.member(each, attr) for each in [*places, *every]]
 
     def own(self, node: ast.expr) -> bool:
         """Say whether an expression is the object a method is called on.
@@ -682,16 +733,29 @@ class PythonFile:
         """
         match func:
             case ast.Name(id=name) if name in self.classes:
-                made = [Reading.member(each, "__init__") for each in self.lineage(name) if Reading.member(each, "__init__") in self.units]
-                return made[:1]
+                return self.inherited(name, "__init__")
             case ast.Name(id=name) if name in self.units and self.reader.dotted(self.path, func) is None:
                 return [name]
             case ast.Attribute(value=base, attr=attr):
+                classes = {kind.partition("@")[0] for kind in self.kinds_of(base)}
                 found: list[str] = []
-                for name in sorted({kind.partition("@")[0] for kind in self.kinds_of(base)}):
-                    found += [Reading.member(each, attr) for each in self.lineage(name) if Reading.member(each, attr) in self.units][:1]
+                for name in sorted(classes):
+                    found += self.inherited(name, attr)
                 return found
         return []
+
+    def inherited(self, name: str, attr: str) -> list[str]:
+        """Find the method a class runs for a name.
+
+        Args:
+            name: The class.
+            attr: The method's name.
+
+        Returns:
+            The class's own, or the first of those it derives from, as a list of one unit; empty when none has it.
+        """
+        named = [Reading.member(each, attr) for each in self.lineage(name)]
+        return [unit for unit in named if unit in self.units][:1]
 
     def bind(self, target: ast.expr, held: Held, value: ast.expr | None) -> None:
         """Give what a value carries to what it is assigned to. A name or a field of the method's own object is
@@ -788,7 +852,8 @@ class PythonFile:
             case ast.Constant():
                 return True
             case ast.JoinedStr(values=parts) | ast.List(elts=parts) | ast.Tuple(elts=parts):
-                return all(PythonFile.written(part) for part in parts)
+                plain = [PythonFile.written(part) for part in parts]
+                return all(plain)
         return False
 
     @staticmethod
@@ -802,8 +867,9 @@ class PythonFile:
             Whether its mode, the second argument or `mode=`, is written out with a letter of `SECURITY.writing`.
         """
         modes = [*node.args[1:2], *(keyword.value for keyword in node.keywords if keyword.arg == "mode")]
-        return any(isinstance(mode, ast.Constant) and SECURITY.writing.intersection(str(mode.value))
-                   for mode in modes)
+        said = [str(mode.value) for mode in modes if isinstance(mode, ast.Constant)]
+        writing = [each for each in said if SECURITY.writing.intersection(each)]
+        return bool(writing)
 
     def site(self, act: Act, node: ast.expr, held: Held) -> None:
         """Note a site.
@@ -832,13 +898,7 @@ class PythonFile:
                 self.rest(node)
                 return frozenset()
             case ast.Name() | ast.Attribute():
-                origin = self.words.origin(filter(None, [self.reader.dotted(self.path, node)]))
-                if origin is not None:
-                    return frozenset({origin})
-                if isinstance(node, ast.Name):
-                    return frozenset(self.slots(node))
-                fields = [field for kind in self.kinds_of(node.value) for field in self.fields(kind, node.attr)]
-                return self.carried(node.value) | frozenset(fields)
+                return self.named(node)
             case ast.Subscript(value=base, slice=index):
                 self.carried(index)
                 return self.carried(base)
@@ -847,22 +907,61 @@ class PythonFile:
             case ast.IfExp(test=test, body=body, orelse=orelse):
                 self.carried(test)
                 return self.carried(body) | self.carried(orelse)
-            case ast.NamedExpr(target=target, value=value):
-                held = self.carried(value)
-                self.bind(target, held, value)
-                return held
-            case ast.Yield(value=value) | ast.YieldFrom(value=value):
-                held = self.carried(value)
-                self.found.give(self.back, held)
-                return held
+            case ast.NamedExpr(value=value) | ast.Yield(value=value) | ast.YieldFrom(value=value):
+                return self.passed(node, self.carried(value))
             case ast.ListComp(generators=loops) | ast.SetComp(generators=loops) | ast.GeneratorExp(
                     generators=loops) | ast.DictComp(generators=loops):
-                for loop in loops:
-                    self.bind(loop.target, self.carried(loop.iter), None)
-                    for test in loop.ifs:
-                        self.carried(test)
+                self.looped(loops)
         parts = [child for child in ast.iter_child_nodes(node) if isinstance(child, ast.expr)]
-        return frozenset().union(*(self.carried(part) for part in parts))
+        held = [self.carried(part) for part in parts]
+        return frozenset().union(*held)
+
+    def named(self, node: ast.Name | ast.Attribute) -> Held:
+        """Say what a name or a field carries.
+
+        Args:
+            node: The name, or the field of something.
+
+        Returns:
+            The origin, where the words name it as one through the file's imports (`sys.argv`); else a name's
+            slots; and for a field, what its object carries with the field's own slots.
+        """
+        dotted = self.reader.dotted(self.path, node)
+        origin = self.words.origin(filter(None, [dotted]))
+        if origin is not None:
+            return frozenset({origin})
+        if isinstance(node, ast.Name):
+            return frozenset(self.slots(node))
+        fields = [field for kind in self.kinds_of(node.value) for field in self.fields(kind, node.attr)]
+        return self.carried(node.value) | frozenset(fields)
+
+    def passed(self, node: ast.NamedExpr | ast.Yield | ast.YieldFrom, held: Held) -> Held:
+        """Read an expression that passes its value on as well as having it: `(name := value)` gives it to the
+        name, `yield value` to what the unit hands back.
+
+        Args:
+            node: The expression.
+            held: What its value carries.
+
+        Returns:
+            What its value carries.
+        """
+        if isinstance(node, ast.NamedExpr):
+            self.bind(node.target, held, node.value)
+        else:
+            self.found.give(self.back, held)
+        return held
+
+    def looped(self, loops: Sequence[ast.comprehension]) -> None:
+        """Read the loops of a comprehension: each loop's names are given what it goes over carries.
+
+        Args:
+            loops: The loops.
+        """
+        for loop in loops:
+            self.bind(loop.target, self.carried(loop.iter), None)
+            for test in loop.ifs:
+                self.carried(test)
 
     def called(self, node: ast.Call) -> Held:
         """Read a call: a site when it does an act, and what its value carries.
@@ -899,21 +998,38 @@ class PythonFile:
         if isinstance(func, ast.Name) and func.id in self.classes:
             self.made(func.id, node, given, named)
             return everything
+        held = everything | on
+        return self.followed(node, given, named, held)
+
+    def followed(self, node: ast.Call, given: Sequence[Held], named: dict[str | None, Held], held: Held) -> Held:
+        """Follow a call that no word names into the file's own functions, where the reader can tell which run.
+
+        Args:
+            node: The call.
+            given: What each positional argument carries.
+            named: What each named argument carries.
+            held: What its arguments and what it is made on carry.
+
+        Returns:
+            What the functions it runs hand back, their parameters given the arguments. Where the reader cannot
+            tell: for a call on a name bound to a handle that reads from outside, the handle's origin; for a call
+            of a function written inside the unit, or of anything else, what its arguments and what is called
+            carry.
+        """
+        func = node.func
         units = self.targets(func)
-        if units:
-            rest: Held = frozenset()
-        elif isinstance(func, ast.Attribute):
-            read_from = [self.handles[slot] for slot in self.slots(func.value) if slot in self.handles]
-            if read_from:
-                return frozenset(read_from[:1])
-            rest = everything | on
-        else:
-            for slot in self.inner.get(Reading.local(self.unit, self.last(func)), []):
-                self.found.give(slot, everything)
-            rest = everything | self.carried(func)
         for unit in units:
             self.hand(unit, unit, node, given, named)
-        return rest | frozenset(Reading.back(unit) for unit in units)
+        if units:
+            back = [Reading.back(unit) for unit in units]
+            return frozenset(back)
+        if isinstance(func, ast.Attribute):
+            read_from = [self.handles[slot] for slot in self.slots(func.value) if slot in self.handles]
+            return frozenset(read_from[:1]) if read_from else held
+        inner = Reading.local(self.unit, self.last(func))
+        for slot in self.inner.get(inner, []):
+            self.found.give(slot, held)
+        return held | self.carried(func)
 
     def sink(self, node: ast.Call, found: tuple[Act, str], given: Sequence[Held], everything: Held,
              on: Held) -> None:
@@ -939,7 +1055,8 @@ class PythonFile:
             spoken, handed = node.args[1:2], frozenset().union(*given[1:2])
         plain = [each for each in [*node.args, *(keyword.value for keyword in node.keywords)]
                  if self.last(each) in SECURITY.plain_loaders]
-        unbuilt = word in told.unless_written_out and all(self.written(each) for each in spoken)
+        written = [self.written(each) for each in spoken]
+        unbuilt = word in told.unless_written_out and all(written)
         if not plain and not unbuilt:
             self.site(act, node, handed)
 
@@ -993,7 +1110,8 @@ class PythonFile:
             self.found.give(Reading.local(into, name), held)
         for name, held in named.items():
             self.found.give(Reading.local(into, name), held)
-        if None in named or any(isinstance(each, ast.Starred) for each in node.args):
+        spread = [each for each in node.args if isinstance(each, ast.Starred)]
+        if None in named or spread:
             for each in self.parameters(self.units[unit]):
                 self.found.give(Reading.local(into, each.arg), frozenset().union(*given, *named.values()))
 
@@ -1053,27 +1171,49 @@ class TokenFile(TokenWalk, ABC):
         """
         self.path, self.words = path, Words(self.language)
         lexed = list(self.lexed(self.code(text), 1))
-        super().__init__([token for token, _ in lexed])
+        tokens = [token for token, _ in lexed]
+        super().__init__(tokens)
         self.lines = [line for _, line in lexed]
         self.partner = ListingReading.pairs(self.tokens)
         self.found = Reading()
         self.unit, self.owner = "", ""
         self.bound = self.imports(text)
         #: Each type's body, by the indexes of its braces, and its name.
-        self.types: list[tuple[int, int, str]] = []
+        self.types = self.bodies()
+        #: The file's functions, each the outermost.
+        self.units = self.outermost()
+        #: The names of the file's own functions that are in no type.
+        self.plain = {unit.name for unit in self.units if not unit.owner}
+
+    def bodies(self) -> list[tuple[int, int, str]]:
+        """Find each type the file declares.
+
+        Returns:
+            Each type's body, by the indexes of its braces, and its name.
+        """
+        found: list[tuple[int, int, str]] = []
         for at in range(len(self.tokens)):
-            name = self.word(at + 1)
+            after, second = at + 1, at + 2
+            name = self.word(after)
             if self.word(at) in SECURITY.type_words and not self.member(at) and name not in {None, *SECURITY.not_names}:
-                opened = self.body(at + 2)
-                self.types += [(opened, self.partner[opened], name or "")] if opened is not None else []
-        self.units: list[Unit] = []
+                opened = self.body(second)
+                found += [(opened, self.partner[opened], name or "")] if opened is not None else []
+        return found
+
+    def outermost(self) -> list[Unit]:
+        """Find the file's functions, each the outermost: one inside another is part of it.
+
+        Returns:
+            The units, in the file's order.
+        """
+        found: list[Unit] = []
         at = 0
         while at < len(self.tokens):
             unit = self.place(at)
-            self.units += [unit] if unit is not None else []
-            at = at + 1 if unit is None else max(unit.stop, at + 1)
-        #: The names of the file's own functions that are in no type.
-        self.plain = {unit.name for unit in self.units if not unit.owner}
+            found += [unit] if unit is not None else []
+            after = at + 1
+            at = after if unit is None else max(unit.stop, after)
+        return found
 
     @abstractmethod
     def code(self, text: str) -> str:
@@ -1136,7 +1276,8 @@ class TokenFile(TokenWalk, ABC):
         Returns:
             Whether a call's closing bracket is right before it.
         """
-        return self.mark(at - 1) == ")"
+        before = at - 1
+        return self.mark(before) == ")"
 
     def lexed(self, code: str, row: int) -> Iterator[tuple[Token, int]]:
         """Read code as tokens: a name, a mark (an operator of more than one character is one mark), or a text
@@ -1193,7 +1334,8 @@ class TokenFile(TokenWalk, ABC):
         Returns:
             Whether it follows a `.` or a `?.`.
         """
-        return self.mark(at - 1) in (".", "?.")
+        before = at - 1
+        return self.mark(before) in (".", "?.")
 
     def starts(self, at: int) -> bool:
         """Say whether a chain of names starts at a token.
@@ -1205,7 +1347,8 @@ class TokenFile(TokenWalk, ABC):
             Whether it is a name that is no member, or a member of what is no name: a text, or what a call or an
             item gives (`"done".write(…)`, `asked(url).then(…)`).
         """
-        apart = self.text(at - 2) is not None or self.mark(at - 2) in CLOSERS
+        earlier = at - 2
+        apart = self.text(earlier) is not None or self.mark(earlier) in CLOSERS
         return self.word(at) is not None and (not self.member(at) or apart)
 
     def past(self, at: int) -> int:
@@ -1262,8 +1405,10 @@ class TokenFile(TokenWalk, ABC):
         """
         names, after = [*([""] if self.member(at) else []), self.word(at) or ""], at + 1
         while True:
-            dot = after + (self.mark(after) in ("!", "?") and self.mark(after + 1) == ".")
-            name = self.word(dot + 1)
+            following = after + 1
+            dot = after + (self.mark(after) in ("!", "?") and self.mark(following) == ".")
+            named = dot + 1
+            name = self.word(named)
             if self.mark(dot) not in (".", "?.") or name is None:
                 return names, after
             names.append(name)
@@ -1281,11 +1426,13 @@ class TokenFile(TokenWalk, ABC):
         while at > 0:
             if self.mark(at) in CLOSERS and at in self.partner:
                 at = self.partner[at]
-                if self.word(at - 1) is None and self.mark(at - 1) not in CLOSERS:
+                before = at - 1
+                if self.word(before) is None and self.mark(before) not in CLOSERS:
                     return at
                 at -= 1
             elif self.word(at) is not None and self.member(at):
-                at -= 2 + (self.mark(at - 2) in ("!", "?"))
+                earlier = at - 2
+                at -= 2 + (self.mark(earlier) in ("!", "?"))
             else:
                 return at if self.word(at) is not None else at + 1
         return 0
@@ -1319,8 +1466,9 @@ class TokenFile(TokenWalk, ABC):
             Each argument's label (Swift's `label: value`; empty for none), the first index of its value, and the
             index after it.
         """
+        after_opened = opened + 1
         found: list[tuple[str, int, int]] = []
-        for first, end in self.pieces(opened + 1, self.partner[opened]):
+        for first, end in self.pieces(after_opened, self.partner[opened]):
             label = self.label(first)
             found.append((label, first + 2 * bool(label), end))
         return found
@@ -1335,17 +1483,20 @@ class TokenFile(TokenWalk, ABC):
             Each parameter's names (its own; every name of one that is taken apart), and each one's label: in
             Swift the name a caller writes, in TypeScript the name itself.
         """
+        after_opened = opened + 1
         names: list[tuple[str, ...]] = []
         labels: list[str] = []
-        for first, end in self.pieces(opened + 1, self.partner[opened]):
+        for first, end in self.pieces(after_opened, self.partner[opened]):
             first += self.mark(first) == "..."
             apart = self.mark(first) in OPENERS and first in self.partner
-            until = self.partner[first] if apart else next(
-                (at for at in range(first, end) if self.mark(at) in (":", "=")), end)
+            marks = [at for at in range(first, end) if self.mark(at) in (":", "=")]
+            until = self.partner[first] if apart else [*marks, end][0]
             words = [word for at in range(first, until) for word in [self.word(at)]
                      if word is not None and word not in SECURITY.not_names]
-            names.append(tuple(words) if apart else tuple(words[-1:]))
-            labels.append("" if apart or not words else words[0])
+            taken = words if apart else words[-1:]
+            label = "" if apart or not words else words[0]
+            names.append(tuple(taken))
+            labels.append(label)
         return tuple(names), tuple(labels)
 
     def headed(self, name: str, at: int, keyword: bool) -> Unit | None:
@@ -1360,7 +1511,9 @@ class TokenFile(TokenWalk, ABC):
         Returns:
             The unit; None when it has no parameters in brackets, or no body.
         """
-        opened = next((each for each in range(at + 1, at + 16) if self.mark(each) in ("(", "{", ";", "=")), None)
+        after_at, reach = at + 1, at + 16
+        marks = [each for each in range(after_at, reach) if self.mark(each) in ("(", "{", ";", "=")]
+        opened = marks[0] if marks else None
         if opened is None or self.mark(opened) != "(" or opened not in self.partner:
             return None
         after = self.partner[opened] + 1
@@ -1384,7 +1537,8 @@ class TokenFile(TokenWalk, ABC):
         owner = self.home(at)
         names, labels = self.parameters(opened) if opened is not None else ((), ())
         name = name or f"@{at}"
-        return Unit(Reading.member(owner, name) if owner else name, owner, names, labels, at, body + 1, self.partner[body], -1)
+        named, inside = Reading.member(owner, name) if owner else name, body + 1
+        return Unit(named, owner, names, labels, at, inside, self.partner[body], -1)
 
     def read(self) -> Reading:
         """Read the file: the code outside any function as one place, and each unit as its own.
@@ -1399,7 +1553,8 @@ class TokenFile(TokenWalk, ABC):
             if unit.arrow >= 0:
                 self.marked(unit.arrow)
             self.span(unit.opened, unit.stop)
-            if not any(self.word(each) == "return" for each in range(unit.opened, unit.stop)):
+            returns = [each for each in range(unit.opened, unit.stop) if self.word(each) == "return"]
+            if not returns:
                 self.found.give(Reading.back(unit.name), self.carried(unit.opened, unit.stop))
             self.unit = self.owner = ""
             at = max(at, unit.stop)
@@ -1415,14 +1570,16 @@ class TokenFile(TokenWalk, ABC):
         """
         for at in range(start, stop):
             mark, word = self.mark(at), self.word(at)
+            before = at - 1
             if mark in ("=", "+=", "??="):
                 self.gives(at, stop)
-            elif mark == ":" and self.turned_off(at, Words.given(self.word(at - 1))):
+            elif mark == ":" and self.turned_off(at, Words.given(self.word(before))):
                 self.site(Act.UNVERIFIED, at, frozenset())
             elif mark:
                 self.marked(at)
             elif word == "return":
-                self.found.give(Reading.back(self.unit), self.carried(at + 1, self.end(at + 1, stop, False)))
+                after = at + 1
+                self.found.give(Reading.back(self.unit), self.carried(after, self.end(after, stop, False)))
             elif word == "for":
                 self.loop(at, stop)
             elif self.starts(at):
@@ -1478,7 +1635,8 @@ class TokenFile(TokenWalk, ABC):
             mark = self.mark(at)
             if mark in (";", ",") or mark in CLOSERS or (braces and mark == "{"):
                 return at
-            before, here = self.at(at - 1), self.at(at)
+            before_at = at - 1
+            before, here = self.at(before_at), self.at(at)
             ended = before[0] is Lexeme.TEXT or before[1] in CLOSERS or (
                 before[0] is Lexeme.WORD and before[1] not in SECURITY.not_names)
             begins = here[0] is Lexeme.TEXT or (here[0] is Lexeme.WORD and here[1] not in (
@@ -1499,9 +1657,12 @@ class TokenFile(TokenWalk, ABC):
             Whether it is texts that fill nothing in (none is followed by the brackets of the code it fills in),
             alone or in a list.
         """
-        plain = [(self.text(at) is not None and self.mark(at + 1) != "(") or self.mark(at) in ("[", "]", ",")
-                 for at in range(start, stop)]
-        return all(plain)
+        for at in range(start, stop):
+            after = at + 1
+            fills_nothing = self.text(at) is not None and self.mark(after) != "("
+            if not fills_nothing and self.mark(at) not in ("[", "]", ","):
+                return False
+        return True
 
     def spelled(self, names: Sequence[str], opened: int) -> list[str]:
         """Spell a chain of names as the words may name it.
@@ -1515,11 +1676,12 @@ class TokenFile(TokenWalk, ABC):
             has more than one; each first with the label of the call's first argument (`Data(contentsOf:`), where
             it has one. Nothing for one name the file gives a function of its own.
         """
+        after_opened = opened + 1
         whole = ".".join([self.bound.get(names[0], names[0]), *names[1:]])
         own = len(names) == 1 and names[0] not in self.bound and names[0] in self.plain
         found = [] if own else [whole, ".".join(names)]
         found += [Words.member(names[-1])] if len(names) > 1 else []
-        label = self.label(opened + 1) if opened >= 0 else ""
+        label = self.label(after_opened) if opened >= 0 else ""
         return [*(f"{each}({label}:" for each in found if label), *found]
 
     def targets(self, names: Sequence[str], at: int) -> tuple[list[Unit], bool]:
@@ -1558,11 +1720,12 @@ class TokenFile(TokenWalk, ABC):
         found: set[str] = set()
         at = start
         while at < stop:
-            before = self.word(at - 1)
-            keyed = self.mark(at - 1) in (")", "]") or (before is not None and before not in SECURITY.not_names)
+            last, after = at - 1, at + 1
+            before = self.word(last)
+            keyed = self.mark(last) in (")", "]") or (before is not None and before not in SECURITY.not_names)
             if self.mark(at) == "[" and at > start and keyed and at in self.partner:
                 at = self.partner[at] + 1
-            elif not self.starts(at) or (self.mark(at + 1) == ":" and self.mark(at - 1) in ("(", ",", "{", "[")):
+            elif not self.starts(at) or (self.mark(after) == ":" and self.mark(last) in ("(", ",", "{", "[")):
                 at += 1
             else:
                 more, at = self.reference(at)
@@ -1584,11 +1747,13 @@ class TokenFile(TokenWalk, ABC):
         names, after = self.chain(at)
         called = self.mark(after) == "(" and after in self.partner
         past = self.partner[after] + 1 if called else after
-        spelled, told = self.spelled(names, after if called else -1), self.words.told
+        opened = after if called else -1
+        spelled, told = self.spelled(names, opened), self.words.told
         mapped = [self.bound.get(names[0], names[0]), *names[1:]]
         parts = [".".join(each[:count]) for each in (mapped, names) for count in range(2, len(names))]
         parts += [Words.member(name) for name in names[1:]]
-        origin = self.words.origin([*spelled, *parts] if called or len(mapped) > 1 or "." in mapped[0] else [])
+        said = [*spelled, *parts] if called or len(mapped) > 1 or "." in mapped[0] else []
+        origin = self.words.origin(said)
         if origin is not None:
             return {origin}, past
         if called and told.cleans.intersection(spelled):
@@ -1613,9 +1778,10 @@ class TokenFile(TokenWalk, ABC):
         if found is not None:
             act, word = found
             handed = pieces if word in told.every else pieces[1:2] if word in told.second else pieces[:1]
-            unbuilt = word in told.unless_written_out and all(self.written(start, stop) for _, start, stop in handed)
-            if not unbuilt:
-                self.site(act, at, frozenset().union(*(self.carried(start, stop) for _, start, stop in handed)))
+            written = [self.written(start, stop) for _, start, stop in handed]
+            held = [self.carried(start, stop) for _, start, stop in handed]
+            if not (word in told.unless_written_out and all(written)):
+                self.site(act, at, frozenset().union(*held))
         for unit in self.targets(names, at)[0]:
             for count, (label, start, stop) in enumerate(pieces):
                 where = unit.labels.index(label) if label and label in unit.labels else count
@@ -1631,21 +1797,23 @@ class TokenFile(TokenWalk, ABC):
             at: The index of the `=`.
             stop: The index the value cannot pass.
         """
+        after, before, earlier = at + 1, at - 1, at - 2
         slots, condition = self.target(at)
-        name, member = self.word(at - 1), self.member(at - 1)
+        name, member = self.word(before), self.member(before)
         spelled = Words.given(Words.member(name)) if member else Words.given(name)
-        found = self.words.act([spelled] if self.word(at - 2) not in ("const", "let", "var") else [])
-        braced = self.mark(at + 1) == "{" and at + 1 in self.partner
-        end = self.partner[at + 1] + 1 if braced else self.end(at + 1, stop, condition)
-        if found is not None and not member and not braced and self.text(at + 1) is not None:
+        said = [spelled] if self.word(earlier) not in ("const", "let", "var") else []
+        found = self.words.act(said)
+        braced = self.mark(after) == "{" and after in self.partner
+        end = self.partner[after] + 1 if braced else self.end(after, stop, condition)
+        if found is not None and not member and not braced and self.text(after) is not None:
             end = at + 2
-        held = self.carried(at + 1, end)
+        held = self.carried(after, end)
         for slot in slots:
             self.found.give(slot, held)
         if self.turned_off(at, spelled):
             self.site(Act.UNVERIFIED, at, frozenset())
         elif found is not None and found[0] is not Act.UNVERIFIED and not (
-                spelled in self.words.told.unless_written_out and self.written(at + 1, end)):
+                spelled in self.words.told.unless_written_out and self.written(after, end)):
             self.site(found[0], at, held)
 
     def turned_off(self, at: int, spelled: str) -> bool:
@@ -1658,7 +1826,8 @@ class TokenFile(TokenWalk, ABC):
         Returns:
             Whether the name is one of `unverified` and the value one of `off`.
         """
-        value = self.word(at + 1) or (self.text(at + 1) or "").strip("\"'`")
+        after = at + 1
+        value = self.word(after) or (self.text(after) or "").strip("\"'`")
         return spelled in self.words.told.unverified and value in self.words.told.off
 
     def target(self, at: int) -> tuple[list[str], bool]:
@@ -1672,22 +1841,24 @@ class TokenFile(TokenWalk, ABC):
             `let`, `const` or `var`, the names declared; with none, the name assigned, or the object whose member
             or item is.
         """
-        back, row = at - 1, self.lines[at]
+        before = at - 1
+        back, row = before, self.lines[at]
         while back >= 0 and at - back < 24:
             if self.mark(back) in CLOSERS and back in self.partner:
                 back = self.partner[back]
                 row = self.lines[back]
             elif self.word(back) in ("let", "const", "var"):
-                apart = self.mark(back + 1) in OPENERS and back + 1 in self.partner
-                until = self.partner[back + 1] if apart else back + 2
-                names = [self.word(each) for each in range(back + 1, until)]
-                condition = self.word(back - 1) in ("if", "guard", "while") or self.mark(back - 1) == ","
+                declared_at, ahead = back + 1, back - 1
+                apart = self.mark(declared_at) in OPENERS and declared_at in self.partner
+                until = self.partner[declared_at] if apart else back + 2
+                names = [self.word(each) for each in range(declared_at, until)]
+                condition = self.word(ahead) in ("if", "guard", "while") or self.mark(ahead) == ","
                 declared = [name for name in names if name is not None and name not in SECURITY.not_names]
                 return [self.local(name, at) for name in declared], condition
             elif self.mark(back) in (";", "{", "(", "=", ",", "=>") or self.lines[back] < row:
                 break
             back -= 1
-        first = self.start(at - 1)
+        first = self.start(before)
         names = self.chain(first)[0] if self.word(first) is not None else []
         return sorted(self.subject(names, at)) if names else [], False
 
@@ -1707,7 +1878,8 @@ class TokenFile(TokenWalk, ABC):
                 if self.mark(back) in (";", "{", "=", "=>"):
                     return
                 back = self.partner[back] - 1 if self.mark(back) in CLOSERS and back in self.partner else back - 1
-            held = self.carried(self.start(back - 1), back) if back > 0 else frozenset()
+            before_back = back - 1
+            held = self.carried(self.start(before_back), back) if back > 0 else frozenset()
         for name in names:
             self.found.give(Reading.local(self.unit, name), held)
 
@@ -1718,15 +1890,17 @@ class TokenFile(TokenWalk, ABC):
             at: The index of the `for`.
             stop: The index the loop's head cannot pass.
         """
-        bracketed = self.mark(at + 1) == "(" and at + 1 in self.partner
-        end = self.partner[at + 1] if bracketed else next(
-            (each for each in range(at + 1, stop) if self.mark(each) == "{"), stop)
-        cut = next((each for each in range(at + 1, end) if self.word(each) in ("of", "in")), None)
-        if cut is not None:
-            names = [self.word(each) for each in range(at + 1, cut)]
+        after = at + 1
+        bracketed = self.mark(after) == "(" and after in self.partner
+        braces = [each for each in range(after, stop) if self.mark(each) == "{"]
+        end = self.partner[after] if bracketed else [*braces, stop][0]
+        cuts = [each for each in range(after, end) if self.word(each) in ("of", "in")]
+        for cut in cuts[:1]:
+            over = cut + 1
+            names = [self.word(each) for each in range(after, cut)]
             for name in names:
                 if name is not None and name not in SECURITY.not_names:
-                    self.found.give(self.local(name, at), self.carried(cut + 1, end))
+                    self.found.give(self.local(name, at), self.carried(over, end))
 
     def site(self, act: Act, at: int, held: Held) -> None:
         """Note a site.
@@ -1770,13 +1944,14 @@ class TypeScriptFile(TokenFile):
         bound = {local: f"{self.module(spec)}.{name}" for local, (spec, name) in surface.imports.items()}
         bound |= {local: self.module(spec) for local, spec in surface.namespaces.items()}
         for at in range(len(self.tokens)):
-            name, spec = self.word(at + 1), self.text(at + 3)
-            if self.word(at) == "import" and name and self.word(at + 2) == "from" and spec:
+            earlier, before, after, second, third = at - 2, at - 1, at + 1, at + 2, at + 3
+            name, spec = self.word(after), self.text(third)
+            if self.word(at) == "import" and name and self.word(second) == "from" and spec:
                 bound[name] = self.module(spec)
-            name, spec = self.word(at - 2), self.text(at + 2)
-            if self.word(at) == "require" and self.mark(at - 1) == "=" and spec:
-                opened = self.partner.get(at - 2, at - 2)
-                taken = {self.word(each): f"{self.module(spec)}.{self.word(each)}" for each in range(opened, at - 2)}
+            name, spec = self.word(earlier), self.text(second)
+            if self.word(at) == "require" and self.mark(before) == "=" and spec:
+                opened = self.partner.get(earlier, earlier)
+                taken = {self.word(each): f"{self.module(spec)}.{self.word(each)}" for each in range(opened, earlier)}
                 bound |= {name: self.module(spec)} if name else {local: to for local, to in taken.items() if local}
         return bound
 
@@ -1812,18 +1987,21 @@ class TypeScriptFile(TokenFile):
         Returns:
             The unit; None when no function with a body starts there.
         """
+        after, before = at + 1, at - 1
         word = self.word(at)
         if self.mark(at) == "=>":
             return self.arrow(at)
         if word is None or self.member(at):
             return None
         keyword = word == "function"
-        shaped = self.mark(at + 1) == "(" and word not in SECURITY.not_names and self.word(at - 1) not in (
+        shaped = self.mark(after) == "(" and word not in SECURITY.not_names and self.word(before) not in (
             "new", "function")
         if not keyword and not shaped:
             return None
-        named = word if shaped else self.word(at + 1 + (self.mark(at + 1) == "*"))
-        return self.headed(named or self.assigned(at), at, keyword)
+        named_at = after + (self.mark(after) == "*")
+        named = word if shaped else self.word(named_at)
+        name = named or self.assigned(at)
+        return self.headed(name, at, keyword)
 
     def arrow(self, at: int) -> Unit | None:
         """Read the arrow function whose `=>` is at a token.
@@ -1834,13 +2012,15 @@ class TypeScriptFile(TokenFile):
         Returns:
             The unit: its body the braces after the `=>`, or the expression after it.
         """
+        after = at + 1
         first = self.opens(at)
-        braced = self.mark(at + 1) == "{" and at + 1 in self.partner
-        stop = self.partner[at + 1] if braced else self.end(at + 1, len(self.tokens), False)
+        braced = self.mark(after) == "{" and after in self.partner
+        stop = self.partner[after] if braced else self.end(after, len(self.tokens), False)
         names = self.parameters(first)[0] if self.mark(first) == "(" else ((self.word(first) or "",),)
         owner = self.home(first)
         name = self.assigned(first) or f"@{at}"
-        return Unit(Reading.member(owner, name) if owner else name, owner, names, (), first, at + 1 + braced, stop, at)
+        named, inside = Reading.member(owner, name) if owner else name, after + braced
+        return Unit(named, owner, names, (), first, inside, stop, at)
 
     def opens(self, arrow: int) -> int:
         """Find where the parameters of an arrow function start.
@@ -1851,12 +2031,13 @@ class TypeScriptFile(TokenFile):
         Returns:
             The index of the `(` that opens them, of the one name there is without brackets, or of the `=>` itself.
         """
-        if self.mark(arrow - 1) == ")" and arrow - 1 in self.partner:
-            return self.partner[arrow - 1]
-        typed = self.word(arrow - 1) is not None and self.mark(arrow - 2) == ":" and self.mark(arrow - 3) == ")"
-        if typed and arrow - 3 in self.partner:
-            return self.partner[arrow - 3]
-        return arrow - 1 if self.word(arrow - 1) is not None else arrow
+        before, earlier, third = arrow - 1, arrow - 2, arrow - 3
+        if self.mark(before) == ")" and before in self.partner:
+            return self.partner[before]
+        typed = self.word(before) is not None and self.mark(earlier) == ":" and self.mark(third) == ")"
+        if typed and third in self.partner:
+            return self.partner[third]
+        return before if self.word(before) is not None else arrow
 
     def assigned(self, at: int) -> str:
         """Name a function by what it is assigned to.
@@ -1868,15 +2049,18 @@ class TypeScriptFile(TokenFile):
             The name declared in front of it (`const run = (…) =>`, `const run: Handler = …`), or the name before
             the `=` or the `:` in front of it (`run: function`); empty when there is none.
         """
-        before = at - 1 - (self.word(at - 1) == "async")
+        last = at - 1
+        before = last - (self.word(last) == "async")
         if self.mark(before) not in ("=", ":"):
             return ""
-        each = before - 1
-        while each > max(before - 12, 0) and self.mark(each) not in (";", "{", "}", ")", "="):
-            if self.word(each - 1) in ("const", "let", "var"):
+        named, furthest = before - 1, before - 12
+        each = named
+        while each > max(furthest, 0) and self.mark(each) not in (";", "{", "}", ")", "="):
+            declares = each - 1
+            if self.word(declares) in ("const", "let", "var"):
                 return self.word(each) or ""
             each -= 1
-        return self.word(before - 1) or ""
+        return self.word(named) or ""
 
     def marked(self, at: int) -> None:
         """Read a `=>`: the parameters of an arrow function handed to a call are given what that call carries.
@@ -1887,7 +2071,10 @@ class TypeScriptFile(TokenFile):
         if self.mark(at) == "=>":
             first = self.opens(at)
             names = self.parameters(first)[0] if self.mark(first) == "(" else ((self.word(first) or "",),)
-            self.handed(first - (self.word(first - 1) == "async"), [name for group in names for name in group])
+            before = first - 1
+            start = first - (self.word(before) == "async")
+            flat = [name for group in names for name in group]
+            self.handed(start, flat)
 
 
 class SwiftFile(TokenFile):
@@ -1928,7 +2115,8 @@ class SwiftFile(TokenFile):
         Returns:
             The name before a `:` there; empty for an argument with none.
         """
-        return (self.word(at) or "") if self.mark(at + 1) == ":" else ""
+        after = at + 1
+        return (self.word(at) or "") if self.mark(after) == ":" else ""
 
     def place(self, at: int) -> Unit | None:
         """Find the function that starts at a token.
@@ -1939,14 +2127,17 @@ class SwiftFile(TokenFile):
         Returns:
             The unit of a `func`, an `init` or a computed property; None when none with a body starts there.
         """
+        after, second, third = at + 1, at + 2, at + 3
+        named = self.word(after) or ""
         word = self.word(at)
         if word is None or self.member(at):
             return None
-        if word == "var" and self.mark(at + 2) == ":":
-            return self.unit_of(self.word(at + 1) or "", at, None, self.body(at + 3))
+        if word == "var" and self.mark(second) == ":":
+            return self.unit_of(named, at, None, self.body(third))
         if word not in ("func", "init"):
             return None
-        return self.headed(word if word == "init" else self.word(at + 1) or "", at, True)
+        name = word if word == "init" else named
+        return self.headed(name, at, True)
 
     def marked(self, at: int) -> None:
         """Read a `{` that opens a closure (`{ data, answer in`): its parameters are given what the call it is
@@ -1956,16 +2147,21 @@ class SwiftFile(TokenFile):
         Args:
             at: The mark's index.
         """
+        after, second, reach = at + 1, at + 2, at + 12
         if self.mark(at) == "{":
             first = at + 1
             first = self.partner[first] + 1 if self.mark(first) == "[" and first in self.partner else first
-            head = next((each for each in range(first, first + 16) if self.word(each) in ("in", "for") or self.mark(
-                each) not in ("", ",", "(", ")", ":", "?", "-", ">", "[", "]", ".")), first)
-            names = [self.word(each) for each in range(first, head)]
+            reach_first = first + 16
+            ends = [each for each in range(first, reach_first) if self.word(each) in ("in", "for") or self.mark(
+                each) not in ("", ",", "(", ")", ":", "?", "-", ">", "[", "]", ".")]
+            head = [*ends, first][0]
+            words = [self.word(each) for each in range(first, head)]
+            names = [name for name in words if name is not None and name not in SECURITY.not_names]
             if self.word(head) == "in":
-                self.handed(at, [name for name in names if name is not None and name not in SECURITY.not_names])
-        elif self.mark(at) == "@" and self.word(at + 1) in SECURITY.command_line_wrappers:
-            names = [self.word(each + 1) for each in range(at + 2, at + 12) if self.word(each) == "var"]
+                self.handed(at, names)
+        elif self.mark(at) == "@" and self.word(after) in SECURITY.command_line_wrappers:
+            declared = [each + 1 for each in range(second, reach) if self.word(each) == "var"]
+            names = [self.word(each) for each in declared]
             for name in filter(None, names[:1]):
                 self.found.give(self.local(name, at), [Origin.COMMAND_LINE])
 
@@ -1979,7 +2175,8 @@ class SwiftFile(TokenFile):
             Whether a call's closing bracket is right before it, or a name is and it is a closure: Swift's
             trailing closure (`orders.forEach { order in`).
         """
-        return super().follows(at) or (self.word(at - 1) is not None and self.mark(at) == "{")
+        before = at - 1
+        return super().follows(at) or (self.word(before) is not None and self.mark(at) == "{")
 
 
 class Files(ABC):
@@ -2022,8 +2219,8 @@ class PythonFiles(Files):
         Returns:
             What each file that parses holds.
         """
-        reader = PythonReader({path: tree.texts[path] for path in tree.trees}, (*tree.import_roots(), "."),
-                              parsed=dict(tree.trees))
+        texts = {path: tree.texts[path] for path in tree.trees}
+        reader = PythonReader(texts, (*tree.import_roots(), "."), parsed=dict(tree.trees))
         for path in self.paths(tree):
             if path in tree.trees:
                 yield PythonFile(path, tree.trees[path], reader).read()
@@ -2088,21 +2285,49 @@ class SecurityArea(Area):
             for read in READERS[language].read(tree):
                 sites += sorted(read.sites)
                 flows += sorted(read.flows())
-        places = sorted({(site.path, site.place, site.act) for site in sites})
-        out = [self.measured(f"{self.name}.flows_from_{origin}",
-                             Counter(flow.path for flow in flows if flow.origin is origin), NOT_JUDGED)
-               for origin in Origin]
+        return [*self.started(flows), *self.grouped(sites, flows)]
+
+    def started(self, flows: Sequence[Flow]) -> list[Measured]:
+        """Count the flows by where they start.
+
+        Args:
+            flows: Every flow of the tree.
+
+        Returns:
+            `security.flows_from_<origin>` for each origin, never judged.
+        """
+        out: list[Measured] = []
+        for origin in Origin:
+            name = f"{self.name}.flows_from_{origin}"
+            paths = [flow.path for flow in flows if flow.origin is origin]
+            out.append(self.measured(name, Counter(paths), NOT_JUDGED))
+        return out
+
+    def grouped(self, sites: Sequence[Site], flows: Sequence[Flow]) -> list[Measured]:
+        """Count the sites, the places and the flows of each act, and of each language.
+
+        Args:
+            sites: Every site of the tree.
+            flows: Every flow of the tree.
+
+        Returns:
+            `security.<act>_<number>` for each act, and `security.<language>.<number>` for each language's share of
+            all the acts. An act that is handed nothing has no flows to count.
+        """
+        placed = {(site.path, site.place, site.act) for site in sites}
+        out: list[Measured] = []
         for group, acts in [*((act, [act]) for act in Act), *((language, list(Act)) for language in Language)]:
             whole = isinstance(group, Act)
             spoken = f"{self.name}.{group}_" if whole else f"{self.name}.{group}."
             counted = {
                 Number.SITES: [site.path for site in sites if site.act in acts],
-                Number.PLACES: [path for path, _, act in places if act in acts],
+                Number.PLACES: [path for path, _, act in sorted(placed) if act in acts],
                 Number.FLOWS: [flow.path for flow in flows if flow.act in acts]}
             for number, paths in counted.items():
-                held = Counter(path for path in paths if whole or Language.measured(path) is group)
+                name = f"{spoken}{number}"
+                mine = [path for path in paths if whole or Language.measured(path) is group]
                 if group is not Act.UNVERIFIED or number is not Number.FLOWS:
-                    out.append(self.measured(f"{spoken}{number}", held, number.metric))
+                    out.append(self.measured(name, Counter(mine), number.metric))
         return out
 
 
