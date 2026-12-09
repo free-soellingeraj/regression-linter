@@ -8,6 +8,10 @@ The regression linter is a CI tool that helps solve shotgun surgery and concept 
 ### Analysis of PR impact using Regression Metrics
 <img width="438" height="491" alt="Analysis of PR impact using Regression Metrics" src="https://github.com/user-attachments/assets/c85bc193-3a5b-4a1b-adb3-4f8c02221620" />
 
+### Automatically solving a case of concept duplication 
+<img width="896" height="252" alt="Automatically solving a case of concept duplication" src="https://github.com/user-attachments/assets/d3299213-0343-4da8-a4fe-df9e5a7cc13f" />
+
+
 ## Install
 
 The package is installed from this repository by commit; it is not on PyPI. It needs Python 3.11 or newer and git.
