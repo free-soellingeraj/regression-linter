@@ -8,7 +8,7 @@
     "quality/audit_verdict.py": 4,
     "quality/change_profile.py": 32,
     "quality/change_spread.py": 124,
-    "quality/column_audit.py": 91,
+    "quality/column_audit.py": 98,
     "quality/counts/__init__.py": 16,
     "quality/counts/annotations.py": 3,
     "quality/counts/coupling.py": 4,
@@ -60,7 +60,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1707
+   "total": 1714
   },
   {
    "files": {
@@ -1612,7 +1612,6 @@
   {
    "files": {
     "quality/audit_verdict.py": 11,
-    "quality/column_audit.py": 1,
     "quality/node_image_check.py": 15,
     "quality/ways_in.py": 6
    },
@@ -1624,7 +1623,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.text_key_reads",
-   "total": 33
+   "total": 32
   },
   {
    "files": {
@@ -1654,7 +1653,7 @@
     "quality/annotation_ratchet.py": 5,
     "quality/audit_verdict.py": 4,
     "quality/change_spread.py": 91,
-    "quality/column_audit.py": 69,
+    "quality/column_audit.py": 66,
     "quality/coupling_metrics.py": 106,
     "quality/minimum_shape.py": 48,
     "quality/models_layout.py": 24,
@@ -1682,7 +1681,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.undocumented_arguments",
-   "total": 812
+   "total": 809
   },
   {
    "files": {},
