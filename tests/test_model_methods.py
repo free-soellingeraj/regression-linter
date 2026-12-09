@@ -1,14 +1,16 @@
-"""The methods of a pydantic model that pydantic does not run, on a made-up shop: which classes are read, which
-methods are pydantic's own, each kind, and the metrics the structure part reports them as."""
+"""The methods of a data model that nothing runs for the model, on a made-up shop in each language: which types are
+read as data models (pydantic's in Python, a model library's in TypeScript, a coded or stored type in Swift), which
+methods are the framework's or the language's own, each kind, and the metrics the structure part reports them as."""
 from __future__ import annotations
 
 import pathlib
 import subprocess
 
-from quality.structure_ratchet import MethodKind, ModelMethods, Population, Source
+from quality.structure_ratchet import MODELS, MethodKind, ModelMethods, Population, Source
 from quality.table import Application, Structure
 from regression_linter.data import build
-from regression_linter.metrics import Better
+from regression_linter.metrics import CLEAN_CODE, Better
+from regression_linter.readers.languages import Language
 
 BASE = '''"""What every stored row is."""
 from pydantic import BaseModel
@@ -168,5 +170,191 @@ def test_the_structure_part_reports_the_whole_judged_and_each_kind_beside_it(tmp
     whole = methods["structure.model_methods"]
     assert whole.files == {"shop/orders.py": 9}
     assert whole.metric.better is Better.LOWER
+    assert whole.metric.source == CLEAN_CODE
     assert "a class of its own" in whole.metric.advice and "mixin" in whole.metric.not_a_fix
     assert methods["structure.model_methods.classmethod"].metric.better is Better.NEITHER
+
+
+DTO = '''import { IsInt, IsString } from "class-validator";
+import { Expose, Type } from "class-transformer";
+import * as orm from "typeorm";
+import { Injectable } from "@nestjs/common";
+
+export class OrderDto {
+  @IsInt()
+  number: number;
+
+  @IsString()
+  readonly carrier: string = "post";
+
+  @Type(() => Line)
+  lines: Line[] = [];
+
+  onSent = (order: OrderDto) => { this.count += 1; };
+
+  constructor(number: number) { this.number = number; }
+
+  @Expose()
+  get label(): string { return `#${this.number}`; }
+
+  get first(): Line { return this.lines[0]; }
+  set first(line: Line) { this.lines[0] = line; }
+
+  card(): string {
+    return String(this.number);
+  }
+
+  async sent<T>(to: T): Promise<{ ok: boolean }> {
+    return { ok: true };
+  }
+
+  static of(row: Row): OrderDto { return new OrderDto(row.number); }
+
+  toJSON() { return { number: this.number }; }
+
+  parse(text: string): number;
+  parse(text: any): number { return Number(text); }
+}
+
+@orm.Entity()
+export class Stored {
+  @orm.Column() name: string;
+
+  @orm.BeforeInsert()
+  stamp() { this.name = this.name.trim(); }
+
+  key(): string { return this.name; }
+}
+
+export class Late extends OrderDto {
+  days(): number { return 3; }
+}
+
+@Injectable()
+export class Sender {
+  send(order: OrderDto): void {}
+}
+
+export class Plain {
+  card(): string { return ""; }
+}
+
+export interface Shape { id: string; total(): number }
+'''
+
+#: Each method of the TypeScript module's data models that no library and no JavaScript runs, with its line. Not
+#: among them: the constructor, `toJSON`, an accessor class-transformer exposes, a method TypeORM runs before an
+#: insert, a property that holds a function, an overload's signature, and the classes no model library decorates.
+DTO_COUNTED = [
+    ("OrderDto.first", 23, MethodKind.PROPERTY), ("OrderDto.first", 24, MethodKind.PROPERTY),
+    ("OrderDto.card", 26, MethodKind.METHOD), ("OrderDto.sent", 30, MethodKind.METHOD),
+    ("OrderDto.of", 34, MethodKind.STATICMETHOD), ("OrderDto.parse", 39, MethodKind.METHOD),
+    ("Stored.key", 49, MethodKind.METHOD),
+    ("Late.days", 53, MethodKind.METHOD),            # a model by the class it extends
+]
+
+ORDER = '''import Foundation
+import SwiftData
+
+struct Order: Codable, Identifiable {
+    var number: Int
+    var lines: [String] = []
+    var seen: Int = 0 { didSet { print(seen) } }
+    enum CodingKeys: String, CodingKey { case number, lines }
+
+    init(from decoder: Decoder) throws { number = 0 }
+    func encode(to encoder: Encoder) throws {}
+    func hash(into hasher: inout Hasher) {}
+    static func == (left: Order, right: Order) -> Bool { left.number == right.number }
+    var description: String { "order" }
+
+    var total: Int { lines.count }
+    func card() -> String { String(number) }
+    mutating func add(_ line: String) { lines.append(line) }
+    static func parsed(_ text: String) -> Order? { nil }
+    subscript(index: Int) -> String { lines[index] }
+
+    struct Line: Decodable {
+        var text: String
+        func shout() -> String { text.uppercased() }
+    }
+}
+
+protocol Payload: Encodable {
+    func size() -> Int
+}
+
+struct Receipt: Payload {
+    func size() -> Int { 1 }
+}
+
+@Model
+final class Trip {
+    var name: String
+    init(name: String) { self.name = name }
+    class func sample() -> Trip { Trip(name: "") }
+}
+
+struct Plain {
+    func card() -> String { "" }
+}
+'''
+
+LATE = '''extension Order {
+    func late() -> Bool { false }
+}
+
+extension Plain {
+    func other() {}
+}
+'''
+
+#: Each method of the Swift modules' data models that neither Swift nor its coder runs, with its line. Not among
+#: them: an initializer, a subscript, `encode(to:)`, `hash(into:)`, an operator, `description`, a stored property
+#: with an observer, what a protocol only names, and the type that is coded from nothing.
+ORDER_COUNTED = [
+    ("Order.total", 16, MethodKind.PROPERTY), ("Order.card", 17, MethodKind.METHOD),
+    ("Order.add", 18, MethodKind.METHOD), ("Order.parsed", 19, MethodKind.STATICMETHOD),
+    ("Line.shout", 24, MethodKind.METHOD),           # a nested type that is a model itself
+    ("Receipt.size", 33, MethodKind.METHOD),         # a model by a protocol that is `Encodable`
+    ("Trip.sample", 40, MethodKind.CLASSMETHOD),     # SwiftData's `@Model`
+]
+
+
+def carried(language: Language, files: dict[str, str]) -> list[tuple[str, str, int, MethodKind]]:
+    application = Application(name=".", root=".")
+    sources = [Source(path=path, text=text, application=application) for path, text in files.items()]
+    held = Population(sources=tuple(sources), structure=Structure(applications=(application,)))
+    found = MODELS[language].carried(sources, held)
+    return [(each.source.path, f"{each.model}.{each.method}", each.line, each.kind) for each in found]
+
+
+def test_typescript_counts_the_methods_of_a_class_a_model_library_decorates() -> None:
+    found = carried(Language.TYPESCRIPT, {"web/order.dto.ts": DTO})
+    assert found == [("web/order.dto.ts", *each) for each in DTO_COUNTED]
+
+
+def test_swift_counts_the_methods_of_a_type_that_is_coded_or_stored() -> None:
+    found = carried(Language.SWIFT, {"app/Order.swift": ORDER})
+    assert found == [("app/Order.swift", *each) for each in ORDER_COUNTED]
+
+
+def test_a_swift_extension_of_a_model_in_another_file_is_the_models_own() -> None:
+    found = carried(Language.SWIFT, {"app/Order.swift": ORDER, "app/Order+Late.swift": LATE})
+    assert found[len(ORDER_COUNTED):] == [("app/Order+Late.swift", "Order.late", 2, MethodKind.METHOD)]
+
+
+def test_every_language_the_package_measures_has_a_reader() -> None:
+    assert set(MODELS) == set(Language)
+
+
+def test_one_number_holds_every_language(tmp_path: pathlib.Path) -> None:
+    files = {**FILES, "web/order.dto.ts": DTO, "app/Order.swift": ORDER}
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    whole = {each.name: each for each in build(tmp_path, "structure").metrics}["structure.model_methods"]
+    assert whole.files == {
+        "shop/orders.py": 9, "web/order.dto.ts": len(DTO_COUNTED), "app/Order.swift": len(ORDER_COUNTED)}

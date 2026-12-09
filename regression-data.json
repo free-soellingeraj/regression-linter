@@ -1,5 +1,5 @@
 {
- "files": 54,
+ "files": 52,
  "metrics": [
   {
    "files": {
@@ -35,7 +35,7 @@
     "quality/representation_count.py": 124,
     "quality/stdlib_logger_ratchet.py": 2,
     "quality/stored_members.py": 80,
-    "quality/structure_ratchet.py": 174,
+    "quality/structure_ratchet.py": 209,
     "quality/table.py": 12,
     "quality/type_variables.py": 13,
     "quality/vault_protocol.py": 14,
@@ -59,7 +59,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1531
+   "total": 1566
   },
   {
    "files": {
@@ -241,7 +241,7 @@
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 7,
     "quality/stored_members.py": 10,
-    "quality/structure_ratchet.py": 7,
+    "quality/structure_ratchet.py": 10,
     "quality/table.py": 10,
     "quality/type_variables.py": 3,
     "quality/vault_protocol.py": 4,
@@ -261,7 +261,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 171
+   "total": 174
   },
   {
    "files": {},
@@ -368,7 +368,7 @@
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 7,
     "quality/stored_members.py": 10,
-    "quality/structure_ratchet.py": 7,
+    "quality/structure_ratchet.py": 10,
     "quality/table.py": 10,
     "quality/type_variables.py": 3,
     "quality/vault_protocol.py": 4,
@@ -388,7 +388,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 171
+   "total": 174
   },
   {
    "files": {},
@@ -585,7 +585,7 @@
     "quality/regex_ratchet.py": 5,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 46,
-    "quality/structure_ratchet.py": 9,
+    "quality/structure_ratchet.py": 3,
     "quality/table.py": 8,
     "quality/type_variables.py": 17,
     "quality/vault_protocol.py": 13,
@@ -607,7 +607,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.calculations_in_calls",
-   "total": 883
+   "total": 877
   },
   {
    "files": {
@@ -633,12 +633,12 @@
     "quality/regex_ratchet.py": 1,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 7,
-    "quality/structure_ratchet.py": 114,
+    "quality/structure_ratchet.py": 38,
     "quality/table.py": 1,
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
-    "regression_linter/metrics.py": 10,
+    "regression_linter/metrics.py": 11,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2
@@ -651,7 +651,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 370
+   "total": 295
   },
   {
    "files": {
@@ -703,7 +703,7 @@
     "quality/public_docs_ready.py": 21,
     "quality/regex_ratchet.py": 108,
     "quality/stdlib_logger_ratchet.py": 24,
-    "quality/structure_ratchet.py": 30,
+    "quality/structure_ratchet.py": 10,
     "regression_linter/__main__.py": 29,
     "regression_linter/data.py": 38
    },
@@ -715,7 +715,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.free_function_lines",
-   "total": 642
+   "total": 622
   },
   {
    "files": {},
@@ -765,16 +765,16 @@
     "quality/representation_count.py": 2,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 12,
-    "quality/structure_ratchet.py": 114,
+    "quality/structure_ratchet.py": 38,
     "quality/table.py": 1,
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 5,
-    "regression_linter/metrics.py": 10,
+    "regression_linter/metrics.py": 11,
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 83
+    "regression_linter/settings.py": 96
    },
    "metric": {
     "advice": "write a literal one place reads where it is read; make a key a typed model's field, a name the code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or a value several places read",
@@ -784,7 +784,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants",
-   "total": 455
+   "total": 393
   },
   {
    "files": {
@@ -795,13 +795,13 @@
     "quality/node_image_check.py": 1,
     "quality/pii_pipe.py": 34,
     "quality/public_docs_ready.py": 2,
-    "quality/structure_ratchet.py": 3,
+    "quality/structure_ratchet.py": 1,
     "quality/type_variables.py": 1,
     "quality/vault_protocol.py": 1,
     "quality/ways_in.py": 2,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 2,
-    "regression_linter/settings.py": 48
+    "regression_linter/settings.py": 57
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -811,7 +811,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 126
+   "total": 133
   },
   {
    "files": {
@@ -851,16 +851,16 @@
     "quality/representation_count.py": 2,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 12,
-    "quality/structure_ratchet.py": 111,
+    "quality/structure_ratchet.py": 37,
     "quality/table.py": 1,
     "quality/type_variables.py": 1,
     "quality/vault_protocol.py": 3,
     "quality/ways_in.py": 2,
-    "regression_linter/metrics.py": 10,
+    "regression_linter/metrics.py": 11,
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 16
+    "regression_linter/settings.py": 20
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -870,7 +870,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 298
+   "total": 229
   },
   {
    "files": {
@@ -925,7 +925,7 @@
     "quality/pii_pipe.py": 15,
     "quality/representation_count.py": 20,
     "quality/stored_members.py": 10,
-    "quality/structure_ratchet.py": 99,
+    "quality/structure_ratchet.py": 33,
     "quality/table.py": 11,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 1,
@@ -933,14 +933,14 @@
     "regression_linter/settings.py": 3
    },
    "metric": {
-    "advice": "keep the model to its fields and to what pydantic runs on them (validators, serializers); put the method on a class of its own, in a module of its own, that is handed the model",
+    "advice": "keep the model to its fields and to what its framework runs on them (validators, serializers, coding); put the method on a class of its own, in a module of its own, that is handed the model",
     "antipattern": null,
     "better": "lower",
-    "not_a_fix": "a function at module level beside the model; a mixin or a plain base class the model inherits the method from; a pydantic decorator on a method that validates and serializes nothing; a dunder that does the same work; or turning the model into a dataclass or a NamedTuple that keeps the method",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "not_a_fix": "a function at module level beside the model; a mixin or a plain base class the model inherits the method from; a framework's decorator on a method that validates and serializes nothing; a dunder that does the same work; or turning the model into a dataclass, a NamedTuple or a plain class that keeps the method",
+    "source": "Martin, \"Clean Code: A Handbook of Agile Software Craftsmanship\" (2008), chapter 6, \"Objects and Data Structures\": a class that is half object and half data structure is a hybrid, to be avoided"
    },
    "name": "structure.model_methods",
-   "total": 268
+   "total": 202
   },
   {
    "files": {
@@ -980,7 +980,7 @@
     "quality/pii_pipe.py": 5,
     "quality/representation_count.py": 10,
     "quality/stored_members.py": 9,
-    "quality/structure_ratchet.py": 45,
+    "quality/structure_ratchet.py": 15,
     "quality/table.py": 2,
     "regression_linter/config.py": 1
    },
@@ -992,7 +992,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.method",
-   "total": 144
+   "total": 114
   },
   {
    "files": {
@@ -1006,7 +1006,7 @@
     "quality/pii_pipe.py": 5,
     "quality/representation_count.py": 4,
     "quality/stored_members.py": 1,
-    "quality/structure_ratchet.py": 51,
+    "quality/structure_ratchet.py": 17,
     "quality/table.py": 6,
     "quality/vault_protocol.py": 1,
     "quality/ways_in.py": 1,
@@ -1020,7 +1020,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.property",
-   "total": 87
+   "total": 53
   },
   {
    "files": {
@@ -1030,7 +1030,7 @@
     "quality/made_of.py": 1,
     "quality/pii_pipe.py": 1,
     "quality/representation_count.py": 3,
-    "quality/structure_ratchet.py": 3,
+    "quality/structure_ratchet.py": 1,
     "quality/table.py": 2,
     "quality/vault_protocol.py": 1
    },
@@ -1042,14 +1042,13 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.staticmethod",
-   "total": 17
+   "total": 15
   },
   {
    "files": {
     "quality/minimum_shape.py": 2,
     "quality/node_image_check.py": 2,
     "quality/pii_pipe.py": 16,
-    "quality/structure_ratchet.py": 111,
     "quality/ways_in.py": 1
    },
    "metric": {
@@ -1060,7 +1059,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.repeated_constants",
-   "total": 132
+   "total": 21
   },
   {
    "files": {
@@ -1068,8 +1067,7 @@
     "quality/minimum_shape.py": 6,
     "quality/pii_pipe.py": 4,
     "quality/regex_ratchet.py": 1,
-    "quality/stored_members.py": 1,
-    "quality/structure_ratchet.py": 9
+    "quality/stored_members.py": 1
    },
    "metric": {
     "advice": "give the default in one place: the field of the settings model, or the one function that takes the value from outside (the command, the route); every function below it takes the value as a required argument",
@@ -1079,7 +1077,7 @@
     "source": "Thomas and Hunt, \"The Pragmatic Programmer\", 20th Anniversary Edition (2019; first published 1999), Topic 9, \"DRY—The Evils of Duplication\": every piece of a system's knowledge has one authoritative, unambiguous representation, database schemas included"
    },
    "name": "structure.repeated_defaults",
-   "total": 24
+   "total": 15
   },
   {
    "files": {
@@ -1105,7 +1103,7 @@
     "quality/representation_count.py": 46,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 47,
-    "quality/structure_ratchet.py": 114,
+    "quality/structure_ratchet.py": 38,
     "quality/table.py": 3,
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 18,
@@ -1127,7 +1125,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 685
+   "total": 609
   },
   {
    "files": {
@@ -1155,7 +1153,7 @@
     "quality/pii_pipe.py": 10,
     "quality/representation_count.py": 1,
     "quality/stored_members.py": 5,
-    "quality/structure_ratchet.py": 3,
+    "quality/structure_ratchet.py": 1,
     "quality/table.py": 1,
     "quality/ways_in.py": 1
    },
@@ -1167,7 +1165,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.text_keyed_dictionaries",
-   "total": 44
+   "total": 42
   },
   {
    "files": {
@@ -1184,7 +1182,7 @@
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 8,
     "quality/stored_members.py": 62,
-    "quality/structure_ratchet.py": 129,
+    "quality/structure_ratchet.py": 43,
     "quality/type_variables.py": 7,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 20,
@@ -1202,7 +1200,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.undocumented_arguments",
-   "total": 898
+   "total": 812
   },
   {
    "files": {},
