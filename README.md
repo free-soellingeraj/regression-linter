@@ -1,6 +1,6 @@
 # Regression Linter
 
-Tracking and solving AI coding agents' biggest anti-patterns the chill way.  Traditional linters and CI tools operate by listing out problems, and they're lagging state of the art research in how to write clean code, especially how to write clean code with AI.  This library works backwards from anti-patterns identified using Claude Code Fable 5.2 for coding on a large project.  It keeps track of anti-patterns and attempts to quantify metrics so now each pull request is described by a statistical profile designed to clean up code.  
+Tracking and solving AI coding agents' biggest anti-patterns the chill way.  Traditional linters and CI tools operate by listing out problems which causes AIs to go crazy fixing problems.  Also, linters are lagging state of the art research in how to write clean code, especially how to write clean code with AI.  This library works backwards from anti-patterns identified using Claude Code Fable 5.2 for coding on a large project.  It keeps track of anti-patterns and attempts to quantify metrics so now each pull request is described by a statistical profile designed to clean up code.  
 
 So what you should see is your code begins to slowly evolve, in a "clean as you go manner".
 
