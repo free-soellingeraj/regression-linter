@@ -8,7 +8,7 @@
     "quality/audit_verdict.py": 4,
     "quality/change_profile.py": 32,
     "quality/change_spread.py": 124,
-    "quality/column_audit.py": 91,
+    "quality/column_audit.py": 98,
     "quality/counts/__init__.py": 16,
     "quality/counts/annotations.py": 3,
     "quality/counts/coupling.py": 4,
@@ -60,7 +60,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1740
+   "total": 1747
   },
   {
    "files": {
@@ -1612,7 +1612,6 @@
   {
    "files": {
     "quality/audit_verdict.py": 11,
-    "quality/column_audit.py": 1,
     "quality/node_image_check.py": 15,
     "quality/ways_in.py": 6
    },
@@ -1624,7 +1623,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.text_key_reads",
-   "total": 33
+   "total": 32
   },
   {
    "files": {
@@ -1654,7 +1653,7 @@
     "quality/annotation_ratchet.py": 5,
     "quality/audit_verdict.py": 4,
     "quality/change_spread.py": 91,
-    "quality/column_audit.py": 69,
+    "quality/column_audit.py": 66,
     "quality/coupling_metrics.py": 106,
     "quality/minimum_shape.py": 48,
     "quality/models_layout.py": 24,
@@ -1682,14 +1681,14 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.undocumented_arguments",
-   "total": 812
+   "total": 809
   },
   {
    "files": {
     "quality/annotation_ratchet.py": 3,
     "quality/area.py": 3,
     "quality/change_spread.py": 10,
-    "quality/column_audit.py": 6,
+    "quality/column_audit.py": 7,
     "quality/counts/__init__.py": 1,
     "quality/coupling_metrics.py": 8,
     "quality/minimum_shape.py": 4,
@@ -1708,7 +1707,7 @@
     "source": "Python typing documentation, \"Typing Best Practices\": avoid union return types, since they require isinstance() checks"
    },
    "name": "structure.union_types",
-   "total": 71
+   "total": 72
   },
   {
    "files": {
@@ -1772,7 +1771,7 @@
    "files": {
     "quality/area.py": 2,
     "quality/change_spread.py": 4,
-    "quality/column_audit.py": 2,
+    "quality/column_audit.py": 3,
     "quality/counts/__init__.py": 1,
     "quality/coupling_metrics.py": 4,
     "quality/pii_pipe.py": 1
@@ -1785,7 +1784,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.union_types.variable",
-   "total": 14
+   "total": 15
   },
   {
    "files": {},
