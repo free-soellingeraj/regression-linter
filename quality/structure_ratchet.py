@@ -41,8 +41,8 @@ from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 from quality.area import Area, Measured, Tree
 from quality.floor_record import Frozen
 from quality.table import Application, ModuleKind, Structure
-from regression_linter.metrics import (CLEAN_CODE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Better,
-                                       Metric)
+from regression_linter.metrics import (CLEAN_CODE, GO_STYLE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING,
+                                       Better, Metric)
 from regression_linter.readers.languages import Language
 from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, SWIFT, TYPESCRIPT
 
@@ -1888,47 +1888,98 @@ class LiteralKind(StrEnum):
     COLLECTION = "collection"    # SUFFIXES = (".ts", ".tsx"), and frozenset({".ts", ".tsx"})
 
 
-class LiteralConstants(ModuleScan):
-    """One finding per name bound, at module level or directly in a class body, to a literal alone (`LiteralKind`):
-    text or bytes; a number; or a tuple, a list or a set written out from text and numbers, as it is or handed to
-    `tuple`, `list`, `set` or `frozenset`. A model's field default is a binding like any other, and the settings
-    file is read like any other file: a name there is still a name for a literal. `A, B = "a", "b"` binds two. Not
-    counted:
-      0, 1, a truth value and None: defaults that say nothing;
-      an enum's members: each is the one place its value is written;
-      a dunder name (`__all__`, `__slots__`): Python's own;
-      a type alias (`TypeAlias`), and what TypeVar, ParamSpec, TypeVarTuple or NewType makes: a type;
-      text filled with a value (an f-string), arithmetic, a dictionary, an empty collection, any other call
-      (`ConfigDict(…)`): no literal alone;
-      a name bound inside a function: a local."""
+class Bound(NamedTuple):
+    """One name a module binds to a literal alone, as a language's reader finds it (`Literals`)."""
+    #: The class or type whose body binds it, by its name inside the module; None at module level.
+    owner: str | None
+    name: str
+    #: The literal as written.
+    written: str
+    line: int
+    kind: LiteralKind
+
+
+class Literals(ABC):
+    """One language's reader of the names a module binds to a literal alone: `LITERALS` keeps one for each
+    language."""
+    language: ClassVar[Language]
+
+    @abstractmethod
+    def bound(self, source: Source, population: Population) -> Iterator[Bound]:
+        """Read the names a module binds to a literal alone.
+
+        Args:
+            source: The module read.
+            population: Every module read.
+
+        Returns:
+            Each name bound at module level or directly in a type's body, with its literal and its kind.
+        """
+
+
+class LiteralConstants(Scan):
+    """One finding per name bound, at module level or directly in a class's or a type's body, to a literal alone
+    (`LiteralKind`): text; a number; or a collection written out from text and numbers. What binds a name, and what
+    a literal is, are each language's own (`LITERALS`). A model's field default and a stored property's are
+    bindings like any other, and the settings file is read like any other file: a name there is still a name for a
+    literal. Not counted in any language: 0, 1, a truth value and nothing (None, `null`, `nil`); an enum's members;
+    text filled with a value; a dictionary; an empty collection; a name bound inside a function. The reasoning, the
+    works for it and the works against it are `research/structure.literal_constants.md`."""
     measure = Measure.LITERAL_CONSTANTS
     advice = ("write a literal one place reads where it is read; make a key a typed model's field, a name the "
               "code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or "
               "a value several places read")
-    source = NO_SOURCE
+    source = GO_STYLE
     not_a_fix = ("wrapping the literal in a call or building it from parts, or moving it into a function, a "
                  "dictionary or another file under the same name")
     kinds = tuple(LiteralKind)
 
-    def findings(self, source: Source, population: Population) -> Iterator[Finding]:
-        """Find each name a module binds to a literal alone.
+    def run(self, population: Population) -> list[Finding]:
+        """Find each name a module binds to a literal alone, by its language's reader.
+
+        Args:
+            population: Every module read.
+
+        Returns:
+            One finding for each, quoting it and saying where it is bound and which kind it is.
+        """
+        found: list[Finding] = []
+        for source in population.sources:
+            for each in LITERALS[source.language].bound(source, population):
+                written = each.written[:STRUCTURE.quoted]
+                where = "the module" if each.owner is None else each.owner
+                detail = f"`{each.name} = {written}` in {where}: {each.kind.value}"
+                found.append(Finding(path=source.path, line=each.line, measure=self.measure, detail=detail,
+                                     kind=each.kind))
+        return found
+
+
+class PythonLiterals(Literals):
+    """Python, by its syntax. A name is bound by an assignment at module level or directly in a class body, to: text
+    or bytes; a number; or a tuple, a list or a set written out from text and numbers, as it is or handed to
+    `tuple`, `list`, `set` or `frozenset`. `A, B = "a", "b"` binds two. Not counted, besides what no language counts:
+      an enum's members: each is the one place its value is written;
+      a dunder name (`__all__`, `__slots__`): Python's own;
+      a type alias (`TypeAlias`), and what TypeVar, ParamSpec, TypeVarTuple or NewType makes: a type;
+      arithmetic, and any other call (`ConfigDict(…)`): no literal alone."""
+    language = Language.PYTHON
+
+    def bound(self, source: Source, population: Population) -> Iterator[Bound]:
+        """Read the names a Python module binds to a literal alone.
 
         Args:
             source: The module read.
             population: Every module read, which says which classes are enums.
 
         Returns:
-            One finding for each, quoting it and saying where it is bound and which kind it is.
+            Each one, with its literal as Python writes it again and its kind.
         """
-        for owner, name, value, line in self.bound(source, population):
+        for owner, name, value, line in self.named(source, population):
             kind = self.kind(value, source.bindings)
             if kind is not None:
-                written = ast.unparse(value)[:STRUCTURE.quoted]
-                where = "the module" if owner is None else owner
-                detail = f"`{name} = {written}` in {where}: {kind.value}"
-                yield Finding(path=source.path, line=line, measure=self.measure, detail=detail, kind=kind)
+                yield Bound(owner, name, ast.unparse(value), line, kind)
 
-    def bound(self, source: Source, population: Population) -> Iterator[tuple[str | None, str, ast.expr, int]]:
+    def named(self, source: Source, population: Population) -> Iterator[tuple[str | None, str, ast.expr, int]]:
         """Read every name a module binds at module level or directly in a class body that is not an enum, a model's
         fields among them.
 
@@ -3105,6 +3156,8 @@ class Declared(NamedTuple):
     #: The first name of each decorator or attribute on it.
     marks: tuple[str, ...]
     members: tuple[Member, ...]
+    #: Where the `{` of its body is among the module's tokens.
+    body: int
 
 
 class Outline(ABC):
@@ -3113,6 +3166,9 @@ class Outline(ABC):
     #: The words a type is declared with, and those that may stand before one.
     types: ClassVar[frozenset[str]]
     modifiers: ClassVar[frozenset[str]]
+    #: The words a type whose body holds a method's body, or binds a name, is declared with: a Swift protocol only
+    #: names what its types hold.
+    holding: ClassVar[frozenset[str]]
     #: The token after which a type lists what it descends from, and the word after which it no longer does.
     lists: ClassVar[str]
     unlists: ClassVar[str]
@@ -3338,7 +3394,34 @@ class Outline(ABC):
             body, bases = self.heading(heading)
             if body is not None:
                 members, marks = tuple(self.members(body)), self.marks_before(at)
-                yield Declared(self.text(name), row, text, bases, marks, members)
+                yield Declared(self.text(name), row, text, bases, marks, members, body)
+
+    def statements(self, start: int, end: int) -> Iterator[tuple[int, int]]:
+        """Split a scope's own tokens into its statements.
+
+        Args:
+            start: The scope's first token: the module's first, or the one after the `{` of a body.
+            end: The place after its last.
+
+        Returns:
+            Each statement's first token and the place after its last. One ends at a `;` (left out), after a `{…}`
+            (a body, a block), and before a line that carries nothing on.
+        """
+        first = at = start
+        while at < end:
+            text = self.text(at)
+            if at > first and self.begins_line(at):
+                yield first, at
+                first = at
+            at = self.past(at)
+            if text == TYPESCRIPT.statement_end:
+                ended = at - 1
+                yield first, ended
+                first = at
+            elif text == "{":
+                yield first, at
+                first = at
+        yield first, end
 
     @abstractmethod
     def members(self, body: int) -> Iterator[Member]:
@@ -3356,6 +3439,7 @@ class TypeScriptOutline(Outline):
     """TypeScript's classes. A member is its decorators, its modifiers, its name, and then either parameters and a
     body (a method, an accessor) or a type and a value (a property)."""
     types = TYPESCRIPT.holding_methods
+    holding = TYPESCRIPT.holding_methods
     modifiers = TYPESCRIPT.class_words
     lists = TYPESCRIPT.bases_after
     unlists = TYPESCRIPT.bases_until
@@ -3443,6 +3527,7 @@ class SwiftOutline(Outline):
     observer's (a computed property); an `init`, a `deinit` and a `subscript` are Swift's own, as a dunder is
     Python's."""
     types = SWIFT.types
+    holding = SWIFT.types - {"protocol"}
     #: After `class`, a word for a function or a stored property makes it a modifier (`class func`), not a type.
     modifiers = SWIFT.modifiers | SWIFT.functions | SWIFT.storing
     lists = SWIFT.bases_after
@@ -3519,6 +3604,317 @@ class SwiftOutline(Outline):
                 return self.after(at) not in SWIFT.observers, self.past(at)
             at = self.past(at)
         return False, at
+
+
+class TokenLiterals(Literals):
+    """Swift and TypeScript, by each module's outline. A name is bound by a statement of the module itself, or of a
+    type's body, that declares it and gives it a value: its name, a type if it has one, `=`, the value. The value is
+    a literal alone when it is one text, one number (signed or not), or a `[…]` written out from text and numbers,
+    as it is or handed alone to a builtin that makes a collection of it. Never a parser: a declaration that gives
+    two names their values, and one that takes a value apart, are not read."""
+    #: The language's words after which a value is no longer the literal, and its builtins that make a collection.
+    ends: ClassVar[frozenset[str]]
+    makers: ClassVar[frozenset[str]]
+
+    def bound(self, source: Source, population: Population) -> Iterator[Bound]:
+        """Read the names a Swift or TypeScript module binds to a literal alone.
+
+        Args:
+            source: The module read.
+            population: Every module read.
+
+        Returns:
+            Each one bound by a statement of the module or of a type's body, with its literal and its kind.
+        """
+        outline = self.outline(source)
+        last = len(outline.raw)
+        scopes: list[tuple[str | None, int, int]] = [(None, 0, last)]
+        for each in outline.declared():
+            if each.word in outline.holding:
+                opened = each.body + 1
+                scopes.append((each.name, opened, outline.closes.get(each.body, last)))
+        for owner, start, end in scopes:
+            for first, after in outline.statements(start, end):
+                yield from self.binding(outline, owner, first, after)
+
+    @abstractmethod
+    def outline(self, source: Source) -> Outline:
+        """Read a module's outline.
+
+        Args:
+            source: The module.
+
+        Returns:
+            The language's outline of it.
+        """
+
+    @abstractmethod
+    def declares(self, outline: Outline, owner: str | None, name: int) -> bool:
+        """Say whether a statement that gives a name a value declares the name.
+
+        Args:
+            outline: The module's outline.
+            owner: The type whose body the statement stands in; None at module level.
+            name: The place of the name.
+
+        Returns:
+            Whether it is a declaration, by the language's own words, and no assignment to a name declared before.
+        """
+
+    @abstractmethod
+    def filled(self, text: str) -> bool:
+        """Say whether a text is filled with a value.
+
+        Args:
+            text: The text's token, with its quotes.
+
+        Returns:
+            Whether the language's own mark of a value written into a text is in it.
+        """
+
+    def binding(self, outline: Outline, owner: str | None, first: int, after: int) -> Iterator[Bound]:
+        """Read one statement for the names it binds to a literal alone.
+
+        Args:
+            outline: The module's outline.
+            owner: The type whose body the statement stands in; None at module level.
+            first: The statement's first token.
+            after: The place after its last.
+
+        Returns:
+            Each binding, if the statement declares a name and gives it a literal alone: one, or one for each name
+            a declaration lists with a value of its own (`let width = 80, height = 24`).
+        """
+        sides = self.sides(outline, first, after)
+        if sides is None or not self.declares(outline, owner, sides[0]):
+            return
+        ends = self.ends | {","}
+        while sides is not None:
+            name, value = sides
+            stop = listed = self.value_stop(outline, value, after, ends)
+            kind = self.kind(outline, value, stop)
+            if kind is not None:
+                # A text of several lines is quoted on one.
+                pieces = "".join(TokenDefaults.spaced(outline.raw[value:stop])).split()
+                yield Bound(owner, outline.text(name), " ".join(pieces), outline.row(name), kind)
+            if outline.text(stop) != ",":
+                listed = self.value_stop(outline, stop, after, {","})
+            following = listed + 1
+            sides = self.sides(outline, following, after) if listed < after else None
+
+    @staticmethod
+    def value_stop(outline: Outline, value: int, after: int, ends: Collection[str]) -> int:
+        """Find where a value stops within its statement.
+
+        Args:
+            outline: The module's outline.
+            value: The value's first token.
+            after: The place after the statement's last token.
+            ends: The tokens it stops before.
+
+        Returns:
+            The place of the first of them outside any bracket, or of a block that follows the value (a stored
+            property's observers); the place after the statement's last token where there is none.
+        """
+        stop = value
+        while stop < after and outline.text(stop) not in ends and (stop == value or outline.text(stop) != "{"):
+            stop = outline.past(stop)
+        return min(stop, after)
+
+    @staticmethod
+    def sides(outline: Outline, first: int, after: int) -> tuple[int, int] | None:
+        """Find the name a statement gives a value, and where the value begins.
+
+        Args:
+            outline: The module's outline.
+            first: The statement's first token.
+            after: The place after its last.
+
+        Returns:
+            The place of the name and of the value's first token, for a statement written as a name, a type if it
+            has one, `=`, and a value; None for any other.
+        """
+        at, name = first, None
+        while at < after:
+            text = outline.text(at)
+            if text in (":", STRUCTURE.assignment) and name is None:
+                name = at - 1
+                # `name?: string` and `name!: string` are the name still.
+                name -= outline.text(name) in ("?", "!")
+                if not outline.named(name):
+                    return None
+            if text == STRUCTURE.assignment:
+                return name, at + 1
+            at = outline.past_angles(at) if text == "<" and name is not None else outline.past(at)
+        return None
+
+    def kind(self, outline: Outline, value: int, stop: int) -> LiteralKind | None:
+        """Say which kind of literal a value is, if it is one alone.
+
+        Args:
+            outline: The module's outline.
+            value: The value's first token.
+            stop: The place after its last.
+
+        Returns:
+            TEXT for one text not filled with a value; NUMBER for one number other than 0 and 1; COLLECTION for a
+            `[…]` written out from text and numbers, or one handed alone to a builtin that makes a collection of it;
+            None for anything else.
+        """
+        tokens = outline.raw[value:stop]
+        worth = TokenDefaults.compared(tokens)
+        if len(tokens) == 1 and tokens[0][1] is TsToken.STRING:
+            return None if self.filled(tokens[0][2]) else LiteralKind.TEXT
+        if type(worth) in (int, float):
+            return None if worth in (0, 1) else LiteralKind.NUMBER
+        display = self.display(outline, value, stop)
+        written_out = display is not None and self.written_out(outline, display)
+        return LiteralKind.COLLECTION if written_out else None
+
+    def display(self, outline: Outline, value: int, stop: int) -> int | None:
+        """Find the display a value is.
+
+        Args:
+            outline: The module's outline.
+            value: The value's first token.
+            stop: The place after its last.
+
+        Returns:
+            The place of its `[`: the value's own, or the one handed alone to a builtin that makes a collection
+            (`new Set([…])`, `Set<String>([…])`); None for a value that is neither.
+        """
+        at = value + (outline.text(value) == "new")
+        if outline.text(at) not in self.makers:
+            return value if outline.text(value) == "[" and outline.past(value) == stop else None
+        at = outline.past(at)
+        at = outline.past_angles(at) if outline.text(at) == "<" else at
+        handed = at + 1
+        alone = outline.text(at) == "(" and outline.past(at) == stop and outline.past(handed) == stop - 1
+        return handed if alone and outline.text(handed) == "[" else None
+
+    def written_out(self, outline: Outline, display: int) -> bool:
+        """Say whether a display is written out from text and numbers alone, and holds one at least.
+
+        Args:
+            outline: The module's outline.
+            display: The place of the display's `[`.
+
+        Returns:
+            Whether there are items, and each is a text not filled with a value, a number of any value, or such a
+            display itself. A `:` among them makes it a dictionary, which is none.
+        """
+        at, close, items = display + 1, outline.closes.get(display, display), 0
+        while at < close:
+            text, kind = outline.text(at), outline.raw[at][1]
+            at += text == "-" and outline.raw[at + 1][1] is TsToken.NUMBER
+            plain = kind is TsToken.NUMBER or (kind is TsToken.STRING and not self.filled(text))
+            nested = text == "[" and self.written_out(outline, at)
+            if text != "," and not plain and not nested and outline.raw[at][1] is not TsToken.NUMBER:
+                return False
+            items += text != ","
+            at = outline.past(at)
+        return items > 0
+
+
+class TypeScriptLiterals(TokenLiterals):
+    """TypeScript's own. A name is declared at module level by `const`, `let` or `var`, and in a class's body by a
+    property with an initializer (`static readonly NAME = "x"`, `days = 30`). `as const` after the value is not
+    part of it. Not counted, besides what no language counts: an `enum`'s members, a `type`, an object written out,
+    and a template text with `${…}` in it."""
+    language = Language.TYPESCRIPT
+    ends = TYPESCRIPT.value_ends
+    makers = TYPESCRIPT.collection_makers
+
+    def outline(self, source: Source) -> TypeScriptOutline:
+        """Read a TypeScript module's outline.
+
+        Args:
+            source: The module, lexed here once for its statements and its classes.
+
+        Returns:
+            Its classes and where each one's body is.
+        """
+        return TypeScriptOutline(source)
+
+    def declares(self, outline: Outline, owner: str | None, name: int) -> bool:
+        """Say whether a statement that gives a name a value declares the name.
+
+        Args:
+            outline: The module's outline.
+            owner: The class whose body the statement stands in; None at module level.
+            name: The place of the name.
+
+        Returns:
+            Whether it stands in a class's body, where every such statement is a property, or `const`, `let` or
+            `var` stands before the name.
+        """
+        return owner is not None or outline.before(name) in TYPESCRIPT.declaring
+
+    def filled(self, text: str) -> bool:
+        """Say whether a text is a template with a value written into it.
+
+        Args:
+            text: The text's token, with its quotes.
+
+        Returns:
+            Whether it is written in backticks and holds `${`.
+        """
+        return text.startswith("`") and "${" in text
+
+
+class SwiftLiterals(TokenLiterals):
+    """Swift's own. A name is declared by `let` or `var`, at file level (a global) and in a type's body (a stored
+    property, a `static let`). Not counted, besides what no language counts: an enum's `case`s (their raw values
+    are the one place each is written), a computed property, a dictionary (`["a": 1]`), and a text with `\\(…)` in
+    it."""
+    language = Language.SWIFT
+    ends = SWIFT.value_ends
+    makers = SWIFT.collection_makers
+
+    def outline(self, source: Source) -> SwiftOutline:
+        """Read a Swift module's outline.
+
+        Args:
+            source: The module, lexed here once for its statements and its types.
+
+        Returns:
+            Its types and where each one's body is.
+        """
+        return SwiftOutline(source)
+
+    def declares(self, outline: Outline, owner: str | None, name: int) -> bool:
+        """Say whether a statement that gives a name a value declares the name.
+
+        Args:
+            outline: The module's outline.
+            owner: The type whose body the statement stands in; None at file level. Swift declares the same way in
+                both.
+            name: The place of the name.
+
+        Returns:
+            Whether `let` or `var` stands before the name.
+        """
+        return outline.before(name) in SWIFT.storing
+
+    def filled(self, text: str) -> bool:
+        """Say whether a text has a value written into it.
+
+        Args:
+            text: The text's token, with its quotes.
+
+        Returns:
+            Whether it holds `\\(`; in a text with extended delimiters, `\\#(` with as many `#` as open the text.
+        """
+        hashes = len(text) - len(text.lstrip("#"))
+        marks = "#" * hashes
+        escaped = text.split("\\")[1:]
+        written_in = [after.startswith(marks) and after[hashes:].startswith("(") for after in escaped]
+        return any(written_in)
+
+
+#: Each language's reader of the names a module binds to a literal alone.
+LITERALS: Mapping[Language, Literals] = {
+    reader.language: reader for reader in (PythonLiterals(), TypeScriptLiterals(), SwiftLiterals())}
 
 
 class Carried(NamedTuple):
@@ -3627,7 +4023,7 @@ class PythonModels(Models):
 class OutlinedModels(Models):
     """Swift and TypeScript, by each module's outline. A type is a data model where the language's own mark of one
     is on it (`seeds`), and where it descends from one, by name, in its module or another."""
-    #: The words a type that can hold a method is declared with: a Swift protocol only names what its types hold.
+    #: The words a type that can hold a method is declared with (`Outline.holding`).
     holding: ClassVar[frozenset[str]]
 
     def carried(self, sources: Sequence[Source], population: Population) -> Iterator[Carried]:
@@ -3702,7 +4098,7 @@ class TypeScriptModels(OutlinedModels):
       a signature with no body, and a property that holds a function;
       an interface, an object type and a zod schema: they declare a shape and hold no method's body."""
     language = Language.TYPESCRIPT
-    holding = TypeScriptOutline.types
+    holding = TypeScriptOutline.holding
 
     def outline(self, source: Source) -> TypeScriptOutline:
         """Read a TypeScript module's outline.
@@ -3756,7 +4152,7 @@ class SwiftModels(OutlinedModels):
       an operator (`static func ==`);
       a protocol's own body, which names what its types must have and holds no method's body."""
     language = Language.SWIFT
-    holding = SWIFT.types - {"protocol"}
+    holding = SwiftOutline.holding
 
     def outline(self, source: Source) -> SwiftOutline:
         """Read a Swift module's outline.

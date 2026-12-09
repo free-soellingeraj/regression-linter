@@ -35,7 +35,7 @@
     "quality/representation_count.py": 124,
     "quality/stdlib_logger_ratchet.py": 2,
     "quality/stored_members.py": 80,
-    "quality/structure_ratchet.py": 209,
+    "quality/structure_ratchet.py": 228,
     "quality/table.py": 12,
     "quality/type_variables.py": 13,
     "quality/vault_protocol.py": 14,
@@ -59,7 +59,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1573
+   "total": 1592
   },
   {
    "files": {
@@ -241,7 +241,7 @@
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 7,
     "quality/stored_members.py": 10,
-    "quality/structure_ratchet.py": 10,
+    "quality/structure_ratchet.py": 11,
     "quality/table.py": 10,
     "quality/type_variables.py": 3,
     "quality/vault_protocol.py": 4,
@@ -261,7 +261,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 174
+   "total": 175
   },
   {
    "files": {},
@@ -368,7 +368,7 @@
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 7,
     "quality/stored_members.py": 10,
-    "quality/structure_ratchet.py": 10,
+    "quality/structure_ratchet.py": 11,
     "quality/table.py": 10,
     "quality/type_variables.py": 3,
     "quality/vault_protocol.py": 4,
@@ -388,7 +388,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 174
+   "total": 175
   },
   {
    "files": {},
@@ -638,7 +638,7 @@
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
-    "regression_linter/metrics.py": 11,
+    "regression_linter/metrics.py": 12,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2
@@ -651,7 +651,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 295
+   "total": 296
   },
   {
    "files": {
@@ -770,21 +770,21 @@
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 5,
-    "regression_linter/metrics.py": 11,
+    "regression_linter/metrics.py": 12,
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 96
+    "regression_linter/settings.py": 100
    },
    "metric": {
     "advice": "write a literal one place reads where it is read; make a key a typed model's field, a name the code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or a value several places read",
     "antipattern": null,
     "better": "lower",
     "not_a_fix": "wrapping the literal in a call or building it from parts, or moving it into a function, a dictionary or another file under the same name",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 393
+   "total": 398
   },
   {
    "files": {
@@ -801,7 +801,7 @@
     "quality/ways_in.py": 2,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 2,
-    "regression_linter/settings.py": 57
+    "regression_linter/settings.py": 61
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -811,7 +811,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 133
+   "total": 137
   },
   {
    "files": {
@@ -856,7 +856,7 @@
     "quality/type_variables.py": 1,
     "quality/vault_protocol.py": 3,
     "quality/ways_in.py": 2,
-    "regression_linter/metrics.py": 11,
+    "regression_linter/metrics.py": 12,
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
@@ -870,7 +870,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 229
+   "total": 230
   },
   {
    "files": {

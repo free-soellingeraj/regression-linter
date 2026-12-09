@@ -42,6 +42,8 @@ PRAGMATIC_PROGRAMMER = ('Thomas and Hunt, "The Pragmatic Programmer", 20th Anniv
                         "knowledge has one authoritative, unambiguous representation, database schemas included")
 CLEAN_CODE = ('Martin, "Clean Code: A Handbook of Agile Software Craftsmanship" (2008), chapter 6, "Objects and Data '
               'Structures": a class that is half object and half data structure is a hybrid, to be avoided')
+GO_STYLE = ('Google, "Go Style Decisions", "Constant names": a constant that has no role apart from its value need not '
+            "be defined as a constant")
 REFACTORING_TO_PATTERNS = ('Kerievsky, "Refactoring to Patterns" (2004), chapter 4, "Code Smells": the smell '
                            "Solution Sprawl")
 
