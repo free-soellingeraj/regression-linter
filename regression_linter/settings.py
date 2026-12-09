@@ -250,6 +250,17 @@ class SwiftSettings(LanguageSettings):
     own: frozenset[str] = frozenset({"static", "class"})
     #: What a default is written as when it says that nothing is given, besides empty text.
     nothing: frozenset[str] = frozenset({"nil", "[]", "[:]"})
+    #: In a type's heading, the token after which it lists what it descends from, and the word that ends the list.
+    bases_after: str = ":"
+    bases_until: str = "where"
+    #: What makes a type a data model: the protocols it is coded from and to outside data by, and SwiftData's macro.
+    model_roots: frozenset[str] = frozenset({"Codable", "Decodable", "Encodable"})
+    model_marks: frozenset[str] = frozenset({"Model"})
+    #: The members of a data model that are run for it: by a coder (`encode(to:)`), and by Swift's own protocols
+    #: for hashing and printing (`hash(into:)`, `description`).
+    model_runs: frozenset[str] = frozenset({"encode", "hash", "description", "debugDescription"})
+    #: The words that begin a stored property's observers: a `var` whose braces hold one is not computed.
+    observers: frozenset[str] = frozenset({"didSet", "willSet"})
     #: Where Apple's Swift OpenAPI generator puts each closed set: the OpenAPI document's `components.schemas`, as
     #: `Components.Schemas.<Set>`.
     generated_sets: tuple[str, ...] = ("Components", "Schemas")
@@ -294,6 +305,19 @@ class TypeScriptSettings(LanguageSettings):
     shapes: frozenset[str] = frozenset({"interface", "type", "enum", "namespace", "declare"})
     #: What a default is written as when it says that nothing is given, besides empty text.
     nothing: frozenset[str] = frozenset({"null", "undefined", "[]", "{}", "new Map()", "new Set()", "new Array()"})
+    #: The words a type that holds a method's body is declared with; in its heading, the word after which it lists
+    #: what it descends from, and the word that ends the list.
+    holding_methods: frozenset[str] = frozenset({"class"})
+    bases_after: str = "extends"
+    bases_until: str = "implements"
+    #: The words that may stand before `class`, and before a class's member.
+    class_words: frozenset[str] = frozenset({"export", "default", "abstract", "declare"})
+    member_words: frozenset[str] = frozenset({"public", "private", "protected", "static", "readonly", "async",
+        "override", "abstract", "declare", "accessor", "get", "set"})
+    #: The libraries whose decorators make a class a data model: it is validated, transformed or stored by them.
+    model_modules: frozenset[str] = frozenset({"class-validator", "class-transformer", "typeorm"})
+    #: The members of a data model that are run for it: its constructor, and what JavaScript itself calls.
+    model_runs: frozenset[str] = frozenset({"constructor", "toJSON", "toString", "valueOf"})
     #: Where openapi-typescript puts each closed set: the OpenAPI document's `components.schemas`, so the set's own
     #: type is `components['schemas']['<Set>']`.
     generated_sets: str = "schemas"

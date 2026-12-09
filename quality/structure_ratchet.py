@@ -6,7 +6,8 @@ application's domains file, raises of a class not in its errors file, imports be
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
 settings file, dictionaries keyed by text, fixed values declared twice, values read by a text key, names bound to a
-literal alone (`LiteralKind`), and names given the same default in more than one place.
+literal alone (`LiteralKind`), names given the same default in more than one place, and methods of a pydantic model
+that pydantic does not run (`MethodKind`).
 
 Made to run on any tree: where this file named its home repository's applications and allowances in tables, the
 `Population` here is handed a `Structure`, and a repository that says nothing gets one application at its root with
@@ -32,7 +33,7 @@ import sys
 import tokenize
 from abc import ABC, abstractmethod
 from collections import Counter
-from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 
@@ -40,7 +41,8 @@ from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 from quality.area import Area, Measured, Tree
 from quality.floor_record import Frozen
 from quality.table import Application, ModuleKind, Structure
-from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Better, Metric
+from regression_linter.metrics import (CLEAN_CODE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Better,
+                                       Metric)
 from regression_linter.readers.languages import Language
 from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, SWIFT, TYPESCRIPT
 
@@ -75,6 +77,7 @@ class Measure(StrEnum):
     TEXT_KEY_READS = "text_key_reads"
     LITERAL_CONSTANTS = "literal_constants"
     REPEATED_DEFAULTS = "repeated_defaults"
+    MODEL_METHODS = "model_methods"
 
 
 BUILTIN_NAMES = frozenset(dir(builtins))
@@ -683,7 +686,7 @@ class Population(Frozen):
         return qualified
 
     def is_dataclass(self, source: Source, node: ast.ClassDef) -> bool:
-        decorators = [d.func if isinstance(d, ast.Call) else d for d in node.decorator_list]
+        decorators = Scan.decorators(node)
         # The decorators that make a dataclass.
         dataclass = [source.bindings.qualify(d) in {"dataclasses.dataclass", "pydantic.dataclasses.dataclass"}
                      for d in decorators]
@@ -777,6 +780,18 @@ class Scan(ABC):
                 written = ast.unparse(node)[:STRUCTURE.quoted]
                 detail = f"`{written}`{said}"
                 yield Finding(path=source.path, line=node.lineno, measure=self.measure, detail=detail)
+
+    @staticmethod
+    def decorators(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.expr]:
+        """Read what decorates a class or a function.
+
+        Args:
+            node: The class or the function.
+
+        Returns:
+            Each decorator; one that is called (`@field_validator("id")`) by what is called.
+        """
+        return [d.func if type(d) is ast.Call else d for d in node.decorator_list]
 
     @staticmethod
     def registry(*scans: Scan) -> Mapping[Measure, Scan]:
@@ -3061,11 +3076,771 @@ class RepeatedDefaults(Repeated):
             yield (given.name, given.compared), self.place(source, given.line, given.name, given.written)
 
 
+class MethodKind(StrEnum):
+    """How a method of a model is declared (`ModelMethods`), by the word it is declared with."""
+    METHOD = "method"                # def card(self), card(): string { }, func card() -> String
+    PROPERTY = "property"            # @property and a property's setter; get card() { }; var card: String { }
+    CLASSMETHOD = "classmethod"      # @classmethod def of(cls, row); class func of(_ row: Row)
+    STATICMETHOD = "staticmethod"    # @staticmethod def parsed(text); static parsed(text) { }; static func parsed()
+
+
+class Member(NamedTuple):
+    """One member a type's body declares, as a language's outline reads it (`Outline`)."""
+    name: str
+    line: int
+    #: The first name of each decorator on it (TypeScript).
+    marks: tuple[str, ...]
+    #: What kind of behaviour it is; None for what holds data, and for a signature with no body.
+    kind: MethodKind | None
+
+
+class Declared(NamedTuple):
+    """One type a module declares, as a language's outline reads it. A Swift extension declares its type again."""
+    name: str
+    line: int
+    #: The word it is declared with: `class`, `struct`, `extension`.
+    word: str
+    #: The names it says it descends from or conforms to.
+    bases: tuple[str, ...]
+    #: The first name of each decorator or attribute on it.
+    marks: tuple[str, ...]
+    members: tuple[Member, ...]
+
+
+class Outline(ABC):
+    """One Swift or TypeScript module's tokens (`TS_TOKEN`), read for the types it declares and what each one's body
+    declares directly. Never a parser: a body is read by its brackets, each member by the words that begin it."""
+    #: The words a type is declared with, and those that may stand before one.
+    types: ClassVar[frozenset[str]]
+    modifiers: ClassVar[frozenset[str]]
+    #: The token after which a type lists what it descends from, and the word after which it no longer does.
+    lists: ClassVar[str]
+    unlists: ClassVar[str]
+
+    def __init__(self, source: Source) -> None:
+        """Read a module's tokens, and pair its brackets.
+
+        Args:
+            source: The module.
+        """
+        self.raw = TypeScriptLexer._raw(source)
+        self.closes = TokenDefaults.closes(self.raw)
+        self.opens = {close: opened for opened, close in self.closes.items()}
+
+    def text(self, at: int) -> str:
+        """Read a token's text.
+
+        Args:
+            at: The token's place among the module's tokens.
+
+        Returns:
+            Its text; empty text for a place before the first token or after the last.
+        """
+        return self.raw[at][2] if 0 <= at < len(self.raw) else ""
+
+    def before(self, at: int) -> str:
+        """Read the text of the token before one.
+
+        Args:
+            at: The place of the token it stands before.
+
+        Returns:
+            Its text; empty text before the first token.
+        """
+        earlier = at - 1
+        return self.text(earlier)
+
+    def after(self, at: int) -> str:
+        """Read the text of the token after one.
+
+        Args:
+            at: The place of the token it stands after.
+
+        Returns:
+            Its text; empty text after the last token.
+        """
+        later = at + 1
+        return self.text(later)
+
+    def named(self, at: int) -> bool:
+        """Say whether a token is a word.
+
+        Args:
+            at: The token's place among the module's tokens.
+
+        Returns:
+            Whether it is a name or a keyword, not a text, a number or an operator.
+        """
+        return 0 <= at < len(self.raw) and self.raw[at][1] is TsToken.NAME
+
+    def row(self, at: int) -> int:
+        """Read the line a token is on.
+
+        Args:
+            at: The token's place among the module's tokens.
+
+        Returns:
+            Its line; the last token's for any place after it.
+        """
+        last = len(self.raw) - 1
+        return self.raw[min(at, last)][0]
+
+    def past(self, at: int) -> int:
+        """Step over one token, or over a whole bracket.
+
+        Args:
+            at: The place of the token stepped over.
+
+        Returns:
+            The place after the bracket that closes the one it opens; the next place for any other token.
+        """
+        return self.closes.get(at, at) + 1
+
+    def past_angles(self, at: int) -> int:
+        """Find where a type's `<…>` ends.
+
+        Args:
+            at: Its `<`.
+
+        Returns:
+            The place after the `>` that closes it.
+        """
+        depth = 0
+        while at < len(self.raw):
+            depth += (self.text(at) == "<") - (self.text(at) == ">")
+            at += 1
+            if not depth:
+                break
+        return at
+
+    @abstractmethod
+    def kind_of(self, words: Collection[str]) -> MethodKind:
+        """Say what kind of method the words before one make it.
+
+        Args:
+            words: The words it is declared with.
+
+        Returns:
+            Its kind, by the language's own words; a plain method with none of them.
+        """
+
+    def bound(self) -> Mapping[str, str]:
+        """Read what the module's imports bind by name.
+
+        Returns:
+            The module each imported name comes from (`import { A as B } from "m"` binds `B` to `m`). A Swift import
+            names a module and binds no name.
+        """
+        bound: dict[str, str] = {}
+        for at, (_, kind, text) in enumerate(self.raw):
+            if kind is not TsToken.NAME or text != "import" or self.before(at) == ".":
+                continue
+            names: list[str] = []
+            at += 1
+            while at < len(self.raw) and self.raw[at][1] is not TsToken.STRING and self.text(at) not in (";", "("):
+                if self.named(at) and self.text(at) not in ("from", "type", "as") and self.after(at) != "as":
+                    names.append(self.text(at))
+                at += 1
+            if at < len(self.raw) and self.raw[at][1] is TsToken.STRING:
+                bound.update(dict.fromkeys(names, self.text(at)[1:-1]))
+        return bound
+
+    def begins_line(self, at: int) -> bool:
+        """Say whether a token begins a line of its own.
+
+        Args:
+            at: The token's place among the module's tokens.
+
+        Returns:
+            Whether it is the first of its line, and carries nothing on from the line before.
+        """
+        last = at - 1
+        return self.row(at) != self.row(last) and not TokenDefaults.carries_on(self.raw, at)
+
+    def mark_at(self, at: int) -> tuple[str, int]:
+        """Read the decorator or attribute that begins at a token.
+
+        Args:
+            at: Its `@`.
+
+        Returns:
+            Its first name, and the place after it and its arguments.
+        """
+        name, after = self.after(at), at + 2
+        while self.text(after) == ".":
+            after += 2
+        return name, self.past(after) if self.text(after) == "(" else after
+
+    def marks_before(self, at: int) -> tuple[str, ...]:
+        """Read the decorators or attributes that stand before a declaration's word.
+
+        Args:
+            at: The word (`class`, `struct`).
+
+        Returns:
+            The first name of each, read back over the modifiers between.
+        """
+        marks: list[str] = []
+        at -= 1
+        while at >= 0:
+            # A mark's last name: before its arguments where it has them.
+            last = self.opens.get(at, at) - 1 if self.text(at) == ")" else at
+            first = last
+            while self.named(first) and self.before(first) == ".":
+                first -= 2
+            if self.named(first) and self.before(first) == "@":
+                marks.append(self.text(first))
+                at = first - 2
+            elif self.named(at) and self.text(at) in self.modifiers:
+                at -= 1
+            else:
+                break
+        return tuple(marks)
+
+    def heading(self, at: int) -> tuple[int | None, tuple[str, ...]]:
+        """Read a type's heading.
+
+        Args:
+            at: The place after its name.
+
+        Returns:
+            Where the `{` of its body is (None where it has none), and the names it lists after `lists`.
+        """
+        bases: list[str] = []
+        listing = False
+        while at < len(self.raw) and self.text(at) not in ("{", ";", "}"):
+            text = self.text(at)
+            if text == "<":
+                at = self.past_angles(at)
+                continue
+            if text in (self.lists, self.unlists):
+                listing = text == self.lists
+            elif listing and self.named(at) and self.after(at) != ".":
+                bases.append(text)
+            at = self.past(at)
+        return (at if self.text(at) == "{" else None), tuple(bases)
+
+    def declared(self) -> Iterator[Declared]:
+        """Read the types the module declares, the nested ones too.
+
+        Returns:
+            Each type: its name (the last of a dotted one), line, word, bases, marks and its body's own members.
+        """
+        for at, (row, kind, text) in enumerate(self.raw):
+            name = at + 1
+            typed = kind is TsToken.NAME and text in self.types and self.before(at) != "."
+            if not typed or not self.named(name) or self.text(name) in {*self.modifiers, self.lists}:
+                continue
+            # A dotted name (`extension Order.Line`) is read to its last part.
+            while self.after(name) == ".":
+                name += 2
+            heading = name + 1
+            body, bases = self.heading(heading)
+            if body is not None:
+                members, marks = tuple(self.members(body)), self.marks_before(at)
+                yield Declared(self.text(name), row, text, bases, marks, members)
+
+    @abstractmethod
+    def members(self, body: int) -> Iterator[Member]:
+        """Read what a type's body declares directly.
+
+        Args:
+            body: The `{` of the body.
+
+        Returns:
+            Each member, by the language's own syntax.
+        """
+
+
+class TypeScriptOutline(Outline):
+    """TypeScript's classes. A member is its decorators, its modifiers, its name, and then either parameters and a
+    body (a method, an accessor) or a type and a value (a property)."""
+    types = TYPESCRIPT.holding_methods
+    modifiers = TYPESCRIPT.class_words
+    lists = TYPESCRIPT.bases_after
+    unlists = TYPESCRIPT.bases_until
+
+    def kind_of(self, words: Collection[str]) -> MethodKind:
+        """Say what kind of method the words before one make it.
+
+        Args:
+            words: The modifiers it is declared with.
+
+        Returns:
+            A property for an accessor (`get`, `set`), a static method for `static`, else a plain method.
+        """
+        if "get" in words or "set" in words:
+            return MethodKind.PROPERTY
+        return MethodKind.STATICMETHOD if "static" in words else MethodKind.METHOD
+
+    def members(self, body: int) -> Iterator[Member]:
+        """Read a class's members.
+
+        Args:
+            body: The `{` of the class.
+
+        Returns:
+            Each member: a method with a body as its kind, anything else as data.
+        """
+        at, end = body + 1, self.closes.get(body, len(self.raw))
+        while at < end:
+            marks: list[str] = []
+            while self.text(at) == "@":
+                mark, at = self.mark_at(at)
+                marks.append(mark)
+            words: set[str] = set()
+            # A modifier's word is the member's own name where what ends a name follows it: `get(key) { }`.
+            while self.text(at) in TYPESCRIPT.member_words and self.after(at) not in ("(", ":", "=", ";", "?", "!"):
+                words.add(self.text(at))
+                at += 1
+            # A generator's `*` and a private name's `#` stand before the name.
+            at += self.text(at) in ("*", "#")
+            name, line = self.text(at), self.row(at)
+            # A computed name (`[Symbol.iterator]`) and a static block are read past as one bracket.
+            at = self.past(at)
+            at += self.text(at) in ("?", "!")
+            at = self.past_angles(at) if self.text(at) == "<" else at
+            kind, at = self.method(at, end, words) if self.text(at) == "(" else (None, self.item_end(at, end))
+            if name not in ("{", ";"):
+                yield Member(name, line, tuple(marks), kind)
+
+    def method(self, at: int, end: int, words: Collection[str]) -> tuple[MethodKind | None, int]:
+        """Read a member that has parameters.
+
+        Args:
+            at: The `(` of its parameters.
+            end: Where the class's body ends.
+            words: The modifiers it is declared with.
+
+        Returns:
+            Its kind, None for a signature with no body (an overload, an abstract method); and the place after it.
+        """
+        at = self.past(at)
+        while at < end and self.text(at) != ";" and not self.begins_line(at):
+            # A `{` after what a type follows is an object type written out; any other is the body.
+            if self.text(at) == "{" and self.before(at) not in (":", "|", "&", "<", ",", "=>"):
+                return self.kind_of(words), self.past(at)
+            at = self.past(at)
+        return None, at + (self.text(at) == ";")
+
+    def item_end(self, at: int, end: int) -> int:
+        """Find where a property ends.
+
+        Args:
+            at: The place after its name.
+            end: Where the class's body ends.
+
+        Returns:
+            The place after its `;`, or the first token of a line that carries nothing on.
+        """
+        while at < end and self.text(at) != ";" and not self.begins_line(at):
+            at = self.past(at)
+        return at + (self.text(at) == ";")
+
+
+class SwiftOutline(Outline):
+    """Swift's types and extensions. A member that is behaviour is a `func`, or a `var` with a body that is no
+    observer's (a computed property); an `init`, a `deinit` and a `subscript` are Swift's own, as a dunder is
+    Python's."""
+    types = SWIFT.types
+    #: After `class`, a word for a function or a stored property makes it a modifier (`class func`), not a type.
+    modifiers = SWIFT.modifiers | SWIFT.functions | SWIFT.storing
+    lists = SWIFT.bases_after
+    unlists = SWIFT.bases_until
+
+    def kind_of(self, words: Collection[str]) -> MethodKind:
+        """Say what kind of method the words before one make it.
+
+        Args:
+            words: The words on its line before `func`.
+
+        Returns:
+            A class method for `class func`, a static method for `static func`, else a plain method.
+        """
+        if "class" in words:
+            return MethodKind.CLASSMETHOD
+        return MethodKind.STATICMETHOD if "static" in words else MethodKind.METHOD
+
+    def members(self, body: int) -> Iterator[Member]:
+        """Read a type's members.
+
+        Args:
+            body: The `{` of the type.
+
+        Returns:
+            Each `func` as a method (`static func` and `class func` as their kinds), each `var` as a property where it
+            is computed and as data where it is stored. An operator's `func` has no name and is not given.
+        """
+        at, end = body + 1, self.closes.get(body, len(self.raw))
+        while at < end:
+            text, name = self.text(at), at + 1
+            if text == "func" and self.named(name):
+                kind = self.kind_of(self.line_before(at, body))
+                yield Member(self.text(name), self.row(at), (), kind)
+                at = name
+            elif text == "var" and self.named(name):
+                typed = name + 1
+                computed, at = self.computed(typed, end)
+                kind = MethodKind.PROPERTY if computed else None
+                yield Member(self.text(name), self.row(name), (), kind)
+            else:
+                at = self.past(at)
+
+    def line_before(self, at: int, body: int) -> set[str]:
+        """Read the words that stand before a token on its line.
+
+        Args:
+            at: The token.
+            body: The `{` of the body it stands in.
+
+        Returns:
+            Each token before it on its line, inside the body.
+        """
+        before: set[str] = set()
+        back = at - 1
+        while back > body and self.row(back) == self.row(at):
+            before.add(self.text(back))
+            back -= 1
+        return before
+
+    def computed(self, at: int, end: int) -> tuple[bool, int]:
+        """Say whether a `var` is computed.
+
+        Args:
+            at: The place after its name.
+            end: Where the type's body ends.
+
+        Returns:
+            Whether a `{` follows its type with no `=` before it and no observer (`didSet`) first in it; and the
+            place its reading stopped.
+        """
+        while at < end and self.text(at) != STRUCTURE.assignment and not self.begins_line(at):
+            if self.text(at) == "{":
+                return self.after(at) not in SWIFT.observers, self.past(at)
+            at = self.past(at)
+        return False, at
+
+
+class Carried(NamedTuple):
+    """One method a data model carries that nothing runs for the model (`Models`)."""
+    source: Source
+    line: int
+    model: str
+    method: str
+    kind: MethodKind
+
+
+class Models(ABC):
+    """One language's reader of the behaviour its data models carry: `MODELS` keeps one for each language. What a
+    data model is, and what its framework or its language runs on one, are each language's own."""
+    language: ClassVar[Language]
+
+    @abstractmethod
+    def carried(self, sources: Sequence[Source], population: Population) -> Iterator[Carried]:
+        """Find the behaviour the language's data models carry.
+
+        Args:
+            sources: The language's modules.
+            population: Every module read.
+
+        Returns:
+            Each method nothing runs for the model.
+        """
+
+
+class PythonModels(Models):
+    """Python: a pydantic model, a class that descends from pydantic's `BaseModel` or `RootModel` through any number
+    of first-party classes. Not counted:
+      a method one of pydantic's decorators is on: a validator (`field_validator`, `model_validator`, which run before
+        or after the data is read), a serializer, a computed field;
+      `model_post_init`, which pydantic runs after it makes the object;
+      a dunder (`__str__`): Python's own;
+      a method the model inherits from a class that is no pydantic model: it is not in the model's body;
+      a dataclass, a NamedTuple, a TypedDict: not pydantic's."""
+    language = Language.PYTHON
+
+    def carried(self, sources: Sequence[Source], population: Population) -> Iterator[Carried]:
+        """Find every method of a pydantic model that pydantic does not run.
+
+        Args:
+            sources: The Python modules.
+            population: Every module read.
+
+        Returns:
+            Each one's module, line, name under its model, and kind.
+        """
+        roots = [root for root in STRUCTURE.model_roots if self.pydantic_own(root)]
+        models = population.descendants(frozenset(roots), frozenset())
+        for source in sources:
+            held = [node for qualified, node in source.module_classes if qualified in models]
+            for node in held:
+                methods = [each for each in node.body if type(each) in (ast.FunctionDef, ast.AsyncFunctionDef)]
+                for method in methods:
+                    if not self.pydantic_runs(method, source.bindings):
+                        yield Carried(source, method.lineno, node.name, method.name, self.kind(method))
+
+    @staticmethod
+    def pydantic_own(qualified: str | None) -> bool:
+        """Say whether a qualified name is one of pydantic's.
+
+        Args:
+            qualified: The name, None for what is no name we can follow.
+
+        Returns:
+            Whether its first part is `pydantic`.
+        """
+        return qualified is not None and qualified.partition(".")[0] == "pydantic"
+
+    @classmethod
+    def pydantic_runs(cls, method: ast.FunctionDef | ast.AsyncFunctionDef, bindings: Bindings) -> bool:
+        """Say whether pydantic, or Python, runs a method itself.
+
+        Args:
+            method: The method.
+            bindings: What the module's names refer to.
+
+        Returns:
+            Whether one of pydantic's decorators is on it, or it is `model_post_init` or a dunder.
+        """
+        marked = [cls.pydantic_own(bindings.qualify(decorator)) for decorator in Scan.decorators(method)]
+        dunder = method.name.startswith("__") and method.name.endswith("__")
+        return dunder or method.name == "model_post_init" or any(marked)
+
+    @staticmethod
+    def kind(method: ast.FunctionDef | ast.AsyncFunctionDef) -> MethodKind:
+        """Say how a method is declared.
+
+        Args:
+            method: The method.
+
+        Returns:
+            Its kind, by the last name of each decorator on it.
+        """
+        named = {CONSTANTS.called(decorator) for decorator in Scan.decorators(method)}
+        # What marks a property besides `property` itself: functools' cached one, and a property's setter and deleter.
+        if named & {MethodKind.PROPERTY, "cached_property", "setter", "deleter"}:
+            return MethodKind.PROPERTY
+        declared = [kind for kind in (MethodKind.CLASSMETHOD, MethodKind.STATICMETHOD) if kind in named]
+        return declared[0] if declared else MethodKind.METHOD
+
+
+class OutlinedModels(Models):
+    """Swift and TypeScript, by each module's outline. A type is a data model where the language's own mark of one
+    is on it (`seeds`), and where it descends from one, by name, in its module or another."""
+    #: The words a type that can hold a method is declared with: a Swift protocol only names what its types hold.
+    holding: ClassVar[frozenset[str]]
+
+    def carried(self, sources: Sequence[Source], population: Population) -> Iterator[Carried]:
+        """Find every method of a data model that nothing runs for it.
+
+        Args:
+            sources: The language's modules.
+            population: Every module read.
+
+        Returns:
+            Each one's module, line, name under its model, and kind.
+        """
+        outlines = [(source, self.outline(source)) for source in sources]
+        read = [(source, outline, tuple(outline.declared())) for source, outline in outlines]
+        models = {each.name for _, outline, declared in read for each in self.seeds(outline, declared)}
+        grown = True
+        while grown:
+            heirs = {each.name for _, _, declared in read for each in declared if models.intersection(each.bases)}
+            grown = not heirs <= models
+            models |= heirs
+        for source, outline, declared in read:
+            run = self.runs(outline)
+            held = [each for each in declared if each.name in models and each.word in self.holding]
+            for model in held:
+                for member in model.members:
+                    if member.kind is not None and member.name not in run and not run.intersection(member.marks):
+                        yield Carried(source, member.line, model.name, member.name, member.kind)
+
+    @abstractmethod
+    def outline(self, source: Source) -> Outline:
+        """Read a module's outline.
+
+        Args:
+            source: The module.
+
+        Returns:
+            The language's outline of it.
+        """
+
+    @abstractmethod
+    def seeds(self, outline: Outline, declared: Sequence[Declared]) -> Iterator[Declared]:
+        """Name the types of a module that are data models by the language's own mark.
+
+        Args:
+            outline: The module's outline.
+            declared: The types it declares.
+
+        Returns:
+            Each one that carries the mark.
+        """
+
+    @abstractmethod
+    def runs(self, outline: Outline) -> frozenset[str]:
+        """Name what is run for a model, not by the code that holds one.
+
+        Args:
+            outline: The module's outline.
+
+        Returns:
+            The names of the methods the language or the framework calls itself, and the first names of the
+            decorators that hand a method to the framework.
+        """
+
+
+class TypeScriptModels(OutlinedModels):
+    """TypeScript: a class that a library reads from, or writes to, data outside the program: one with a decorator
+    of `TYPESCRIPT.model_modules` on it or on a member (class-validator's `@IsInt()`, class-transformer's
+    `@Expose()`, TypeORM's `@Entity()` and `@Column()`), and a class that extends one. Not counted:
+      a member one of those libraries' decorators is on (TypeORM's `@BeforeInsert()`, class-transformer's
+        `@Expose()` on an accessor): the library runs it;
+      `TYPESCRIPT.model_runs`: the constructor, and what JavaScript itself calls (`toJSON`, `toString`);
+      a signature with no body, and a property that holds a function;
+      an interface, an object type and a zod schema: they declare a shape and hold no method's body."""
+    language = Language.TYPESCRIPT
+    holding = TypeScriptOutline.types
+
+    def outline(self, source: Source) -> TypeScriptOutline:
+        """Read a TypeScript module's outline.
+
+        Args:
+            source: The module, lexed here once for its classes and its imports.
+
+        Returns:
+            Its classes and what each one's body declares.
+        """
+        return TypeScriptOutline(source)
+
+    def runs(self, outline: Outline) -> frozenset[str]:
+        """Name what JavaScript or a model library runs.
+
+        Args:
+            outline: The module's outline, read for what its imports bind.
+
+        Returns:
+            `TYPESCRIPT.model_runs`, and each name the module imports from a model library: a decorator of that
+            name hands a member to the library.
+        """
+        libraries = {name for name, module in outline.bound().items() if module in TYPESCRIPT.model_modules}
+        return TYPESCRIPT.model_runs | libraries
+
+    def seeds(self, outline: Outline, declared: Sequence[Declared]) -> Iterator[Declared]:
+        """Name the classes a model library decorates.
+
+        Args:
+            outline: The module's outline, read for the names it imports from a model library.
+            declared: The classes the module declares.
+
+        Returns:
+            Each class with one of those names as a decorator on it, or on one of its members.
+        """
+        libraries = self.runs(outline) - TYPESCRIPT.model_runs
+        for each in declared:
+            marks = {*each.marks, *(mark for member in each.members for mark in member.marks)}
+            if libraries & marks:
+                yield each
+
+
+class SwiftModels(OutlinedModels):
+    """Swift: a type that says it is read from, or written to, data outside the program: one that conforms to
+    `SWIFT.model_roots` (`Codable`, `Decodable`, `Encodable`) or carries `SWIFT.model_marks` (SwiftData's
+    `@Model`), a type that descends from one or conforms to a protocol that does, and every extension of one. Not
+    counted:
+      `init`, `deinit`, `subscript`: Swift's own, as a dunder is Python's;
+      `SWIFT.model_runs`: what the coder calls (`encode(to:)`) and what Swift's own protocols call (`hash(into:)`,
+        `description`);
+      an operator (`static func ==`);
+      a protocol's own body, which names what its types must have and holds no method's body."""
+    language = Language.SWIFT
+    holding = SWIFT.types - {"protocol"}
+
+    def outline(self, source: Source) -> SwiftOutline:
+        """Read a Swift module's outline.
+
+        Args:
+            source: The module, lexed here once for its types and its extensions.
+
+        Returns:
+            Its types and what each one's body declares.
+        """
+        return SwiftOutline(source)
+
+    def runs(self, outline: Outline) -> frozenset[str]:
+        """Name what Swift or its coder runs.
+
+        Args:
+            outline: The module's outline; Swift's list is the same for every module.
+
+        Returns:
+            `SWIFT.model_runs`.
+        """
+        return SWIFT.model_runs
+
+    def seeds(self, outline: Outline, declared: Sequence[Declared]) -> Iterator[Declared]:
+        """Name the types that say they are coded or stored.
+
+        Args:
+            outline: The module's outline; a Swift type says it in its own heading.
+            declared: The types the module declares.
+
+        Returns:
+            Each type that conforms to a coding protocol (`SWIFT.model_roots`) or carries a model's attribute
+            (`SWIFT.model_marks`).
+        """
+        for each in declared:
+            if SWIFT.model_roots.intersection(each.bases) or SWIFT.model_marks.intersection(each.marks):
+                yield each
+
+
+#: Each language's reader of the behaviour its data models carry.
+MODELS: Mapping[Language, Models] = {
+    reader.language: reader for reader in (PythonModels(), TypeScriptModels(), SwiftModels())}
+
+
+class ModelMethods(Scan):
+    """One finding per method written on a data model that nothing runs for the model: the model holds data, and
+    this is behaviour hung on it. What a data model is, and what is run for one, are each language's own (`MODELS`):
+    a pydantic model in Python, a class a validation or storage library decorates in TypeScript, a `Codable` type
+    or a SwiftData `@Model` in Swift. Each finding is one of `MethodKind`. The reasoning, the works for it and the
+    works against it are `research/structure.model_methods.md`."""
+    measure = Measure.MODEL_METHODS
+    advice = ("keep the model to its fields and to what its framework runs on them (validators, serializers, "
+              "coding); put the method on a class of its own, in a module of its own, that is handed the model")
+    source = CLEAN_CODE
+    not_a_fix = ("a function at module level beside the model; a mixin or a plain base class the model inherits the "
+                 "method from; a framework's decorator on a method that validates and serializes nothing; a dunder "
+                 "that does the same work; or turning the model into a dataclass, a NamedTuple or a plain class "
+                 "that keeps the method")
+    kinds = tuple(MethodKind)
+
+    def run(self, population: Population) -> list[Finding]:
+        """Find every method of a data model that nothing runs for the model.
+
+        Args:
+            population: Every module read.
+
+        Returns:
+            One finding for each, naming the model, the method and its kind.
+        """
+        found: list[Finding] = []
+        for language, reader in MODELS.items():
+            sources = [source for source in population.sources if source.language is language]
+            for each in reader.carried(sources, population):
+                detail = f"`{each.model}.{each.method}`: {each.kind.value}"
+                found.append(Finding(path=each.source.path, line=each.line, measure=self.measure, detail=detail,
+                                     kind=each.kind))
+        return found
+
+
 SCANS: Mapping[Measure, Scan] = Scan.registry(
     FREE_FUNCTIONS, DUPLICATES, Dataclasses(), LOOSE, ForeignRaises(), LateImports(),
     ImportForm(), CalculationsInCalls(), LongFunctions(), UndocumentedArguments(), StringFormats(),
     CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads(), LiteralConstants(),
-    RepeatedDefaults())
+    RepeatedDefaults(), ModelMethods())
 
 
 
