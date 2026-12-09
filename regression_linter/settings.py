@@ -456,6 +456,16 @@ class PythonSettings(LanguageSettings):
     #: The functions a catch-all raises through by name (`CatchAll.LOUD`): `typing.assert_never`. A `raise` statement
     #: is read from the syntax tree; any other function that raises is not known.
     raising: frozenset[str] = frozenset({"assert_never"})
+    #: What a union of types is written with besides `|`: `Union[A, B]`, and `Optional[A]`, which is `A | None`.
+    union_makers: frozenset[str] = frozenset({"Union"})
+    optional_makers: frozenset[str] = frozenset({"Optional"})
+    #: What holds values where a type is expected (`Literal["a", "b"]`), and what holds one type and then notes on
+    #: it (`Annotated[A, note]`).
+    value_types: frozenset[str] = frozenset({"Literal"})
+    noted_types: frozenset[str] = frozenset({"Annotated"})
+    #: What marks an assignment as a type's other name (`Either: TypeAlias = A | B`). The syntax tree's node for a
+    #: `type` statement has the same name.
+    alias_mark: str = "TypeAlias"
 
 
 class SwiftSettings(LanguageSettings):
@@ -484,6 +494,8 @@ class SwiftSettings(LanguageSettings):
     #: make a collection of the one display they are handed.
     value_ends: frozenset[str] = frozenset({"as"})
     collection_makers: frozenset[str] = frozenset({"Set", "Array"})
+    #: The word an enumeration's cases are declared with: one that carries a value has `(` after its name.
+    case_word: str = "case"
     #: In a type's heading, the token after which it lists what it descends from, and the word that ends the list.
     bases_after: str = ":"
     bases_until: str = "where"
@@ -543,6 +555,26 @@ class TypeScriptSettings(LanguageSettings):
     #: a collection of the one display they are handed (`new Set([".ts"])`).
     value_ends: frozenset[str] = frozenset({"as", "satisfies"})
     collection_makers: frozenset[str] = frozenset({"Set"})
+    #: The word a type is given another name with (`type Either = A | B`), and what a name is followed by where
+    #: it may be left out or is surely given (`a?: A`, `a!: A`).
+    alias_word: str = "type"
+    name_marks: frozenset[str] = frozenset({"?", "!"})
+    #: In a union, what stands for no value (`A | null` is an `A` that may be missing), and the words that are
+    #: values where a type is expected.
+    absent: frozenset[str] = frozenset({"null", "undefined"})
+    truths: frozenset[str] = frozenset({"true", "false"})
+    #: Reading back from a `|`: the keywords a type may be written with, the operators a type is written with
+    #: (the arrow of a function's type among them), and those one member of a union is written with. Any other
+    #: keyword or operator is a value's.
+    type_words: frozenset[str] = frozenset({"abstract", "false", "infer", "is", "keyof", "new", "null", "readonly",
+        "this", "true", "typeof", "undefined", "unique", "void"})
+    arrow: str = "=>"
+    type_marks: frozenset[str] = frozenset({",", "|", "&", arrow, "(", "[", "<", ".", "-"})
+    member_marks: frozenset[str] = frozenset({"&", ".", "-"})
+    #: The tokens after which a `{` may open a type written in braces; after any other it opens a body.
+    shape_after: frozenset[str] = frozenset({":", "=", "|", "&", ",", "<", "(", "["})
+    #: What ends the part of a list that a `:` is read back through for a condition's `?`.
+    choice_ends: frozenset[str] = frozenset({",", ";"})
     #: The words a type that holds a method's body is declared with; in its heading, the word after which it lists
     #: what it descends from, and the word that ends the list.
     holding_methods: frozenset[str] = frozenset({"class"})

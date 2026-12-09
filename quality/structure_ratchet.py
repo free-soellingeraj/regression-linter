@@ -42,7 +42,7 @@ from quality.area import Area, Measured, Tree
 from quality.floor_record import Frozen
 from quality.table import Application, ModuleKind, Structure
 from regression_linter.metrics import (CLEAN_CODE, GO_STYLE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING,
-                                       Better, Metric)
+                                       TYPING_BEST_PRACTICES, Better, Metric)
 from regression_linter.readers.languages import Language
 from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, SWIFT, TYPESCRIPT
 
@@ -78,9 +78,12 @@ class Measure(StrEnum):
     LITERAL_CONSTANTS = "literal_constants"
     REPEATED_DEFAULTS = "repeated_defaults"
     MODEL_METHODS = "model_methods"
+    UNION_TYPES = "union_types"
 
 
 BUILTIN_NAMES = frozenset(dir(builtins))
+#: The builtins that are types: `int`, `str`, `ValueError`.
+BUILTIN_TYPES = {name for name, value in vars(builtins).items() if isinstance(value, type)}
 
 #: Python tokens that carry no code: layout, comments, encoding.
 PY_SKIPPED = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT,
@@ -4232,11 +4235,641 @@ class ModelMethods(Scan):
         return found
 
 
+class Place(StrEnum):
+    """Where a module writes a union of types out (`UnionTypes`)."""
+    PARAMETER = "parameter"    # def f(x: A | B)
+    RESULT = "result"          # def f() -> A | B
+    VARIABLE = "variable"      # x: A | B, and a class's field
+    DECLARED = "declared"      # Either = A | B, type Either = A | B, a Swift enum whose cases carry values
+
+
+class Joined(NamedTuple):
+    """One place a module writes a union of two or more types out, as a language's reader finds it (`Unions`)."""
+    #: What it is the type of: the parameter, the function for its result, the variable, or the type declared.
+    name: str
+    #: The type as written; for TypeScript the line it is written on, for Swift the cases that carry a value.
+    written: str
+    line: int
+    place: Place
+
+
+class Unions(ABC):
+    """One language's reader of the unions of types a module writes out: `UNIONS` keeps one for each language."""
+    language: ClassVar[Language]
+
+    @abstractmethod
+    def joined(self, source: Source) -> Iterator[Joined]:
+        """Read the places a module writes a union of two or more types out.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            One for each annotation, and each declaration of a type, that holds such a union.
+        """
+
+
+class UnionTypes(Scan):
+    """One finding per annotation, and per declaration of a type, that writes out a union of two or more types
+    (`Place`): a value there is one type or another, and whoever reads it has to ask which. What an annotation is,
+    and how a union is written, are each language's own (`UNIONS`). Not counted in any language: a type that may
+    only be missing besides (`A | None`, `A | null`, `A?`); a union of values alone (`Literal["a"] | Literal["b"]`,
+    `"a" | "b"`), which is a closed set; a type that is every one of several at once (`A & B`). A union given a
+    name counts once, where it is declared, and not where the name is used. The reasoning, the works for it and
+    the works against it are `research/structure.union_types.md`."""
+    measure = Measure.UNION_TYPES
+    advice = ("give the value one type: a base or a protocol its kinds share, or a function, a field or a list for "
+              "each kind; where the kinds are a closed set that is told apart wherever it is read, declare the set "
+              "once under a name and use the name")
+    source = TYPING_BEST_PRACTICES
+    not_a_fix = ("widening the type to `Any`, `object`, `unknown` or a bare container, leaving the annotation out, "
+                 "a cast or an ignored error where it is read, or a second name for the same union")
+    kinds = tuple(Place)
+
+    def run(self, population: Population) -> list[Finding]:
+        """Find each place a module writes a union of types out, by its language's reader.
+
+        Args:
+            population: Every module read.
+
+        Returns:
+            One finding for each, quoting it and saying what it is the type of and where it stands.
+        """
+        found: list[Finding] = []
+        for source in population.sources:
+            for each in UNIONS[source.language].joined(source):
+                written = each.written[:STRUCTURE.quoted]
+                detail = f"`{written}`, of {each.name}: {each.place.value}"
+                found.append(Finding(path=source.path, line=each.line, measure=self.measure, detail=detail,
+                                     kind=each.place))
+        return found
+
+
+class PythonUnions(Unions):
+    """Python, by its syntax. A type is written in a parameter's, a result's or a variable's annotation (a class's
+    field is a variable), as text there too (`"A | B"`); and in a type's other name: a `type` statement, an
+    assignment marked `TypeAlias`, and an assignment at module level or in a class body whose value is
+    `Union[…]`, `Optional[…]` or a `|` between what is spelled as a type is (`None`, a subscript, a builtin type, a
+    name in capitals and small letters). A union is `A | B`, `Union[A, B]`, and `Optional[A]` for `A | None`,
+    wherever it stands in the type. Inside `Literal[…]` nothing is a type, and of `Annotated[…]` only the first."""
+    language = Language.PYTHON
+
+    def joined(self, source: Source) -> Iterator[Joined]:
+        """Read a Python module's unions of types.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            One for each type, of those `typed` reads, that holds a union of two types or more.
+        """
+        for node in ast.walk(source.tree):
+            for name, written, place in self.typed(node):
+                held = [members for members in self.unions(written) if self.several(members)]
+                if held:
+                    yield Joined(name, ast.unparse(written), written.lineno, place)
+
+    def typed(self, node: ast.AST) -> Iterator[tuple[str, ast.expr, Place]]:
+        """Read the types a node writes.
+
+        Args:
+            node: A node of the module's syntax tree.
+
+        Returns:
+            Each type, with what it is the type of and where it stands.
+        """
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            given = node.args
+            every = [*given.posonlyargs, *given.args, given.vararg, *given.kwonlyargs, given.kwarg]
+            yield from ((each.arg, each.annotation, Place.PARAMETER) for each in every if each and each.annotation)
+            if node.returns:
+                yield node.name, node.returns, Place.RESULT
+        elif isinstance(node, ast.AnnAssign):
+            name = ast.unparse(node.target)
+            renames = self.last(node.annotation) == PYTHON.alias_mark and node.value is not None
+            yield (name, node.value, Place.DECLARED) if renames else (name, node.annotation, Place.VARIABLE)
+        elif type(node).__name__ == PYTHON.alias_mark:
+            yield node.name.id, node.value, Place.DECLARED
+        elif isinstance(node, (ast.Module, ast.ClassDef)):
+            yield from self.renamed(node.body)
+
+    def renamed(self, body: Sequence[ast.stmt]) -> Iterator[tuple[str, ast.expr, Place]]:
+        """Read the unions a body gives a name by a plain assignment.
+
+        Args:
+            body: The statements of a module or of a class.
+
+        Returns:
+            Each: the name, the union, and that it is declared. `FLAGS = re.I | re.M` is a calculation and is none.
+        """
+        for each in body:
+            target = each.targets[0] if isinstance(each, ast.Assign) and len(each.targets) == 1 else None
+            if isinstance(target, ast.Name) and self.spelled(each.value):
+                yield target.id, each.value, Place.DECLARED
+
+    def spelled(self, value: ast.expr) -> bool:
+        """Say whether an assignment's value is a union of types, not a calculation.
+
+        Args:
+            value: The value.
+
+        Returns:
+            Whether it is `Union[…]` or `Optional[…]`, or a `|` between members each spelled as a type is.
+        """
+        members = self.members(value)
+        made = isinstance(value, ast.Subscript)
+        like = [self.type_like(each) for each in members or ()]
+        return members is not None and (made or all(like))
+
+    def type_like(self, node: ast.expr) -> bool:
+        """Say whether an expression is spelled as a type is.
+
+        Args:
+            node: A member of a `|`.
+
+        Returns:
+            Whether it is `None`, a subscript, a builtin type, or a name in capitals and small letters.
+        """
+        name = self.last(node)
+        nothing = isinstance(node, ast.Constant) and node.value is None
+        classed = name[:1].isupper() and not name.isupper()
+        return nothing or isinstance(node, ast.Subscript) or name in BUILTIN_TYPES or classed
+
+    @staticmethod
+    def last(node: ast.expr) -> str:
+        """Read the last name of a dotted name.
+
+        Args:
+            node: An expression.
+
+        Returns:
+            `Union` for `typing.Union`; empty text for what is no name.
+        """
+        if isinstance(node, ast.Attribute):
+            return node.attr
+        return node.id if isinstance(node, ast.Name) else ""
+
+    @staticmethod
+    def read(node: ast.expr) -> ast.expr:
+        """Read a type written as text as the type it names.
+
+        Args:
+            node: A type, or a part of one.
+
+        Returns:
+            The expression the text holds (`"A | B"`, a forward reference); the node itself for anything else.
+        """
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            try:
+                return ast.parse(node.value, mode="eval").body
+            except SyntaxError:
+                return node
+        return node
+
+    def members(self, node: ast.expr) -> list[ast.expr] | None:
+        """Read the members of a union.
+
+        Args:
+            node: A type, or a part of one.
+
+        Returns:
+            Its members, those of a union among them in their place; None for what is no union.
+        """
+        node = self.read(node)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            return [*self.flat(node.left), *self.flat(node.right)]
+        if not isinstance(node, ast.Subscript):
+            return None
+        maker = self.last(node.value)
+        given = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        if maker in PYTHON.union_makers:
+            return [member for each in given for member in self.flat(each)]
+        nothing = ast.Constant(value=None)
+        return [*self.flat(node.slice), nothing] if maker in PYTHON.optional_makers else None
+
+    def flat(self, node: ast.expr) -> list[ast.expr]:
+        """Read a member of a union as the members it stands for.
+
+        Args:
+            node: The member.
+
+        Returns:
+            Its own members where it is a union itself; the member alone otherwise.
+        """
+        inner = self.members(node)
+        return [self.read(node)] if inner is None else inner
+
+    def unions(self, node: ast.expr) -> Iterator[list[ast.expr]]:
+        """Find each union a type holds, however deep.
+
+        Args:
+            node: The type.
+
+        Returns:
+            The members of each.
+        """
+        node = self.read(node)
+        found = self.members(node)
+        parts: Sequence[ast.expr] = found or ()
+        if found is not None:
+            yield found
+        elif isinstance(node, ast.Subscript) and self.last(node.value) not in PYTHON.value_types:
+            given = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            parts = given[:1] if self.last(node.value) in PYTHON.noted_types else given
+        elif isinstance(node, (ast.List, ast.Tuple)):
+            parts = node.elts
+        for each in parts:
+            yield from self.unions(each)
+
+    def several(self, members: Sequence[ast.expr]) -> bool:
+        """Say whether a union's members are two types or more.
+
+        Args:
+            members: Its members.
+
+        Returns:
+            Whether two at least are left without `None`, and not every one of them is a `Literal[…]`.
+        """
+        types = [each for each in members if not (isinstance(each, ast.Constant) and each.value is None)]
+        valued = [each for each in types
+                  if isinstance(each, ast.Subscript) and self.last(each.value) in PYTHON.value_types]
+        return len(types) >= 2 and len(valued) < len(types)
+
+
+class TypeScriptTypes:
+    """One TypeScript module's tokens (`TS_TOKEN`), read for where a `|` joins types and what the type it stands in
+    is the type of. Never a parser: a `|` is read back from, over the brackets closed before it, to the `:` of an
+    annotation or the `=` of a `type`; met any other way, it is a value's."""
+
+    def __init__(self, outline: Outline) -> None:
+        """Take a module's outline, and find the bracket each token stands in.
+
+        Args:
+            outline: The module's outline.
+        """
+        self.outline = outline
+        self.shapes = self.bodies()
+        self.holder = self.holders()
+
+    def bodies(self) -> set[int]:
+        """Find the body of each type the module declares.
+
+        Returns:
+            The place of the `{` of each class's, interface's and enumeration's body.
+        """
+        found: set[int] = set()
+        for at in range(len(self.outline.raw)):
+            name, heading = at + 1, at + 2
+            worded = self.outline.named(at) and self.outline.text(at) in TYPESCRIPT.types
+            declares = worded and self.outline.before(at) != "." and self.outline.named(name)
+            body = self.outline.heading(heading)[0] if declares else None
+            found |= set() if body is None else {body}
+        return found
+
+    def holders(self) -> list[int]:
+        """Find the bracket each token stands in.
+
+        Returns:
+            For each token, the place of the innermost `(`, `[` or `{` open around it; -1 outside them all.
+        """
+        held: list[int] = []
+        opened: list[int] = []
+        for at in range(len(self.outline.raw)):
+            if at in self.outline.opens and opened:
+                opened.pop()
+            around = opened[-1] if opened else -1
+            held.append(around)
+            if at in self.outline.closes:
+                opened.append(at)
+        return held
+
+    def marks(self, at: int) -> bool:
+        """Say whether a token is an operator.
+
+        Args:
+            at: The token's place.
+
+        Returns:
+            Whether it is neither a word, a text nor a number.
+        """
+        return 0 <= at < len(self.outline.raw) and self.outline.raw[at][1] is TsToken.OP
+
+    def starts(self, at: int) -> bool:
+        """Say whether a statement begins at a token.
+
+        Args:
+            at: The token's place.
+
+        Returns:
+            Whether it begins a line that carries nothing on, and is not the first inside a bracket or a `<`.
+        """
+        earlier = at - 1
+        inside = earlier in self.outline.closes or self.outline.text(earlier) == "<"
+        return self.outline.begins_line(at) and not inside
+
+    def back(self, at: int) -> Iterator[int]:
+        """Walk back from a token to where its statement begins.
+
+        Args:
+            at: The token's place.
+
+        Returns:
+            The place of each token before it, the nearest first. A bracket closed before it, and a `<…>`, are
+            stepped over whole; the bracket it stands in is met, and then what is before that.
+        """
+        while at > 0 and not self.starts(at):
+            at -= 1
+            if at in self.outline.opens:
+                at = self.outline.opens[at]
+            elif self.marks(at) and self.outline.text(at) == ">":
+                at = self.angled(at)
+            else:
+                yield at
+
+    def angled(self, at: int) -> int:
+        """Find the `<` that a `>` closes.
+
+        Args:
+            at: The place of the `>`.
+
+        Returns:
+            Its place; 0, where a walk back ends, when none opens it before its statement begins.
+        """
+        depth = 0
+        while at > 0:
+            text = self.outline.text(at)
+            depth += (text == ">") - (text == "<")
+            if not depth:
+                return at
+            if text == TYPESCRIPT.statement_end or at in self.outline.closes or self.starts(at):
+                return 0
+            at = self.outline.opens.get(at, at) - 1
+        return 0
+
+    def introducer(self, at: int) -> tuple[int, Place] | None:
+        """Find what the type a token stands in is the type of.
+
+        Args:
+            at: The place of a `|`, or of the `{` of a type written in braces.
+
+        Returns:
+            The place of the `:` or the `=` that the type follows, and where that stands; None where the token is
+            in a value: a calculation, a cast, a condition, a constraint.
+        """
+        for met in self.back(at):
+            text = self.outline.text(met)
+            worded = text in TYPESCRIPT.keywords and text not in TYPESCRIPT.type_words
+            valued = self.outline.named(met) and worded and self.outline.before(met) != "."
+            # A function's `=>` after its result's type: what follows is its body, a value.
+            bodied = self.marks(met) and text == TYPESCRIPT.arrow and self.outline.before(met) != ")"
+            if self.marks(met) and text == ":":
+                return self.annotated(met)
+            if self.marks(met) and text == STRUCTURE.assignment:
+                return self.aliased(met)
+            if valued or bodied or (self.marks(met) and text not in TYPESCRIPT.type_marks):
+                return None
+        return None
+
+    def annotated(self, colon: int) -> tuple[int, Place] | None:
+        """Say what a `:` gives a type to.
+
+        Args:
+            colon: The place of the `:`.
+
+        Returns:
+            Its place, and whether it follows a parameter, a parameter list (a result) or a variable: one declared
+            with `const`, `let` or `var`, or a member of a shape. None for the `:` of a condition, of an object's
+            key and of a `case`.
+        """
+        named = colon - 1
+        named -= self.outline.text(named) in TYPESCRIPT.name_marks
+        first, holder = self.outline.opens.get(named, named), self.holder[colon]
+        told = not self.marks(named) or named in self.outline.opens
+        if self.chosen(first) or not told:
+            return None
+        if self.outline.text(named) == ")":
+            return colon, Place.RESULT
+        if holder >= 0 and self.outline.text(holder) == "(":
+            return colon, Place.PARAMETER
+        declared = self.outline.before(first) in TYPESCRIPT.declaring
+        return (colon, Place.VARIABLE) if declared or self.shaped(holder) else None
+
+    def chosen(self, at: int) -> bool:
+        """Say whether what stands before a `:` is what a condition chooses: `a ? b : c`.
+
+        Args:
+            at: The first token of what stands before the `:`.
+
+        Returns:
+            Whether a `?` that is no name's mark (`a?: A`) stands before it in the same list.
+        """
+        for met in self.back(at):
+            text = self.outline.text(met)
+            if met in self.outline.closes or text in TYPESCRIPT.choice_ends:
+                return False
+            if self.marks(met) and text == "?" and self.outline.after(met) != ":":
+                return True
+        return False
+
+    def shaped(self, brace: int) -> bool:
+        """Say whether a `{` opens a shape, whose members a `:` gives a type to.
+
+        Args:
+            brace: The place of the `{`; -1 for none.
+
+        Returns:
+            Whether it is a class's or an interface's body, or a type written in braces: one that follows a token
+            a type may follow, in a type.
+        """
+        before = brace - 1
+        after_mark = self.marks(before) and self.outline.text(before) in TYPESCRIPT.shape_after
+        return brace in self.shapes or (brace >= 0 and after_mark and self.introducer(brace) is not None)
+
+    def aliased(self, equals: int) -> tuple[int, Place] | None:
+        """Say whether a `=` gives a type another name.
+
+        Args:
+            equals: The place of the `=`.
+
+        Returns:
+            Its place, and that a type is declared there (`type Either<T> = A | B`); None for any other `=`.
+        """
+        named = equals - 1
+        named = self.angled(named) - 1 if self.outline.text(named) == ">" else named
+        word = named - 1
+        renames = self.outline.text(word) == TYPESCRIPT.alias_word and self.outline.before(word) != "."
+        return (equals, Place.DECLARED) if renames and self.outline.named(named) else None
+
+    def previous(self, at: int) -> int | None:
+        """Find the `|` before one in the same union.
+
+        Args:
+            at: The place of a `|`.
+
+        Returns:
+            The place of the `|` that one member stands between it and; None for a union's first.
+        """
+        for met in self.back(at):
+            text = self.outline.text(met)
+            if self.marks(met) and text == "|":
+                return met
+            if self.marks(met) and text not in TYPESCRIPT.member_marks:
+                return None
+        return None
+
+    def unions(self) -> list[list[int]]:
+        """Group the module's `|` by the union each is in.
+
+        Returns:
+            For each union, the place of each of its `|`, in order.
+        """
+        first: dict[int, int] = {}
+        unions: dict[int, list[int]] = {}
+        for at in range(len(self.outline.raw)):
+            if self.marks(at) and self.outline.text(at) == "|":
+                before = self.previous(at)
+                first[at] = at if before is None else first[before]
+                unions.setdefault(first[at], []).append(at)
+        return list(unions.values())
+
+    def several(self, pipes: Sequence[int]) -> bool:
+        """Say whether a union's members are two types or more.
+
+        Args:
+            pipes: The place of each of its `|`.
+
+        Returns:
+            Whether two at least are left without `null` and `undefined`, and not every one of them is a value: a
+            text, a number or a truth value.
+        """
+        before = pipes[0] - 1
+        leads = self.marks(before) and before not in self.outline.opens and self.outline.text(before) != ">"
+        first = [] if leads else [before]
+        after = [pipe + 1 for pipe in pipes]
+        types = [at for at in (*first, *after) if self.outline.text(at) not in TYPESCRIPT.absent]
+        valued = [at for at in types if self.valued(at)]
+        return len(types) >= 2 and len(valued) < len(types)
+
+    def valued(self, at: int) -> bool:
+        """Say whether a member of a union is a value.
+
+        Args:
+            at: The member's first token, or the last of the first member.
+
+        Returns:
+            Whether it is a text, a number (signed or not) or a truth value.
+        """
+        of = at + (self.outline.text(at) == "-")
+        written = 0 <= of < len(self.outline.raw) and self.outline.raw[of][1] in (TsToken.STRING, TsToken.NUMBER)
+        return written or self.outline.text(at) in TYPESCRIPT.truths
+
+    def name(self, at: int) -> str:
+        """Read what a type is the type of.
+
+        Args:
+            at: The place of the `:` or the `=` the type follows.
+
+        Returns:
+            The parameter's or the variable's name, the function's for its result, the type's for its other name;
+            the first name inside for a key in brackets or a value taken apart (`[key: string]`, `{ a, b }`); empty
+            text for the result of a function with no name.
+        """
+        named = at - 1
+        named -= self.outline.text(named) in TYPESCRIPT.name_marks
+        named = self.angled(named) - 1 if self.outline.text(named) == ">" else named
+        first = self.outline.opens.get(named, named)
+        before, inside = first - 1, first + 1
+        listed = before if self.outline.text(named) == ")" else inside
+        held = named if first == named else listed
+        return self.outline.text(held) if not self.marks(held) else ""
+
+
+class TypeScriptUnions(Unions):
+    """TypeScript, by its tokens (`TypeScriptTypes`). A type is written after the `:` of a parameter, of a
+    parameter list (a function's result) and of a variable (one declared with `const`, `let` or `var`, or a member
+    of a class, an interface or a type written in braces), and after the `=` of a `type`. A union is `A | B`.
+    `null` and `undefined` are no types of their own, and a union of texts, numbers and truth values alone is a
+    closed set. Not read: a cast (`as A | B`), a constraint (`extends A | B`), a condition's types."""
+    language = Language.TYPESCRIPT
+
+    def joined(self, source: Source) -> Iterator[Joined]:
+        """Read a TypeScript module's unions of types.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            One for each `:` and each `=` of a `type` that a union of two types or more follows, with its line.
+        """
+        types = TypeScriptTypes(TypeScriptOutline(source))
+        lines = source.text.splitlines()
+        found: dict[int, Place] = {}
+        for pipes in types.unions():
+            given = types.introducer(pipes[0]) if types.several(pipes) else None
+            if given is not None:
+                found.setdefault(*given)
+        for at in sorted(found):
+            row = types.outline.row(at)
+            written = lines[row - 1].strip()
+            yield Joined(types.name(at), written, row, found[at])
+
+
+class SwiftUnions(Unions):
+    """Swift, by its tokens. Swift's grammar of a type has no union: an annotation there cannot write one. Its
+    union is an enumeration whose cases carry values, which its own book likens to a discriminated union. So one
+    is read where it is declared: an `enum` two or more of whose cases carry a value. One case that carries a
+    value beside cases that carry none is a value that may be missing, as `Optional` is, and is none."""
+    language = Language.SWIFT
+
+    def joined(self, source: Source) -> Iterator[Joined]:
+        """Read a Swift module's unions of types.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            One for each enumeration two or more of whose cases carry a value, with those cases' names.
+        """
+        outline = SwiftOutline(source)
+        for each in outline.declared():
+            carrying = list(self.carrying(outline, each.body)) if each.word == SWIFT.set_keyword else []
+            if len(carrying) >= 2:
+                written = ", ".join(carrying)
+                yield Joined(each.name, written, each.line, Place.DECLARED)
+
+    @staticmethod
+    def carrying(outline: Outline, body: int) -> Iterator[str]:
+        """Read the cases of an enumeration that carry a value.
+
+        Args:
+            outline: The module's outline.
+            body: The `{` of the enumeration's body.
+
+        Returns:
+            The name of each case its body declares directly with `(` after it: `case circle(Double)`.
+        """
+        inside, end = body + 1, outline.closes.get(body, body)
+        for first, after in outline.statements(inside, end):
+            at = first
+            while at < after and outline.text(at) in SWIFT.modifiers:
+                at += 1
+            cases = outline.text(at) == SWIFT.case_word
+            while cases and at < after:
+                listed = outline.before(at) in (SWIFT.case_word, ",")
+                if outline.named(at) and listed and outline.after(at) == "(":
+                    yield outline.text(at)
+                at = outline.past(at)
+
+
+UNIONS: Mapping[Language, Unions] = {
+    reader.language: reader for reader in (PythonUnions(), TypeScriptUnions(), SwiftUnions())}
+
+
 SCANS: Mapping[Measure, Scan] = Scan.registry(
     FREE_FUNCTIONS, DUPLICATES, Dataclasses(), LOOSE, ForeignRaises(), LateImports(),
     ImportForm(), CalculationsInCalls(), LongFunctions(), UndocumentedArguments(), StringFormats(),
     CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads(), LiteralConstants(),
-    RepeatedDefaults(), ModelMethods())
+    RepeatedDefaults(), ModelMethods(), UnionTypes())
 
 
 
