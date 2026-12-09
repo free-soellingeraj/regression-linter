@@ -343,7 +343,7 @@ class Module:
                 pass
 
 
-class Member:
+class ClassAttribute:
     """One attribute of a class, by what the class's source says of it; a part the source does not say is None."""
 
     def __init__(self) -> None:
@@ -376,7 +376,7 @@ class Member:
 
 class ClassInfo:
     """One class of the population: its bases, its methods, what its source says of each attribute it names
-    (`members`), and through those the table a repository owns (`model_type`)."""
+    (`attributes`), and through those the table a repository owns (`model_type`)."""
 
     def __init__(self, module: Module, node: ast.ClassDef) -> None:
         self.module = module
@@ -384,16 +384,16 @@ class ClassInfo:
         self.key: ClassKey = module.name + ":" + node.name
         self.bases = [base for base in node.bases]
         #: Each attribute the class's source names, by that name.
-        self.members: dict[str, Member] = {}
+        self.attributes: dict[str, ClassAttribute] = {}
         self.constructor: ast.FunctionDef | ast.AsyncFunctionDef | None = None
         self.methods: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
         for stmt in node.body:
             match stmt:
                 case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation):
-                    member = self.named(name)
-                    member.annotation = annotation
+                    attribute = self.named(name)
+                    attribute.annotation = annotation
                     if stmt.value is not None:
-                        member.value = stmt.value
+                        attribute.value = stmt.value
                 case ast.Assign(targets=[ast.Name(id=name)], value=value):
                     self.named(name).value = value
                 case ast.FunctionDef() | ast.AsyncFunctionDef():
@@ -403,29 +403,29 @@ class ClassInfo:
                 case _:
                     pass
 
-    def named(self, name: str) -> Member:
+    def named(self, name: str) -> ClassAttribute:
         """The attribute `name`, begun with nothing said at its first mention.
 
         Args:
             name: The attribute's name.
 
         Returns:
-            Its member, to add what the source says.
+            Its attribute, to add what the source says.
         """
-        if name not in self.members:
-            self.members[name] = Member()
-        return self.members[name]
+        if name not in self.attributes:
+            self.attributes[name] = ClassAttribute()
+        return self.attributes[name]
 
-    def said(self, name: str) -> Member:
+    def said(self, name: str) -> ClassAttribute:
         """What the source says of the attribute `name`.
 
         Args:
             name: The attribute's name.
 
         Returns:
-            Its member; one with nothing said for a name the class does not mention.
+            Its attribute; one with nothing said for a name the class does not mention.
         """
-        return self.members.get(name) or Member()
+        return self.attributes.get(name) or ClassAttribute()
 
     def _instance_fields(self, init: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         """Note what the constructor sets on `self`: `self.x: T = ...` and `self.x = Cls(...)` are fields, and every
@@ -457,9 +457,9 @@ class ClassInfo:
         for held, given in Finder.assigned(target, value):
             match held, given:
                 case ast.Attribute(value=ast.Name(id="self"), attr=attr), ast.Call() as made:
-                    member = self.named(attr)
-                    member.annotate(made.func)
-                    member.hand(given)
+                    attribute = self.named(attr)
+                    attribute.annotate(made.func)
+                    attribute.hand(given)
                 case ast.Attribute(value=ast.Name(id="self"), attr=attr), _:
                     self.named(attr).hand(given)
                 case _:
@@ -497,8 +497,8 @@ class Index:
         #: The classes that set a value on their body, by the name they set it under (`set_below`).
         self.setting: dict[str, list[ClassInfo]] = {}
         for info in self.classes.values():
-            for name, member in info.members.items():
-                if member.value is not None:
+            for name, attribute in info.attributes.items():
+                if attribute.value is not None:
                     self.setting.setdefault(name, []).append(info)
         #: Each class's constructor scope, filled once (`handed`); None while it is being filled.
         self.constructors: dict[ClassKey, Scope | None] = {}
@@ -1273,7 +1273,7 @@ class Finder:
                 rows = scope.of(call.args[0])
                 for key in wire:
                     for info in self.index.mro(key):
-                        for field, said in info.members.items():
+                        for field, said in info.attributes.items():
                             if said.annotation is not None:
                                 self._note(rows, field, Use.READ, module, call.lineno)
         return written
