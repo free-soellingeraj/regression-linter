@@ -266,6 +266,29 @@ def test_swift_is_read_by_its_own_ways_of_giving_a_default() -> None:
     assert given("app/Order.swift", APP) == APP_GIVEN
 
 
+#: Swift's two texts that C's rules do not end: one over several lines, one with extended delimiters.
+HELP = '''struct Help {
+    var usage = """
+        func send(order: Order, days: Int = 30)
+        let kept = days ?? 30
+        """
+    var pattern = #"carrier ?? "post""#
+    var days = 30
+}
+'''
+
+
+def test_a_swift_text_over_several_lines_or_with_extended_delimiters_is_one_default_and_holds_none() -> None:
+    assert given("app/Help.swift", HELP) == [("usage", 2), ("pattern", 6), ("days", 7)]
+
+
+def test_a_text_is_the_same_default_however_swift_delimits_it() -> None:
+    held = population(("shop/orders.py", "def send(order, carrier='post'):\n    return order\n"),
+                      ("app/Order.swift", 'struct Order {\n    var carrier = #"post"#\n}\n'),
+                      ("app/Parcel.swift", 'struct Parcel {\n    var carrier = """post"""\n}\n'))
+    assert len(RepeatedDefaults().run(held)) == 3
+
+
 def test_every_language_the_package_measures_has_a_reader() -> None:
     assert set(DEFAULTS) == set(Language)
 
