@@ -174,6 +174,10 @@ class StructureSettings(SettingsGroup):
     #: The smallest number, and the fewest characters of text, that do not repeat by coincidence.
     repeated_constants_large: int = 10_000
     repeated_constants_long: int = 6
+    #: In Swift and TypeScript, the operators that take something on their other side: one that ends a line, or
+    #: begins the next, carries the statement over the line break.
+    carries_on: frozenset[str] = frozenset({"=", ",", ".", "?.", "+", "-", "*", "/", "|", "&", "||", "&&", "??", ":",
+        "=>", "?"})
 
 
 class LanguageSettings(SettingsGroup):
@@ -241,6 +245,11 @@ class SwiftSettings(LanguageSettings):
     signature_reach: int = 64
     #: The keyword a closed set is declared again with (`enum Label: String { … }`).
     set_keyword: str = "enum"
+    #: The words a stored property is declared with, and those that make a member its type's own, not each value's.
+    storing: frozenset[str] = frozenset({"let", "var"})
+    own: frozenset[str] = frozenset({"static", "class"})
+    #: What a default is written as when it says that nothing is given, besides empty text.
+    nothing: frozenset[str] = frozenset({"nil", "[]", "[:]"})
     #: Where Apple's Swift OpenAPI generator puts each closed set: the OpenAPI document's `components.schemas`, as
     #: `Components.Schemas.<Set>`.
     generated_sets: tuple[str, ...] = ("Components", "Schemas")
@@ -277,6 +286,14 @@ class TypeScriptSettings(LanguageSettings):
         "namespace", "new", "null", "of", "private", "protected", "public", "readonly", "return", "satisfies", "static",
         "super", "switch", "this", "throw", "true", "try", "type", "typeof", "undefined", "unique", "var", "void",
         "while", "with", "yield"})
+    #: The words after which a `(` opens a condition, not a declaration's parameters.
+    conditions: frozenset[str] = frozenset({"if", "for", "while", "switch", "catch", "with"})
+    #: The words that declare a variable: a bracket after one takes a value apart.
+    declaring: frozenset[str] = frozenset({"const", "let", "var"})
+    #: The words whose `{` holds a shape or a list of names, where nothing is given a default.
+    shapes: frozenset[str] = frozenset({"interface", "type", "enum", "namespace", "declare"})
+    #: What a default is written as when it says that nothing is given, besides empty text.
+    nothing: frozenset[str] = frozenset({"null", "undefined", "[]", "{}", "new Map()", "new Set()", "new Array()"})
     #: Where openapi-typescript puts each closed set: the OpenAPI document's `components.schemas`, so the set's own
     #: type is `components['schemas']['<Set>']`.
     generated_sets: str = "schemas"

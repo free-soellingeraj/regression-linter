@@ -5,10 +5,11 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-from quality.structure_ratchet import Population, RepeatedDefaults, Source
+from quality.structure_ratchet import DEFAULTS, Population, RepeatedDefaults, Source
 from quality.table import Application, Structure
 from regression_linter.data import build
 from regression_linter.metrics import Better
+from regression_linter.readers.languages import Language
 
 ORDERS = '''"""Orders."""
 import os
@@ -153,3 +154,129 @@ def test_the_same_default_in_two_files_is_found_in_each(tmp_path: pathlib.Path) 
     assert (repeated.total, repeated.files) == (2, {"shop/base.py": 1, "shop/tree.py": 1})
     assert repeated.metric.better is Better.LOWER
     assert "one place" in repeated.metric.advice and "None" in repeated.metric.not_a_fix
+
+
+WEB = '''import { z } from "zod";
+
+export interface Options {
+  carrier?: string;
+  default: string;
+}
+
+enum Carrier { Post = "post", Van = "van" }
+
+export const schema = z.object({
+  carrier: z.string().default("post"),
+  notes: z.array(z.string()).default([]),
+});
+
+export const stored = new Schema({
+  days: { type: Number, default: 30 },
+});
+
+export class Sender {
+  private carrier: string = "post";
+  readonly days = 30;
+  static most = 30;
+  seen: Map<string, number> = new Map();
+  onSent = (order: Order) => { this.count += 1; };
+  count = 0
+
+  constructor(private readonly region = "eu") {}
+
+  send(order: Order, carrier = "post", days: number = 30, notes?: string[]): void {
+    const { region = "eu", retries = 3 } = order.options;
+    const kept = order.days ?? 30;
+    const where = process.env["REGION"] ?? "eu";
+    const page = params.get("page") ?? "1";
+    if (kept == 30) { this.count = 5; }
+    for (let i = 0; i < 3; i++) { this.count = i; }
+  }
+}
+
+export function keep(order: Order, { days = 30, tags = [] }: Options = {}): Order {
+  return order;
+}
+
+yargs.option("page-size", { default: 50, type: "number" });
+'''
+
+#: Each default the TypeScript module gives a name, with its line, in the module's order.
+WEB_GIVEN = [
+    ("carrier", 11),                                    # a schema's field default
+    ("days", 16),                                       # a `default` key, named by the property it is the value of
+    ("carrier", 20), ("days", 21), ("count", 25),       # a class's properties; not `static`, an arrow, an empty Map
+    ("region", 27),                                     # a parameter property
+    ("carrier", 29), ("days", 29),                      # a method's parameters
+    ("region", 30), ("retries", 30),                    # what a declaration takes apart
+    ("days", 31), ("REGION", 32), ("page", 33),         # after `??`: a name, a subscript's key, a call's key
+    ("days", 39),                                       # what a parameter takes apart; `tags = []` and `= {}` are empty
+    ("page_size", 43),                                  # a `default` key, named by the text its call was handed
+]
+
+APP = '''import Foundation
+
+struct Order: Codable {
+    var carrier: String = "post"
+    let days = 30
+    var notes: [String] = []
+    static let most = 30
+    @Published private(set) var region = "eu"
+    var total: Int { lines.count }
+    var onSent: (Order) -> Void = { _ in }
+
+    init(carrier: String = "post", note: String? = nil) {
+        let local = 30
+    }
+
+    func send(to carrier: String = "post", _ days: Int = 30) -> Bool {
+        let kept = order.days ?? 30
+        let region = ProcessInfo.processInfo.environment["REGION"] ?? "eu"
+        let saved = defaults.string(forKey: "carrier") ?? "post"
+        let count = counts["post", default: 0]
+        return true
+    }
+}
+
+enum Carrier: String {
+    case post = "post"
+}
+'''
+
+#: Each default the Swift module gives a name, with its line, in the module's order.
+APP_GIVEN = [
+    ("carrier", 4), ("days", 5), ("region", 8),         # stored properties; not a static one, an empty one, a closure
+    ("carrier", 12),                                    # an initializer's parameter; `nil` says nothing
+    ("carrier", 16), ("days", 16),                      # a function's parameters, each by its own name, not its label
+    ("days", 17), ("REGION", 18), ("carrier", 19),      # after `??`: a name, a subscript's key, a call's key
+    ("post", 20),                                       # a dictionary read's `default:`
+]
+
+
+def given(path: str, text: str) -> list[tuple[str, int]]:
+    source = Source(path=path, text=text, application=Application(name=".", root="."))
+    return [(each.name, each.line) for each in DEFAULTS[source.language].given(source)]
+
+
+def test_typescript_is_read_by_its_own_ways_of_giving_a_default() -> None:
+    assert given("web/lib/orders.ts", WEB) == WEB_GIVEN
+
+
+def test_swift_is_read_by_its_own_ways_of_giving_a_default() -> None:
+    assert given("app/Order.swift", APP) == APP_GIVEN
+
+
+def test_every_language_the_package_measures_has_a_reader() -> None:
+    assert set(DEFAULTS) == set(Language)
+
+
+def test_the_same_default_in_two_languages_is_the_same_default() -> None:
+    held = population(("shop/orders.py", "def send(order, days=30, carrier='post'):\n    return order\n"),
+                      ("web/lib/orders.ts", "export function send(order: Order, days = 30, carrier = 'van') {}\n"),
+                      ("app/Order.swift", 'struct Order {\n    var days: Int = 30\n    var carrier = "post"\n}\n'))
+    assert [f.describe() for f in RepeatedDefaults().run(held)] == [
+        "shop/orders.py:1 `days = 30`: also declared at web/lib/orders.ts:1, app/Order.swift:2",
+        "web/lib/orders.ts:1 `days = 30`: also declared at shop/orders.py:1, app/Order.swift:2",
+        "app/Order.swift:2 `days = 30`: also declared at shop/orders.py:1, web/lib/orders.ts:1",
+        "shop/orders.py:1 `carrier = 'post'`: also declared at app/Order.swift:3",
+        'app/Order.swift:3 `carrier = "post"`: also declared at shop/orders.py:1']
