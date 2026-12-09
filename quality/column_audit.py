@@ -39,8 +39,10 @@ WHAT A ROW IS, at a load or a store, is decided by a small flow-insensitive type
 annotations the code already carries (CLAUDE.md, "annotate the signature"): a parameter's
 annotation, a constructor, a function's or method's return annotation (a repository's own
 methods, and the library's `find`/`get_many`/`add`/... which return its `model_type`), an
-attribute's annotation on its class, a `for` target, a comprehension, `await`, a subscript and the
-containers `list`/`sorted`/`next`/... looked through. Containers collapse: `list[Contact]` and
+attribute's annotation on its class or what its constructor set it to from what it was handed
+(`self.file = file`, `self.contacts = store.repository(ContactRepository)`), a `for`
+target, a comprehension, `await`, a subscript and the containers `list`/`sorted`/`next`/... looked
+through. Containers collapse: `list[Contact]` and
 `Contact` are both "a Contact". A load whose object the typer cannot place credits nothing, so
 the audit errs toward "no reader", never toward a silent pass, and a column wrongly reported is a
 drop the full suite then refuses.
@@ -341,26 +343,59 @@ class Module:
                 pass
 
 
+class ClassAttribute:
+    """One attribute of a class, by what the class's source says of it; a part the source does not say is None."""
+
+    def __init__(self) -> None:
+        #: Its annotation: `x: T` on the class body, or `self.x: T = ...` in the constructor; for
+        #: `self.x = Cls(...)`, what is called.
+        self.annotation: ast.expr | None = None
+        #: What the class body sets it to: `table = Contact`.
+        self.value: ast.expr | None = None
+        #: What the constructor sets it to from what it was handed (`self.file = file`), typed by `Index.handed`.
+        self.handed: ast.expr | None = None
+
+    def annotate(self, annotation: ast.expr) -> None:
+        """Take what the constructor says it is, unless the source said so earlier: the first stands.
+
+        Args:
+            annotation: The annotation, or what is called to make it.
+        """
+        if self.annotation is None:
+            self.annotation = annotation
+
+    def hand(self, given: ast.expr) -> None:
+        """Take what the constructor sets it to, unless it set it earlier: the first stands.
+
+        Args:
+            given: What the constructor assigns.
+        """
+        if self.handed is None:
+            self.handed = given
+
+
 class ClassInfo:
-    """One class of the population: its bases, its annotated fields, its methods, the values set
-    on its body, and the table a repository owns (`model_type`)."""
+    """One class of the population: its bases, its methods, what its source says of each attribute it names
+    (`attributes`), and through those the table a repository owns (`model_type`)."""
 
     def __init__(self, module: Module, node: ast.ClassDef) -> None:
         self.module = module
         self.node = node
         self.key: ClassKey = module.name + ":" + node.name
         self.bases = [base for base in node.bases]
-        self.fields: dict[str, ast.expr] = {}
-        self.values: dict[str, ast.expr] = {}
+        #: Each attribute the class's source names, by that name.
+        self.attributes: dict[str, ClassAttribute] = {}
+        self.constructor: ast.FunctionDef | ast.AsyncFunctionDef | None = None
         self.methods: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
         for stmt in node.body:
             match stmt:
                 case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation):
-                    self.fields[name] = annotation
+                    attribute = self.named(name)
+                    attribute.annotation = annotation
                     if stmt.value is not None:
-                        self.values[name] = stmt.value
+                        attribute.value = stmt.value
                 case ast.Assign(targets=[ast.Name(id=name)], value=value):
-                    self.values[name] = value
+                    self.named(name).value = value
                 case ast.FunctionDef() | ast.AsyncFunctionDef():
                     self.methods[stmt.name] = stmt
                     if stmt.name == "__init__":
@@ -368,14 +403,65 @@ class ClassInfo:
                 case _:
                     pass
 
+    def named(self, name: str) -> ClassAttribute:
+        """The attribute `name`, begun with nothing said at its first mention.
+
+        Args:
+            name: The attribute's name.
+
+        Returns:
+            Its attribute, to add what the source says.
+        """
+        if name not in self.attributes:
+            self.attributes[name] = ClassAttribute()
+        return self.attributes[name]
+
+    def said(self, name: str) -> ClassAttribute:
+        """What the source says of the attribute `name`.
+
+        Args:
+            name: The attribute's name.
+
+        Returns:
+            Its attribute; one with nothing said for a name the class does not mention.
+        """
+        return self.attributes.get(name) or ClassAttribute()
+
     def _instance_fields(self, init: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
-        """`self.x: T = ...` and `self.x = Cls(...)` in the constructor are fields too."""
+        """Note what the constructor sets on `self`: `self.x: T = ...` and `self.x = Cls(...)` are fields, and every
+        value it sets an attribute to otherwise, one by one for `self.a, self.b = a, b`, is handed (`handed`).
+
+        Args:
+            init: The class's constructor.
+        """
+        self.constructor = init
         for stmt in ast.walk(init):
             match stmt:
                 case ast.AnnAssign(target=ast.Attribute(value=ast.Name(id="self"), attr=attr), annotation=annotation):
-                    self.fields.setdefault(attr, annotation)
-                case ast.Assign(targets=[ast.Attribute(value=ast.Name(id="self"), attr=attr)], value=ast.Call() as made):
-                    self.fields.setdefault(attr, made.func)
+                    self.named(attr).annotate(annotation)
+                case ast.Assign(targets=[ast.Attribute(value=ast.Name(id="self"), attr=attr)],
+                                value=ast.Call(func=ast.Name()) as made):
+                    self.named(attr).annotate(made.func)
+                case ast.Assign(targets=[target], value=value):
+                    self._handed(target, value)
+                case _:
+                    pass
+
+    def _handed(self, target: ast.expr, value: ast.expr) -> None:
+        """Note each attribute of `self` that `target` sets from `value`; a call's callee stays its field, as before.
+
+        Args:
+            target: What the constructor assigns to.
+            value: What it assigns.
+        """
+        for held, given in Finder.assigned(target, value):
+            match held, given:
+                case ast.Attribute(value=ast.Name(id="self"), attr=attr), ast.Call() as made:
+                    attribute = self.named(attr)
+                    attribute.annotate(made.func)
+                    attribute.hand(given)
+                case ast.Attribute(value=ast.Name(id="self"), attr=attr), _:
+                    self.named(attr).hand(given)
                 case _:
                     pass
 
@@ -411,8 +497,31 @@ class Index:
         #: The classes that set a value on their body, by the name they set it under (`set_below`).
         self.setting: dict[str, list[ClassInfo]] = {}
         for info in self.classes.values():
-            for name in info.values:
-                self.setting.setdefault(name, []).append(info)
+            for name, attribute in info.attributes.items():
+                if attribute.value is not None:
+                    self.setting.setdefault(name, []).append(info)
+        #: Each class's constructor scope, filled once (`handed`); None while it is being filled.
+        self.constructors: dict[ClassKey, Scope | None] = {}
+
+    def handed(self, info: ClassInfo, attr: str) -> TypeSet:
+        """What `info`'s constructor sets `attr` to from what it was handed, typed in the constructor's own scope.
+
+        Args:
+            info: The class.
+            attr: The attribute.
+
+        Returns:
+            The classes the value may be; none for an attribute the constructor sets no such value, and none while
+            the constructor's scope is being filled (a constructor reading an attribute it sets).
+        """
+        constructor, given = info.constructor, info.said(attr).handed
+        if given is None or constructor is None:
+            return NOTHING
+        if info.key not in self.constructors:
+            self.constructors[info.key] = None
+            self.constructors[info.key] = Function(self, info.module, info, constructor, None).scope
+        scope = self.constructors[info.key]
+        return NOTHING if scope is None else scope.of(given)
 
     def set_below(self, owners: TypeSet, attr: str) -> TypeSet:
         """What each class of `owners`, and each class deriving one of them, sets on its body under
@@ -421,7 +530,7 @@ class Index:
         found: set[ClassKey] = set()
         for info in self.setting.get(attr, []):
             if any(base.key in owners for base in self.mro(info.key)):
-                found |= Scope(self, info.module, info).of(info.values[attr])
+                found |= Scope(self, info.module, info).of(info.said(attr).value)
         return frozenset(found)
 
     def resolve(self, module: Module, name: str) -> ClassKey | None:
@@ -516,8 +625,9 @@ class Index:
     def model_type(self, key: ClassKey) -> TypeSet:
         """The table a repository owns, through its bases."""
         for info in self.mro(key):
-            if "model_type" in info.values:
-                return self.annotation(info.module, info.values["model_type"])
+            owned = info.said("model_type").value
+            if owned is not None:
+                return self.annotation(info.module, owned)
         return NOTHING
 
     def returns_typevar(self, module: Module, function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
@@ -613,8 +723,9 @@ class Scope:
             case ast.Attribute(value=value, attr=attr):
                 for key in self.of(value):
                     for info in index.mro(key):
-                        if attr in info.fields:
-                            return index.shape(info.module, info.fields[attr])
+                        annotation = info.said(attr).annotation
+                        if annotation is not None:
+                            return index.shape(info.module, annotation)
                 return None
             case ast.Call(func=ast.Name(id=name), args=args):
                 key = index.resolve(module, name)
@@ -646,16 +757,25 @@ class Scope:
         return self.bind_target(target, self.of(it), None if shape is None else shape.inner())
 
     def member(self, types: TypeSet, attr: str) -> TypeSet:
-        """What `x.attr` holds for an `x` of `types`: a field's annotation, a value set on the
-        class body, or a relationship's target."""
+        """What `x.attr` holds for an `x` of `types`: a field's annotation, what the constructor set it to from what
+        it was handed, a value set on the class body, or a relationship's target.
+
+        Args:
+            types: What `x` may be.
+            attr: The attribute read.
+
+        Returns:
+            The classes `x.attr` may be.
+        """
         found: set[ClassKey] = set()
         for key in types:
             for info in self.index.mro(key):
-                if attr in info.fields:
-                    found |= self.index.annotation(info.module, info.fields[attr])
+                said = info.said(attr)
+                if said.annotation is not None or said.handed is not None:
+                    found |= self.index.annotation(info.module, said.annotation) | self.index.handed(info, attr)
                     break
-                if attr in info.values:
-                    found |= Scope(self.index, info.module, info).of(info.values[attr])
+                if said.value is not None:
+                    found |= Scope(self.index, info.module, info).of(said.value)
                     break
         return frozenset(found)
 
@@ -1076,7 +1196,7 @@ class Finder:
                     skipped |= self._call(module, scope, node)
                 case ast.Assign(targets=targets, value=value):
                     for target in targets:
-                        for held, given in self._assigned(target, value):
+                        for held, given in self.assigned(target, value):
                             assigned[id(held)] = given
                             skipped |= self._self_reads(scope, held, given)
                 case ast.AugAssign(target=ast.Attribute() as held, value=value):
@@ -1099,15 +1219,23 @@ class Finder:
                 and tables & {self.tables.by_key(key) for key in scope.of(node.value)}}
 
     @staticmethod
-    def _assigned(target: ast.expr, value: ast.expr) -> list[tuple[ast.Attribute, ast.expr]]:
-        """What each attribute target of an assignment is given, position by position for
-        `a.x, a.y = 1, 2`; a target given a computed tuple is given nothing known."""
+    def assigned(target: ast.expr, value: ast.expr) -> list[tuple[ast.Attribute, ast.expr]]:
+        """What each attribute target of an assignment is given, position by position for `a.x, a.y = 1, 2`.
+
+        Args:
+            target: What the assignment assigns to.
+            value: What it assigns.
+
+        Returns:
+            Each attribute target with its value; none for a target given a computed tuple, which is given nothing
+            known.
+        """
         if isinstance(target, ast.Attribute):
             return [(target, value)]
         if isinstance(target, ast.Tuple) and isinstance(value, ast.Tuple) and len(target.elts) == len(value.elts):
             found: list[tuple[ast.Attribute, ast.expr]] = []
             for each, given in zip(target.elts, value.elts):
-                found.extend(Finder._assigned(each, given))
+                found.extend(Finder.assigned(each, given))
             return found
         return []
 
@@ -1145,8 +1273,9 @@ class Finder:
                 rows = scope.of(call.args[0])
                 for key in wire:
                     for info in self.index.mro(key):
-                        for field in info.fields:
-                            self._note(rows, field, Use.READ, module, call.lineno)
+                        for field, said in info.attributes.items():
+                            if said.annotation is not None:
+                                self._note(rows, field, Use.READ, module, call.lineno)
         return written
 
     def _statement_model(self, scope: Scope, expr: ast.expr) -> TypeSet:
