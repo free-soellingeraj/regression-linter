@@ -119,8 +119,8 @@ No tool was found that counts the places a union of types is written, in any of 
 
 ## How it is read in each language
 
-One reader for each language, kept by language in `UNIONS` (`quality/structure_ratchet.py`), each with its own
-made-up module and tests in `tests/test_union_types.py`. The words each looks for are its group of the settings
+One reader for each language, kept by language in `UNIONS` (`regression_linter/quality/structure_ratchet.py`), each with
+its own made-up module and tests in `tests/test_union_types.py`. The words each looks for are its group of the settings
 file (`PYTHON`, `TYPESCRIPT`, `SWIFT`).
 
 ### Python (`PythonUnions`, by the syntax tree)

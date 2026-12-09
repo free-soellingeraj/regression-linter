@@ -11,12 +11,12 @@ import sys
 
 import pytest
 
-from quality.area import Area, Measured, RegressionData, Tree, text
-from quality.table import BadSettings, Exclusion, Settings
 from regression_linter.__main__ import main
 from regression_linter.data import build, write
+from regression_linter.quality.area import Area, Measured, RegressionData, Tree, text
+from regression_linter.quality.table import BadSettings, Exclusion, Settings
 
-#: This repository's root, where `python -m quality.<area>` finds the package.
+#: This repository's root, where `python -m regression_linter.quality.<area>` finds the package.
 PROJECT = pathlib.Path(__file__).resolve().parents[1]
 
 ORDERS = '''"""Orders."""
@@ -231,7 +231,7 @@ def test_settings_in_pyproject_leave_files_out_and_add_the_coupling_numbers(tmp_
 def test_a_component_in_a_language_the_coupling_numbers_do_not_read_is_refused(
         tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repository(tmp_path, 'components = [{name = "shop", language = "python", folders = ["shop"]}]')
-    monkeypatch.setattr("quality.coupling_metrics.COMPONENTS", {})
+    monkeypatch.setattr("regression_linter.quality.coupling_metrics.COMPONENTS", {})
     with pytest.raises(BadSettings, match="component shop"):
         build(tmp_path, "coupling")
 
@@ -285,8 +285,8 @@ def refused(area: Area, tree: Tree) -> list[Measured]:
 
 
 def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> None:
-    """Derived from the registry, itself derived from the classes in `quality/`: each area extends `Area`, has a
-    name of its own, measures, and runs by the one shared `main`."""
+    """Derived from the registry, itself derived from the classes in `regression_linter/quality/`: each area extends
+    `Area`, has a name of its own, measures, and runs by the one shared `main`."""
     areas = Area.registry()
     assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "regexes",
                           "security", "structure", "type_variables"}

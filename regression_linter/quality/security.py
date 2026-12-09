@@ -43,15 +43,13 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple
 
-from quality.area import Area, Measured, Tree
-from quality.structure_ratchet import TS_TOKEN, Source, TsToken
-from regression_linter.metrics import (
-    ATTACK_SURFACE_METRIC, NOT_JUDGED, TAINTED_OBJECT_PROPAGATION, Antipattern, Better, Metric,
-)
+from regression_linter.metrics import (ATTACK_SURFACE_METRIC, NOT_JUDGED, TAINTED_OBJECT_PROPAGATION, Antipattern,
+                                       Better, Metric)
+from regression_linter.quality.area import Area, Measured, Tree
+from regression_linter.quality.structure_ratchet import TS_TOKEN, Source, TsToken
 from regression_linter.readers.languages import Language
-from regression_linter.readers.source_graph import (
-    CLOSERS, OPENERS, Lexeme, ListingReading, PythonReader, SurfaceReading, SwiftText, Token, Tokens, TokenWalk,
-)
+from regression_linter.readers.source_graph import (CLOSERS, OPENERS, Lexeme, ListingReading, PythonReader,
+                                                    SurfaceReading, SwiftText, Token, Tokens, TokenWalk)
 from regression_linter.settings import SECURITY, SecurityWords
 
 #: What a value carries: the slots it was read from, and the origins (`Origin`) it comes from directly.

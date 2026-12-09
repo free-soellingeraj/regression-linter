@@ -12,13 +12,13 @@ from typing import ClassVar
 
 import pytest
 
-from quality.change_profile import (END, ChangeProfile, Description, Markdown, Profile, PullRequest, PullRequests,
-                                    Writer, Writers)
-from quality.change_spread import FileClass, Touch, Touched
-from quality.counts import Count, Moved, Reading, Tally, Unnamed
-from quality.counts.registry import Counts
-from quality.made_of import Diff, Kind, PythonLines, Row, SwiftLines, Tallying, TypeScriptLines
 from regression_linter.config import Changes, RepoPath, Repository
+from regression_linter.quality.change_profile import (END, ChangeProfile, Description, Markdown, Profile, PullRequest,
+                                                      PullRequests, Writer, Writers)
+from regression_linter.quality.change_spread import FileClass, Touch, Touched
+from regression_linter.quality.counts import Count, Moved, Reading, Tally, Unnamed
+from regression_linter.quality.counts.registry import Counts
+from regression_linter.quality.made_of import Diff, Kind, PythonLines, Row, SwiftLines, Tallying, TypeScriptLines
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.settings import PROFILE

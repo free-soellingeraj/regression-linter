@@ -20,8 +20,8 @@ import hashlib
 import sys
 from typing import ClassVar
 
-from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
+from regression_linter.quality.area import Area, Measured, Tree
 from regression_linter.settings import REGEXES
 
 #: What the count of regex sites says of itself.

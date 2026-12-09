@@ -11,8 +11,8 @@ import ast
 import sys
 from typing import ClassVar
 
-from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
+from regression_linter.quality.area import Area, Measured, Tree
 
 #: What the count of modules calling the standard library's logger says of itself.
 GETLOGGER = Metric(

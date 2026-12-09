@@ -17,8 +17,8 @@ from collections.abc import Iterator, Sequence
 from enum import StrEnum
 from typing import Generic
 
-from quality.counts import Count, Moved, Names, Numbers, Reading
-from quality.floor_record import Frozen
+from regression_linter.quality.counts import Count, Moved, Names, Numbers, Reading
+from regression_linter.quality.floor_record import Frozen
 from regression_linter.readers.repo_tree import RepoTree
 
 

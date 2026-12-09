@@ -14,7 +14,7 @@ dependencies = ["pydantic>=2.13,<3"]
 rlint = "regression_linter.__main__:run"
 
 [tool.setuptools.packages.find]
-include = ["regression_linter*", "quality*"]
+include = ["regression_linter*"]
 
 # The linter's own settings for this repository: `quality/minimum_set.py`, which is not converted yet, holds a second
 # copy of what `regression_linter/readers/sources.py` has, and is not measured, so that no line is counted as its own

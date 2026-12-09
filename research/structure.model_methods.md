@@ -174,7 +174,7 @@ No rule of pylint, flake8 or ruff that flags a method on a pydantic model was fo
 
 ## How it is read in each language
 
-One reader for each language, kept by language in `quality.structure_ratchet.MODELS`. The tests are
+One reader for each language, kept by language in `regression_linter.quality.structure_ratchet.MODELS`. The tests are
 `tests/test_model_methods.py`.
 
 ### Python (`PythonModels`, by the syntax tree)

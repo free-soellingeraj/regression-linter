@@ -38,11 +38,11 @@ from enum import StrEnum
 from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 
 
-from quality.area import Area, Measured, Tree
-from quality.floor_record import Frozen
-from quality.table import Application, ModuleKind, Structure
 from regression_linter.metrics import (CLEAN_CODE, GO_STYLE, NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING,
                                        TYPING_BEST_PRACTICES, Better, Metric)
+from regression_linter.quality.area import Area, Measured, Tree
+from regression_linter.quality.floor_record import Frozen
+from regression_linter.quality.table import Application, ModuleKind, Structure
 from regression_linter.readers.languages import Language
 from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, SWIFT, TYPESCRIPT
 

@@ -33,8 +33,9 @@ not parse, go to standard error. The parts are `all` (the default), `structure`,
 `python -m regression_linter`
 takes the same arguments. It gates nothing: the exit code is 0 when the data was built.
 
-Each part is one file of `quality/` with the same small interface (`quality/area.py`), and runs alone too:
-`python -m quality.structure_ratchet [ROOT]` prints what `rlint ROOT structure` prints.
+Each part is one file of `regression_linter/quality/` with the same small interface
+(`regression_linter/quality/area.py`), and runs alone too: `python -m regression_linter.quality.structure_ratchet
+[ROOT]` prints what `rlint ROOT structure` prints.
 
 What the file is called and where it is kept are the caller's to say. This repository's workflow
 (`.github/workflows/quality.yml`) names its files in its own `env:` and compares a pull request with its base:
@@ -122,10 +123,10 @@ with the passages quoted and where each was read; the work that argues the other
 count; how it is read in each language; and what could not be verified.
 `research/merged-changes.md` has the same for the merged changes that were not metrics.
 
-## `quality/`
+## `regression_linter/quality/` and `quality/`
 
-`quality/` is the original tooling, from the repository it was written for, with that repository's records. Each
-tool that is changed to run on any tree is its file there, under its own name, and there is no second copy of it:
+The tooling is from the repository it was written for. Each tool that is changed to run on any tree is its file in
+`regression_linter/quality/`, under its own name, and there is no second copy of it:
 
 - the parts `rlint` prints: `structure_ratchet.py`, `annotation_ratchet.py`, `dictionary_arguments.py`,
   `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`
@@ -134,5 +135,7 @@ tool that is changed to run on any tree is its file there, under its own name, a
   `made_of.py`, `change_profile.py` and `representation_count.py`;
 - what those share: `floor_record.py` and `counts/` (its `__init__.py` and `registry.py`).
 
-`regression_linter/` holds the command, the settings and the readers of source files. The rest of `quality/` is kept
-as it is in its home repository, and nothing imports it yet.
+`regression_linter/` is the whole distribution, and the one name it installs: the command, the settings, the readers of
+source files and these tools. `quality/`, at the root, is the rest of the tooling with that repository's records, kept
+as it is there: nothing imports it, and it is in no wheel and no source distribution. A tool that is changed to run on
+any tree moves into `regression_linter/quality/`.

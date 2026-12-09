@@ -117,10 +117,11 @@ from typing import ClassVar, NamedTuple, assert_never
 
 from pydantic import Field, JsonValue, TypeAdapter
 
-from quality.coupling_metrics import Cost, Defined, EditSites, PythonListings, SetSite, Survey, Surveyed, UseKind
-from quality.floor_record import Frozen
 from regression_linter.config import Changes, Repository
 from regression_linter.metrics import NOT_JUDGED, REFACTORING, Antipattern, Better, Metric
+from regression_linter.quality.coupling_metrics import (Cost, Defined, EditSites, PythonListings, SetSite, Survey,
+                                                        Surveyed, UseKind)
+from regression_linter.quality.floor_record import Frozen
 from regression_linter.readers.change_base import ChangeBase, NoBase
 from regression_linter.readers.languages import Language, Named
 from regression_linter.readers.repo_tree import ChangeKind, RepoTree

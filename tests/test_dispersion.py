@@ -6,10 +6,10 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-from quality.area import RegressionData
-from quality.dispersion import SPRAWL, Number
 from regression_linter.data import build
 from regression_linter.metrics import NAMED_BY, NOT_JUDGED, REFACTORING_TO_PATTERNS, Antipattern
+from regression_linter.quality.area import RegressionData
+from regression_linter.quality.dispersion import SPRAWL, Number
 
 FILES = {
     "shop/__init__.py": "",

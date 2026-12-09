@@ -15,8 +15,8 @@ from typing import Annotated, ClassVar, Generic, TypeVar, assert_never, final
 
 from pydantic import Field
 
-from quality.floor_record import Frozen
 from regression_linter.config import RepoPath
+from regression_linter.quality.floor_record import Frozen
 
 #: A count's record, in its tool's own type.
 Record = TypeVar("Record")

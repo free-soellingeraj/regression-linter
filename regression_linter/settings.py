@@ -14,7 +14,7 @@ group through that pairing. Another language is another group there.
 """
 from __future__ import annotations
 
-from quality.floor_record import Closed
+from regression_linter.quality.floor_record import Closed
 
 
 class SettingsGroup(Closed):
@@ -329,7 +329,8 @@ class SourcesSettings(SettingsGroup):
     #: `.yaml`, `.hcl`, `.conf`) are not source.
     source_rule_suffixes: frozenset[str] = frozenset({".cjs", ".mts", ".sh", ".tf", ".tftpl", ".sql", ".css", ".html",
         ".mako"})
-    #: A test in any language, as patterns (`quality.table.Exclusion`): a file in a folder of tests, or named so.
+    #: A test in any language, as patterns (`regression_linter.quality.table.Exclusion`): a file in a folder of tests,
+    #: or named so.
     source_rule_tests: tuple[str, ...] = ("tests/", "test_*", "*_test.sh", "*.test.mjs")
 
 

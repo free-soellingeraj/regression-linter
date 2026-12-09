@@ -7,12 +7,11 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-from quality.area import RegressionData
-from quality.security import FLOW, SURFACE, Act, Number, Origin
 from regression_linter.data import build
-from regression_linter.metrics import (
-    ATTACK_SURFACE_METRIC, NAMED_BY, NOT_JUDGED, TAINTED_OBJECT_PROPAGATION, WEAKNESS_ENUMERATION, Antipattern, Better,
-)
+from regression_linter.metrics import (ATTACK_SURFACE_METRIC, NAMED_BY, NOT_JUDGED, TAINTED_OBJECT_PROPAGATION,
+                                       WEAKNESS_ENUMERATION, Antipattern, Better)
+from regression_linter.quality.area import RegressionData
+from regression_linter.quality.security import FLOW, SURFACE, Act, Number, Origin
 
 #: The shop's label tool. `{printed}` is how it prints a label: from its own table, or from the depot's answer.
 TOOL = '''import argparse

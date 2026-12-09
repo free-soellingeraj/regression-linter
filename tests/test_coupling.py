@@ -14,11 +14,12 @@ from enum import StrEnum
 
 import pytest
 
-from quality.coupling_metrics import (Application, Boundary, Cli, Cost, PythonComponent, Survey, Surveyed,
-                                      SwiftComponent, Tables, TableSites, TypeScriptComponent, UseKind)
-from quality.floor_record import Keeping
 from regression_linter.config import Allowance, Repository
 from regression_linter.config import TestFolders as Folders
+from regression_linter.quality.coupling_metrics import (Application, Boundary, Cli, Cost, PythonComponent, Survey,
+                                                        Surveyed, SwiftComponent, Tables, TableSites,
+                                                        TypeScriptComponent, UseKind)
+from regression_linter.quality.floor_record import Keeping
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import CatchAll, Checkout, ListingKind

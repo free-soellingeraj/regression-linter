@@ -16,8 +16,8 @@ from collections.abc import Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, assert_never
 
-from quality.change_spread import FileClass, Sides, Spread, Touched
-from quality.floor_record import Frozen
+from regression_linter.quality.change_spread import FileClass, Sides, Spread, Touched
+from regression_linter.quality.floor_record import Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.readers.source_graph import Comments, Lexeme, Token, Tokens, TokenWalk
 from regression_linter.settings import SWIFT, TYPESCRIPT

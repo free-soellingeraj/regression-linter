@@ -9,8 +9,8 @@ from typing import ClassVar
 import pytest
 from pydantic import ValidationError
 
-from quality.counts import Count, Moved, Reading, Tally, Unnamed
 from regression_linter.config import RepoPath
+from regression_linter.quality.counts import Count, Moved, Reading, Tally, Unnamed
 
 
 class Name(StrEnum):
