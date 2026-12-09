@@ -41,9 +41,9 @@ from typing import ClassVar, NamedTuple, TypeAlias, assert_never
 from quality.area import Area, Measured, Tree
 from quality.floor_record import Frozen
 from quality.table import Application, ModuleKind, Structure
-from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, REFACTORING, Better, Metric
+from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Better, Metric
 from regression_linter.readers.languages import Language
-from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, TYPESCRIPT
+from regression_linter.settings import ANNOTATIONS, PYTHON, STRUCTURE, SWIFT, TYPESCRIPT
 
 
 #: What a literal, or arithmetic of literals, works out to (`RepeatedConstants`), and the arithmetic, by Python's own
@@ -2037,11 +2037,22 @@ class Repeated(Scan):
             One finding for each declaration of what is declared more than once.
         """
         held: dict[Hashable, list[tuple[str, int, str]]] = {}
-        for source in population.python:
+        for source in self.read(population):
             for compared, place in self.declared(source, population):
                 held.setdefault(compared, []).append(place)
         repeated = [places for places in held.values() if len(places) > 1]
         return [self.finding(place, places) for places in repeated for place in places]
+
+    def read(self, population: Population) -> Sequence[Source]:
+        """Name the modules read.
+
+        Args:
+            population: Every module read.
+
+        Returns:
+            The Python ones, unless the measure reads every language's.
+        """
+        return population.python
 
     @abstractmethod
     def declared(self, source: Source, population: Population) -> Iterator[tuple[Hashable, tuple[str, int, str]]]:
@@ -2056,20 +2067,20 @@ class Repeated(Scan):
         """
 
     @staticmethod
-    def place(source: Source, line: int, name: str, value: ast.expr) -> tuple[str, int, str]:
+    def place(source: Source, line: int, name: str, written: str) -> tuple[str, int, str]:
         """Say where a name is given a value.
 
         Args:
             source: The module.
             line: The line.
             name: The name.
-            value: The value as written.
+            written: The value as written.
 
         Returns:
-            The module's path, the line, and the two as a finding quotes them.
+            The module's path, the line, and the two as a finding quotes them, the value cut to `STRUCTURE.quoted`.
         """
-        written = ast.unparse(value)[:STRUCTURE.quoted]
-        return source.path, line, f"`{name} = {written}`"
+        quoted = written[:STRUCTURE.quoted]
+        return source.path, line, f"`{name} = {quoted}`"
 
     def finding(self, place: tuple[str, int, str], places: Sequence[tuple[str, int, str]]) -> Finding:
         """Make the finding of one declaration of what is declared more than once.
@@ -2152,7 +2163,7 @@ class RepeatedConstants(Repeated):
         """
         for _owner, name, value, line in CONSTANTS.bound(source, population):
             if CONSTANTS.fixed(value, source.bindings) and self.telling(value):
-                yield self.compared(value), self.place(source, line, name, value)
+                yield self.compared(value), self.place(source, line, name, ast.unparse(value))
 
     @classmethod
     def telling(cls, value: ast.expr) -> bool:
@@ -2291,9 +2302,35 @@ class TextKeyReads(Scan):
         return named or text in STRUCTURE.ends_an_expression
 
 
-class RepeatedDefaults(Repeated):
-    """One finding per place a name is given a default that another place gives the same name, in its file or
-    another. A name is given a default by:
+class Given(NamedTuple):
+    """One default a module gives a name, as a language's reader finds it (`Defaults`)."""
+    name: str
+    #: What the default is compared as: text and a number by what they are worth, in any language; anything else by
+    #: its syntax as written.
+    compared: Hashable
+    line: int
+    #: The default as a finding quotes it.
+    written: str
+
+
+class Defaults(ABC):
+    """One language's reader of the defaults a module gives its names: `DEFAULTS` keeps one for each language."""
+    language: ClassVar[Language]
+
+    @abstractmethod
+    def given(self, source: Source) -> Iterator[Given]:
+        """Read the defaults a module gives its names, but those that say nothing is given.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            Each default, once.
+        """
+
+
+class PythonDefaults(Defaults):
+    """Python, by its syntax. A name is given a default by:
       a parameter of a `def` (`def read(path, encoding="utf-8")`);
       a field: a name a class's body annotates, not ClassVar (`encoding: str = "utf-8"`). Its default is the `default`
         a call hands it (`Field(default="utf-8")`), or what its `default_factory` makes; else the value itself. A call
@@ -2302,40 +2339,29 @@ class RepeatedDefaults(Repeated):
         `.setdefault`, `getenv`, and `getattr(raw, "encoding", "utf-8")`;
       a call handed the name as text and a `default` (`add_argument("--encoding", default="utf-8")`): the name is the
         call's longest text, without its leading dashes and with `_` for `-`, as argparse names the value.
-    Two defaults are the same when they compare equal as `RepeatedConstants` compares values, so two places that name
-    one constant give the same default twice. Not counted:
-      `None` and `...`: placeholders; and an empty value (`""`, `()`, `[]`, `{}`, `dict()`, a `default_factory` of
-        `list`): each says that nothing is given;
-      a lambda's parameter: `lambda row=row: row` keeps a value, it chooses no default;
-      Swift and TypeScript: not read here."""
-    measure = Measure.REPEATED_DEFAULTS
-    advice = ("give the default in one place: the field of the settings model, or the one function that takes the "
-              "value from outside (the command, the route); every function below it takes the value as a required "
-              "argument")
-    source = NO_SOURCE
-    not_a_fix = ("naming the value and writing that name as the default in each place; spelling the value differently "
-                 "so it no longer compares equal; renaming the parameter in one of the places; or a default of None "
-                 "that each body fills in (`limit or 200`)")
+    Not read: a lambda's parameter (`lambda row=row: row` keeps a value, it chooses no default). Nothing is given by
+    `None`, `...`, empty text, an empty display, or a built-in type called with nothing (`dict()`, a
+    `default_factory` of `list`)."""
+    language = Language.PYTHON
 
-    def declared(self, source: Source, population: Population) -> Iterator[tuple[Hashable, tuple[str, int, str]]]:
-        """Read the defaults a module gives its names.
+    def given(self, source: Source) -> Iterator[Given]:
+        """Read the defaults a Python module gives its names.
 
         Args:
             source: The module read.
-            population: Every module read.
 
         Returns:
-            Each name with its default as compared, and its place. A default two readings find (a field whose value is
-            a call handed a text and a `default`) is given once.
+            Each default that says something. One two readings find (a field whose value is a call handed a text and a
+            `default`) is given once.
         """
         seen: set[tuple[int, int]] = set()
-        for name, default in self.given(source):
+        for name, default in self.written(source):
             at = (default.lineno, default.col_offset)
             if at not in seen and not self.says_nothing(default, source.bindings):
                 seen.add(at)
-                yield (name, self.compared(default)), self.place(source, default.lineno, name, default)
+                yield Given(name, Repeated.compared(default), default.lineno, ast.unparse(default))
 
-    def given(self, source: Source) -> Iterator[tuple[str, ast.expr]]:
+    def written(self, source: Source) -> Iterator[tuple[str, ast.expr]]:
         """Read every default a module gives a name, the empty ones among them.
 
         Args:
@@ -2437,8 +2463,7 @@ class RepeatedDefaults(Repeated):
             case [_, ast.Constant(value=str() as key), default] if called == "getattr":
                 yield key, default
             case _ if texts and defaults:
-                longest = max(texts, key=len)
-                yield longest.lstrip("-").replace("-", "_"), defaults[0]
+                yield TokenDefaults.option(max(texts, key=len)), defaults[0]
             case _:
                 pass
 
@@ -2463,6 +2488,585 @@ class RepeatedDefaults(Repeated):
                 return bindings.qualify(func) in STRUCTURE.lower_case_types
             case _:
                 return False
+
+
+class Bracket(StrEnum):
+    """What an open bracket of Swift or TypeScript holds, as `TokenDefaults` reads it."""
+    PARAMETERS = "parameters"    # a declaration's parameters: (carrier = "post", days: Int = 30)
+    PATTERN = "pattern"          # TypeScript: what a declaration takes apart: const { carrier = "post" } = order
+    FIELDS = "fields"            # a type's body: class Order { days = 30 }, struct Order { var days = 30 }
+    VALUES = "values"            # TypeScript: an object written out: { days: z.number().default(30) }
+    OTHER = "other"              # a block, a call's arguments, a subscript
+
+
+class Open:
+    """One open bracket while a module's tokens are walked: what it holds, and the item being read in it (a
+    parameter, a field, a property, a statement), which ends where the bracket's items are told apart."""
+
+    def __init__(self, holds: Bracket, named: str | None) -> None:
+        """Open a bracket.
+
+        Args:
+            holds: What it holds.
+            named: The name a `default` written in it is for, when what stands before it says so: the key of the
+                property it is the value of, or the text a call it is an argument of was handed first.
+        """
+        self.holds = holds
+        self.named = named
+        self.begin()
+
+    def begin(self) -> None:
+        """Start its next item: no word read, no type, no default."""
+        #: The item's words before its `:`.
+        self.words: list[str] = []
+        #: Whether its `:` was read: what follows is a type, or a property's value.
+        self.typed = False
+        #: How deep in a type's `<` and `>` the item stands, where a `,` ends no item.
+        self.angles = 0
+        #: Whether its `=` was read, or its parameters were: nothing after is its name.
+        self.valued = False
+        self.listed = False
+
+
+class TokenDefaults(Defaults):
+    """Swift and TypeScript, by their tokens (`TS_TOKEN`): the module is walked once, each open bracket kept with what
+    it holds (`Bracket`), so a `=` is a default only where one can be given. Both languages read:
+      a parameter's default, in a declaration's parameters;
+      a field's, in a type's body;
+      what stands after `??` when a name, or a read by a text key, stands before it (`order.days ?? 30`,
+        `env["REGION"] ?? "eu"`, `defaults.string(forKey: "carrier") ?? "post"`): the language's own way to say
+        what to use when a value is missing.
+    Each language adds its own (`keyed`). A default that is behaviour, not a value, is not one. Never a parser: a
+    declaration's header broken over lines before its `{`, and a default's words inside a text of several lines,
+    are not read."""
+    #: What a default is written as when it says that nothing is given, besides empty text.
+    nothing: ClassVar[frozenset[str]]
+
+    def given(self, source: Source) -> Iterator[Given]:
+        """Read the defaults a Swift or TypeScript module gives its names.
+
+        Args:
+            source: The module read.
+
+        Returns:
+            Each default that says something.
+        """
+        raw = TypeScriptLexer._raw(source)
+        closes = self.closes(raw)
+        stack = [Open(Bracket.OTHER, None)]
+        for at, (row, kind, text) in enumerate(raw):
+            top = stack[-1]
+            starts = at and row != raw[at - 1][0] and not self.carries_on(raw, at)
+            if starts and top.holds in (Bracket.FIELDS, Bracket.OTHER):
+                top.begin()
+            if kind is TsToken.OP and text in ("(", "[", "{"):
+                stack.append(self.opened(raw, at, top, closes))
+            elif kind is TsToken.OP and text in (")", "]", "}"):
+                self.closed(stack, text)
+            else:
+                yield from self.token(raw, at, top, closes)
+
+    @staticmethod
+    def closes(raw: Sequence[tuple[int, TsToken, str]]) -> Mapping[int, int]:
+        """Pair a module's brackets.
+
+        Args:
+            raw: The module's tokens.
+
+        Returns:
+            Where each opening bracket's closing one is, by where it is.
+        """
+        pairs: dict[int, int] = {}
+        opened: list[int] = []
+        for at, (_, kind, text) in enumerate(raw):
+            if kind is TsToken.OP and text in ("(", "[", "{"):
+                opened.append(at)
+            elif kind is TsToken.OP and text in (")", "]", "}") and opened:
+                pairs[opened.pop()] = at
+        return pairs
+
+    @staticmethod
+    def carries_on(raw: Sequence[tuple[int, TsToken, str]], at: int) -> bool:
+        """Say whether the token that begins a line carries on what the line before left open.
+
+        Args:
+            raw: The module's tokens.
+            at: The token that begins a line.
+
+        Returns:
+            Whether an operator that takes something after it ended the line before, or one that takes something
+            before it, or a `{`, begins this one.
+        """
+        (_, before, ended), (_, kind, begins) = raw[at - 1], raw[at]
+        left_open = before is TsToken.OP and ended in STRUCTURE.carries_on
+        return left_open or (kind is TsToken.OP and (begins in STRUCTURE.carries_on or begins == "{"))
+
+    def opened(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+               closes: Mapping[int, int]) -> Open:
+        """Open the bracket at a token.
+
+        Args:
+            raw: The module's tokens.
+            at: Where the bracket opens.
+            top: The bracket it opens in.
+            closes: Where each bracket closes.
+
+        Returns:
+            The bracket, with what it holds and the name a `default` in it is for.
+        """
+        holds = self.holds(raw, at, top, closes)
+        top.listed = top.listed or holds is Bracket.PARAMETERS
+        _, kind, first = raw[at + 1] if at + 1 < len(raw) else raw[at]
+        handed = first[1:-1] if kind is TsToken.STRING else None
+        keyed = top.holds is Bracket.VALUES and top.typed and top.words
+        keyed_by = top.words[-1] if keyed else top.named
+        named = handed if raw[at][2] == "(" else keyed_by
+        return Open(holds, named)
+
+    @abstractmethod
+    def holds(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Bracket:
+        """Say what the bracket that opens at a token holds.
+
+        Args:
+            raw: The module's tokens.
+            at: Where the bracket opens.
+            top: The bracket it opens in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            What it holds, by the language's own syntax.
+        """
+
+    @staticmethod
+    def closed(stack: list[Open], text: str) -> None:
+        """Close the innermost bracket; the module itself is never closed.
+
+        Args:
+            stack: The open brackets, the innermost last.
+            text: The closing bracket.
+        """
+        if len(stack) > 1:
+            stack.pop()
+        # A `}` ends what it closed: a member's body in a type, a block among statements.
+        if text == "}" and stack[-1].holds in (Bracket.FIELDS, Bracket.OTHER):
+            stack[-1].begin()
+
+    def token(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Iterator[Given]:
+        """Read one token that is no bracket.
+
+        Args:
+            raw: The module's tokens.
+            at: The token.
+            top: The bracket it stands in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            The default it gives a name, if it gives one.
+        """
+        _, kind, text = raw[at]
+        named, after = kind is TsToken.NAME, at + 1
+        if text == "??":
+            fallen_from = self.key_before(raw, at)
+            yield from self.one(fallen_from, raw, after)
+        yield from self.keyed(raw, at, top, closes)
+        separates = text == "," and top.holds in (Bracket.PARAMETERS, Bracket.PATTERN, Bracket.VALUES)
+        if text == TYPESCRIPT.statement_end or (separates and not top.angles):
+            top.begin()
+        elif top.valued:
+            pass
+        elif named and not top.typed:
+            top.words.append(text)
+        elif text == ":" and not top.typed:
+            top.typed = True
+        elif top.typed and text == "<":
+            top.angles += 1
+        elif top.typed and text == ">" and top.angles:
+            top.angles -= 1
+        elif text == STRUCTURE.assignment and top.holds in (Bracket.PARAMETERS, Bracket.PATTERN, Bracket.FIELDS):
+            top.valued = True
+            declared = self.declared(top)
+            yield from self.one(declared, raw, after)
+
+    @abstractmethod
+    def declared(self, top: Open) -> str | None:
+        """Name what the item being read declares, where a `=` after it is its default.
+
+        Args:
+            top: The bracket, with the item read so far.
+
+        Returns:
+            The name; None for an item that gives no default of an object's: a type's own member, a case.
+        """
+
+    @abstractmethod
+    def keyed(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Iterator[Given]:
+        """Read the default a token gives a name in the language's own other ways.
+
+        Args:
+            raw: The module's tokens.
+            at: The token.
+            top: The bracket it stands in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            The default, if the token gives one.
+        """
+
+    @abstractmethod
+    def behaviour(self, texts: Sequence[str]) -> bool:
+        """Say whether what stands after a `=` is behaviour, not a value.
+
+        Args:
+            texts: Its tokens.
+
+        Returns:
+            Whether it is a function written out.
+        """
+
+    @staticmethod
+    def key_before(raw: Sequence[tuple[int, TsToken, str]], at: int) -> str | None:
+        """Name what stands before a `??`.
+
+        Args:
+            raw: The module's tokens.
+            at: The `??`.
+
+        Returns:
+            The name before it; or the text key of the read that ends before it, a subscript (`env["REGION"]`) or a
+            call handed the key alone or last (`get("page")`, `string(forKey: "carrier")`); else None.
+        """
+        if at < 1:
+            return None
+        _, kind, text = raw[at - 1]
+        if kind is TsToken.NAME:
+            return text
+        key = raw[at - 2] if at > 2 else raw[at]
+        read = text in (")", "]") and key[1] is TsToken.STRING and raw[at - 3][2] in ("(", "[", ":")
+        return key[2][1:-1] if read else None
+
+    @staticmethod
+    def option(text: str) -> str:
+        """Name the value an option is kept under.
+
+        Args:
+            text: The option as a command line writes it (`--page-size`).
+
+        Returns:
+            It without its leading dashes and with `_` for `-`, as argparse names the value.
+        """
+        return text.lstrip("-").replace("-", "_")
+
+    def one(self, name: str | None, raw: Sequence[tuple[int, TsToken, str]], start: int) -> Iterator[Given]:
+        """Make the default that begins at a token.
+
+        Args:
+            name: The name it is given to; None gives none.
+            raw: The module's tokens.
+            start: Where the default begins.
+
+        Returns:
+            The default, unless it is behaviour or says that nothing is given.
+        """
+        tokens = raw[start:self.value_end(raw, start)]
+        texts = [text for _, _, text in tokens]
+        if name is None or not texts or self.behaviour(texts):
+            return
+        written = "".join(self.spaced(tokens))
+        empty = written in self.nothing or (len(tokens) == 1 and tokens[0][1] is TsToken.STRING and len(written) == 2)
+        if not empty:
+            compared = self.compared(tokens)
+            yield Given(name, compared, tokens[0][0], written)
+
+    @staticmethod
+    def spaced(tokens: Sequence[tuple[int, TsToken, str]]) -> Iterator[str]:
+        """Write a default's tokens out again.
+
+        Args:
+            tokens: Its tokens.
+
+        Returns:
+            Each token's text, and a space between two that are words, numbers or texts: `new Map()`,
+            `z.number().default(30)`.
+        """
+        after = [*tokens[1:], (0, TsToken.OP, "")]
+        for (_, kind, text), (_, following, _) in zip(tokens, after):
+            yield text
+            if TsToken.OP not in (kind, following):
+                yield " "
+
+    @staticmethod
+    def value_end(raw: Sequence[tuple[int, TsToken, str]], start: int) -> int:
+        """Find where the value that begins at a token ends.
+
+        Args:
+            raw: The module's tokens.
+            start: Where it begins.
+
+        Returns:
+            The first token after it: a `,`, a `;` or a `:` outside every bracket it opens, the bracket that closes
+            what it stands in, or a line that carries nothing on.
+        """
+        depth, at = 0, start
+        while at < len(raw):
+            row, kind, text = raw[at]
+            mark = text if kind is TsToken.OP else ""
+            ended = at > start and row != raw[at - 1][0] and not TokenDefaults.carries_on(raw, at)
+            if not depth and (mark in (",", ";", ":", ")", "]", "}") or ended):
+                break
+            depth += (mark in ("(", "[", "{")) - (mark in (")", "]", "}"))
+            at += 1
+        return at
+
+    @staticmethod
+    def compared(tokens: Sequence[tuple[int, TsToken, str]]) -> Hashable:
+        """Say what a default is compared as.
+
+        Args:
+            tokens: Its tokens.
+
+        Returns:
+            A text's contents, a number's worth and a truth value, as Python's reader compares them, so the same
+            default in two languages is one; anything else by its tokens.
+        """
+        texts = [text for _, _, text in tokens]
+        match tokens:
+            case [(_, TsToken.STRING, text)]:
+                return text[1:-1]
+            case [(_, TsToken.NUMBER, text)] | [(_, TsToken.OP, "-"), (_, TsToken.NUMBER, text)]:
+                try:
+                    worth = ast.literal_eval(text.rstrip("n"))
+                except (ValueError, SyntaxError):
+                    return tuple(texts)
+                return -worth if len(tokens) > 1 else worth
+            case [(_, TsToken.NAME, "true" | "false" as word)]:
+                return word == "true"
+            case _:
+                return tuple(texts)
+
+
+class TypeScriptDefaults(TokenDefaults):
+    """TypeScript's own, besides what `TokenDefaults` reads in both languages:
+      a parameter property (`constructor(private days = 30)`) is a parameter;
+      a field is a class's property with an initializer (`days = 30;`), not a `static` one;
+      a name a declaration or a parameter takes apart with a default (`const { carrier = "post" } = order`);
+      a schema's field default: `.default(…)` on a property of an object written out
+        (`days: z.number().default(30)`);
+      a `default` key in an object written out, named by the property it is the value of
+        (`carrier: { type: String, default: "post" }`) or by the text the call it is handed to was handed first
+        (`.option("page-size", { default: 50 })`).
+    Nothing is given by `TYPESCRIPT.nothing` or empty text. An arrow function or a `function` after `=` is a method
+    written as a property, not a default."""
+    language = Language.TYPESCRIPT
+    nothing = TYPESCRIPT.nothing
+
+    def holds(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Bracket:
+        """Say what the bracket that opens at a token holds.
+
+        Args:
+            raw: The module's tokens.
+            at: Where the bracket opens.
+            top: The bracket it opens in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            Parameters for a `(` whose `)` is followed by `=>`, `{` or `:` and that follows no word of a condition; a
+            pattern for a bracket after `const`, `let` or `var`, one that begins a parameter, and one inside a
+            pattern; fields for the `{` of a class; values for a `{` that follows what a value follows.
+        """
+        text, before = raw[at][2], raw[at - 1][2] if at else ""
+        after = closes.get(at, len(raw)) + 1
+        follows = raw[after][2] if after < len(raw) else ""
+        fresh = not top.words and not top.typed and not top.valued
+        apart = (top.holds is Bracket.PARAMETERS and fresh) or (top.holds is Bracket.PATTERN and not top.valued)
+        if text == "(":
+            declares = follows in ("=>", "{", ":") and before not in TYPESCRIPT.conditions
+            return Bracket.PARAMETERS if declares else Bracket.OTHER
+        if before in TYPESCRIPT.declaring or apart:
+            return Bracket.PATTERN
+        # What a `{` follows when it opens an object written out: an assignment, an argument, a property, a return.
+        valued = before in ("=", "(", ",", ":", "[", "return", "?", "??", "||", "&&")
+        if text == "[" or not TYPESCRIPT.shapes.isdisjoint(top.words):
+            return Bracket.OTHER
+        if "class" in top.words:
+            return Bracket.FIELDS
+        return Bracket.VALUES if valued else Bracket.OTHER
+
+    def declared(self, top: Open) -> str | None:
+        """Name what the item being read declares.
+
+        Args:
+            top: The bracket, with the item read so far.
+
+        Returns:
+            Its last word before its type: the name after its modifiers and its decorators. None for a class's own
+            member (`static`), which is no default of its objects.
+        """
+        own = top.holds is Bracket.FIELDS and "static" in top.words
+        return top.words[-1] if top.words and not own else None
+
+    def keyed(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Iterator[Given]:
+        """Read a schema's field default, and a `default` key.
+
+        Args:
+            raw: The module's tokens.
+            at: The token.
+            top: The bracket it stands in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            The default of `.default(…)` on a property of an object written out, named by the property; or of a
+            `default:` key that begins an item of one, named as `Open.named` says.
+        """
+        before = raw[at - 1][2] if at else ""
+        after = raw[at + 1][2] if at + 1 < len(raw) else ""
+        value = at + 2
+        if raw[at][2] != "default" or top.holds is not Bracket.VALUES:
+            return
+        if before == "." and after == "(" and top.typed and top.words:
+            yield from self.one(top.words[-1], raw, value)
+        elif after == ":" and not top.words and not top.typed and top.named:
+            named = self.option(top.named)
+            yield from self.one(named, raw, value)
+
+    def behaviour(self, texts: Sequence[str]) -> bool:
+        """Say whether what stands after a `=` is a function written out.
+
+        Args:
+            texts: Its tokens.
+
+        Returns:
+            Whether it holds an arrow, or begins with `function` or `async`.
+        """
+        return "=>" in texts or texts[0] in ("function", "async")
+
+
+class SwiftDefaults(TokenDefaults):
+    """Swift's own, besides what `TokenDefaults` reads in both languages:
+      a parameter is one of a `func`, an `init` or a `subscript`, named by its own name, not its label
+        (`func send(to carrier: String = "post")` gives `carrier` a default);
+      a field is a stored property declared with `let` or `var` directly in a type's body (`var days = 30`), not a
+        `static` or `class` one, and not a case of an enum (`case post = "post"` is a raw value);
+      a dictionary read that says what to use when the key is missing: `counts["post", default: 0]`.
+    Nothing is given by `SWIFT.nothing` or empty text. A closure after `=` is behaviour, not a default."""
+    language = Language.SWIFT
+    nothing = SWIFT.nothing
+
+    def holds(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Bracket:
+        """Say what the bracket that opens at a token holds.
+
+        Args:
+            raw: The module's tokens.
+            at: Where the bracket opens.
+            top: The bracket it opens in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            Parameters for the first `(` of an item that has a word for a function; fields for the `{` of an item
+            that has a word for a type and none for a function or a stored property; else neither.
+        """
+        function, stored = not SWIFT.functions.isdisjoint(top.words), not SWIFT.storing.isdisjoint(top.words)
+        if raw[at][2] == "(" and function and not top.listed and not top.valued:
+            return Bracket.PARAMETERS
+        body = raw[at][2] == "{" and not SWIFT.types.isdisjoint(top.words) and not function and not stored
+        return Bracket.FIELDS if body else Bracket.OTHER
+
+    def declared(self, top: Open) -> str | None:
+        """Name what the item being read declares.
+
+        Args:
+            top: The bracket, with the item read so far.
+
+        Returns:
+            Its last word before its type: a parameter's own name, a stored property's. None for an item of a type's
+            body that is no stored property of its values: a case, a `static` or `class` member.
+        """
+        stored = not SWIFT.storing.isdisjoint(top.words) and SWIFT.own.isdisjoint(top.words)
+        named = top.words and (top.holds is Bracket.PARAMETERS or stored)
+        return top.words[-1] if named else None
+
+    def keyed(self, raw: Sequence[tuple[int, TsToken, str]], at: int, top: Open,
+              closes: Mapping[int, int]) -> Iterator[Given]:
+        """Read a dictionary read's default.
+
+        Args:
+            raw: The module's tokens.
+            at: The token.
+            top: The bracket it stands in, with the item read so far.
+            closes: Where each bracket closes.
+
+        Returns:
+            The default of `[<text>, default: …]`, named by the text.
+        """
+        if at < 3 or at + 1 >= len(raw) or raw[at][2] != "default" or raw[at + 1][2] != ":":
+            return
+        (_, _, opened), (_, kind, key), (_, _, comma) = raw[at - 3:at]
+        value = at + 2
+        if (opened, comma) == ("[", ",") and kind is TsToken.STRING:
+            yield from self.one(key[1:-1], raw, value)
+
+    def behaviour(self, texts: Sequence[str]) -> bool:
+        """Say whether what stands after a `=` is a closure.
+
+        Args:
+            texts: Its tokens.
+
+        Returns:
+            Whether it begins with `{`: Swift writes no value in braces.
+        """
+        return texts[0] == "{"
+
+
+#: Each language's reader of the defaults a module gives its names.
+DEFAULTS: Mapping[Language, Defaults] = {
+    reader.language: reader for reader in (PythonDefaults(), TypeScriptDefaults(), SwiftDefaults())}
+
+
+class RepeatedDefaults(Repeated):
+    """One finding per place a name is given a default that another place gives the same name, in its file or
+    another, in its language or another. What gives a name a default is each language's own (`DEFAULTS`): a
+    parameter, a field, a read that says what to use when a value is missing, an option or a schema's field. Two
+    defaults are the same when they compare equal as `RepeatedConstants` compares values (`Given.compared`), so two
+    places that name one constant give the same default twice, and `30` in Python is `30` in Swift. Not counted: a
+    default that says nothing is given (None, `null`, `nil`, empty text, an empty collection). The reasoning, the
+    works it rests on and the one that argues against it are `research/structure.repeated_defaults.md`."""
+    measure = Measure.REPEATED_DEFAULTS
+    advice = ("give the default in one place: the field of the settings model, or the one function that takes the "
+              "value from outside (the command, the route); every function below it takes the value as a required "
+              "argument")
+    source = PRAGMATIC_PROGRAMMER
+    not_a_fix = ("naming the value and writing that name as the default in each place; spelling the value differently "
+                 "so it no longer compares equal; renaming the parameter in one of the places; or a default of None "
+                 "that each body fills in (`limit or 200`)")
+
+    def read(self, population: Population) -> Sequence[Source]:
+        """Name the modules read: every language's.
+
+        Args:
+            population: Every module read.
+
+        Returns:
+            Each module.
+        """
+        return population.sources
+
+    def declared(self, source: Source, population: Population) -> Iterator[tuple[Hashable, tuple[str, int, str]]]:
+        """Read the defaults a module gives its names, by its language's reader.
+
+        Args:
+            source: The module read.
+            population: Every module read.
+
+        Returns:
+            Each name with its default as compared, and its place.
+        """
+        for given in DEFAULTS[source.language].given(source):
+            yield (given.name, given.compared), self.place(source, given.line, given.name, given.written)
 
 
 class MethodKind(StrEnum):
