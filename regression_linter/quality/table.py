@@ -23,7 +23,8 @@ from regression_linter.settings import READING
 
 
 class BadSettings(ValueError):
-    """The table says something the package does not read: a key it does not declare, or a value of another type."""
+    """The table says something the package does not read: a key it does not declare, or a value of another type; or
+    the file it is in is not TOML."""
 
 
 class Exclusion(Frozen):
@@ -223,14 +224,15 @@ class Settings(Closed):
             Its settings; the defaults when its `pyproject.toml` has no such table, or there is no such file.
 
         Raises:
-            BadSettings: When the table holds a key it does not declare, or a value of another type.
+            BadSettings: When the file is not TOML, or the table holds a key it does not declare or a value of
+                another type.
         """
         file = root / "pyproject.toml"
         if not file.is_file():
             return cls()
         try:
             return PyProject.model_validate(tomllib.loads(file.read_text(encoding="utf-8"))).tool.regression_linter
-        except ValidationError as refused:
+        except (tomllib.TOMLDecodeError, ValidationError) as refused:
             raise BadSettings(f"{file}: {refused}") from refused
 
     @property
