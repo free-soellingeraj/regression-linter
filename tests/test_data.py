@@ -133,6 +133,12 @@ EXPECTED = {
     "structure.literal_constants.text": 0,
     "structure.long_functions": 0,
     "structure.loose_models": 0,
+    # No pydantic model is in the shop: `Order` is a dataclass, `Prices` a class of its own.
+    "structure.model_methods": 0,
+    "structure.model_methods.classmethod": 0,
+    "structure.model_methods.method": 0,
+    "structure.model_methods.property": 0,
+    "structure.model_methods.staticmethod": 0,
     "structure.repeated_constants": 0,
     # No name is given the same default twice: no function of the shop has a default.
     "structure.repeated_defaults": 0,

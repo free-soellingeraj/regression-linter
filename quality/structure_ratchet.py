@@ -6,7 +6,8 @@ application's domains file, raises of a class not in its errors file, imports be
 form, calculations written inside a call (`Calculation`), functions over `LongFunctions.MOST` lines, functions
 whose docstring leaves an argument out, text filled with a value (`Filling`), constants outside the application's
 settings file, dictionaries keyed by text, fixed values declared twice, values read by a text key, names bound to a
-literal alone (`LiteralKind`), and names given the same default in more than one place.
+literal alone (`LiteralKind`), names given the same default in more than one place, and methods of a pydantic model
+that pydantic does not run (`MethodKind`).
 
 Made to run on any tree: where this file named its home repository's applications and allowances in tables, the
 `Population` here is handed a `Structure`, and a repository that says nothing gets one application at its root with
@@ -75,6 +76,7 @@ class Measure(StrEnum):
     TEXT_KEY_READS = "text_key_reads"
     LITERAL_CONSTANTS = "literal_constants"
     REPEATED_DEFAULTS = "repeated_defaults"
+    MODEL_METHODS = "model_methods"
 
 
 BUILTIN_NAMES = frozenset(dir(builtins))
@@ -680,7 +682,7 @@ class Population(Frozen):
         return qualified
 
     def is_dataclass(self, source: Source, node: ast.ClassDef) -> bool:
-        decorators = [d.func if isinstance(d, ast.Call) else d for d in node.decorator_list]
+        decorators = Scan.decorators(node)
         # The decorators that make a dataclass.
         dataclass = [source.bindings.qualify(d) in {"dataclasses.dataclass", "pydantic.dataclasses.dataclass"}
                      for d in decorators]
@@ -774,6 +776,18 @@ class Scan(ABC):
                 written = ast.unparse(node)[:STRUCTURE.quoted]
                 detail = f"`{written}`{said}"
                 yield Finding(path=source.path, line=node.lineno, measure=self.measure, detail=detail)
+
+    @staticmethod
+    def decorators(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.expr]:
+        """Read what decorates a class or a function.
+
+        Args:
+            node: The class or the function.
+
+        Returns:
+            Each decorator; one that is called (`@field_validator("id")`) by what is called.
+        """
+        return [d.func if type(d) is ast.Call else d for d in node.decorator_list]
 
     @staticmethod
     def registry(*scans: Scan) -> Mapping[Measure, Scan]:
@@ -2451,11 +2465,117 @@ class RepeatedDefaults(Repeated):
                 return False
 
 
+class MethodKind(StrEnum):
+    """How a method of a model is declared (`ModelMethods`): `classmethod` and `staticmethod` by their decorator's own
+    name."""
+    METHOD = "method"                # def card(self) -> str
+    PROPERTY = "property"            # @property, functools' @cached_property, and a property's setter and deleter
+    CLASSMETHOD = "classmethod"      # @classmethod def of(cls, row)
+    STATICMETHOD = "staticmethod"    # @staticmethod def parsed(text)
+
+
+class ModelMethods(Scan):
+    """One finding per method written in the body of a pydantic model that pydantic does not run: the model holds
+    data, and this is behaviour hung on it. A pydantic model is a class that descends from pydantic's `BaseModel` or
+    `RootModel` through any number of first-party classes. Each finding is one of `MethodKind`. Not counted:
+      a method one of pydantic's decorators is on: a validator (`field_validator`, `model_validator`, which run before
+        or after the data is read), a serializer, a computed field;
+      `model_post_init`, which pydantic runs after it makes the object;
+      a dunder (`__str__`): Python's own;
+      a method the model inherits from a class that is no pydantic model: it is not in the model's body;
+      a dataclass, a NamedTuple, a TypedDict: not pydantic's;
+      Swift and TypeScript: not read here."""
+    measure = Measure.MODEL_METHODS
+    advice = ("keep the model to its fields and to what pydantic runs on them (validators, serializers); put the "
+              "method on a class of its own, in a module of its own, that is handed the model")
+    source = NO_SOURCE
+    not_a_fix = ("a function at module level beside the model; a mixin or a plain base class the model inherits the "
+                 "method from; a pydantic decorator on a method that validates and serializes nothing; a dunder that "
+                 "does the same work; or turning the model into a dataclass or a NamedTuple that keeps the method")
+    kinds = tuple(MethodKind)
+
+    def run(self, population: Population) -> list[Finding]:
+        """Find every method of a pydantic model that pydantic does not run.
+
+        Args:
+            population: Every module read.
+
+        Returns:
+            One finding for each.
+        """
+        roots = [root for root in STRUCTURE.model_roots if self.pydantic_own(root)]
+        models = population.descendants(frozenset(roots), frozenset())
+        return [found for source in population.python for found in self.findings(source, models)]
+
+    def findings(self, source: Source, models: frozenset[str]) -> Iterator[Finding]:
+        """Find the methods of one module's pydantic models that pydantic does not run.
+
+        Args:
+            source: The module read.
+            models: The qualified name of every pydantic model.
+
+        Returns:
+            One finding for each, naming the model, the method and its kind.
+        """
+        held = [node for qualified, node in source.module_classes if qualified in models]
+        for node in held:
+            methods = [each for each in node.body if type(each) in (ast.FunctionDef, ast.AsyncFunctionDef)]
+            for method in methods:
+                if not self.pydantic_runs(method, source.bindings):
+                    kind = self.kind(method)
+                    detail = f"`{node.name}.{method.name}`: {kind.value}"
+                    yield Finding(path=source.path, line=method.lineno, measure=self.measure, detail=detail, kind=kind)
+
+    @staticmethod
+    def pydantic_own(qualified: str | None) -> bool:
+        """Say whether a qualified name is one of pydantic's.
+
+        Args:
+            qualified: The name, None for what is no name we can follow.
+
+        Returns:
+            Whether its first part is `pydantic`.
+        """
+        return qualified is not None and qualified.partition(".")[0] == "pydantic"
+
+    @classmethod
+    def pydantic_runs(cls, method: ast.FunctionDef | ast.AsyncFunctionDef, bindings: Bindings) -> bool:
+        """Say whether pydantic, or Python, runs a method itself.
+
+        Args:
+            method: The method.
+            bindings: What the module's names refer to.
+
+        Returns:
+            Whether one of pydantic's decorators is on it, or it is `model_post_init` or a dunder.
+        """
+        marked = [cls.pydantic_own(bindings.qualify(decorator)) for decorator in cls.decorators(method)]
+        dunder = method.name.startswith("__") and method.name.endswith("__")
+        return dunder or method.name == "model_post_init" or any(marked)
+
+    @classmethod
+    def kind(cls, method: ast.FunctionDef | ast.AsyncFunctionDef) -> MethodKind:
+        """Say how a method is declared.
+
+        Args:
+            method: The method.
+
+        Returns:
+            Its kind, by the last name of each decorator on it.
+        """
+        named = {CONSTANTS.called(decorator) for decorator in cls.decorators(method)}
+        # What marks a property besides `property` itself: functools' cached one, and a property's setter and deleter.
+        if named & {MethodKind.PROPERTY, "cached_property", "setter", "deleter"}:
+            return MethodKind.PROPERTY
+        declared = [kind for kind in (MethodKind.CLASSMETHOD, MethodKind.STATICMETHOD) if kind in named]
+        return declared[0] if declared else MethodKind.METHOD
+
+
 SCANS: Mapping[Measure, Scan] = Scan.registry(
     FREE_FUNCTIONS, DUPLICATES, Dataclasses(), LOOSE, ForeignRaises(), LateImports(),
     ImportForm(), CalculationsInCalls(), LongFunctions(), UndocumentedArguments(), StringFormats(),
     CONSTANTS, TextKeyedDictionaries(), RepeatedConstants(), TextKeyReads(), LiteralConstants(),
-    RepeatedDefaults())
+    RepeatedDefaults(), ModelMethods())
 
 
 
