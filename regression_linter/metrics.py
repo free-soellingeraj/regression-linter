@@ -42,6 +42,11 @@ PRAGMATIC_PROGRAMMER = ('Thomas and Hunt, "The Pragmatic Programmer", 20th Anniv
                         "knowledge has one authoritative, unambiguous representation, database schemas included")
 CLEAN_CODE = ('Martin, "Clean Code: A Handbook of Agile Software Craftsmanship" (2008), chapter 6, "Objects and Data '
               'Structures": a class that is half object and half data structure is a hybrid, to be avoided')
+GO_STYLE = ('Google, "Go Style Decisions", "Constant names": a constant that has no role apart from its value need not '
+            "be defined as a constant")
+CONCERN_DIFFUSION = ("Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of "
+                     'Aspect-Oriented Software: An Assessment Framework", SBES (2003): Concern Diffusion over '
+                     "Components, the number of components that hold a concern")
 REFACTORING_TO_PATTERNS = ('Kerievsky, "Refactoring to Patterns" (2004), chapter 4, "Code Smells": the smell '
                            "Solution Sprawl")
 WEAKNESS_ENUMERATION = ('MITRE, "Common Weakness Enumeration", CWE-74, "Improper Neutralization of Special Elements '

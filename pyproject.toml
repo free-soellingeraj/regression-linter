@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "regression_linter"
-version = "0.3.3"
+version = "0.3.6"
 description = "The regression linter is a CI tool that helps solve shotgun surgery and concept duplication."
 requires-python = ">=3.11"
 license = "MIT"

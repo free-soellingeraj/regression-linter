@@ -208,6 +208,22 @@ language's own reference calls a default. The tests are `tests/test_repeated_def
 | `??` after a name or a read by a key | `order.days ?? 30`, `defaults.string(forKey: "carrier") ?? "post"` | "The nil-coalescing operator (a ?? b) unwraps an optional a if it contains a value, or returns a default value b if a is nil." <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/basicoperators/> |
 | a dictionary read | `counts["post", default: 0]` | "Accesses the value with the given key, falling back to the given default value if the key isn't found." <https://developer.apple.com/documentation/swift/dictionary/subscript(_:default:)> |
 
+What a text is, in Swift. The tokens are read by one tokenizer for TypeScript and Swift, and Swift has two texts
+that C's rules do not end, so each is read as one text by Swift's own rule (*The Swift Programming Language*,
+"Lexical Structure", <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/lexicalstructure/>):
+
+- "A multiline string literal is surrounded by three double quotation marks", and "Unlike a single-line string
+  literal, a multiline string literal can contain unescaped double quotation marks (\"), carriage returns, and line
+  feeds."
+- "A string delimited by extended delimiters is a sequence of characters surrounded by quotation marks and a
+  balanced set of one or more number signs (#)."
+
+Why it bears: before this was read so, a text of several lines was read as code. A usage text that showed
+`days: Int = 30` gave `days` a default that no code gives, and every quotation mark inside it began or ended a text
+in the wrong place. A text is compared by what it says, whatever delimits it: `"post"`, `#"post"#` and
+`"""post"""` are one default. TypeScript's text of several lines, the template literal, was already one token, and
+Python is read by its own parser, so the fault was Swift's alone.
+
 ## Limits
 
 - **Same name, different default is not counted.** `limit=50` in one place and `limit=200` in another may be a
@@ -220,7 +236,10 @@ language's own reference calls a default. The tests are `tests/test_repeated_def
   to provide a default value to some variable, be aware that any falsy value will not be used."
   <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Logical_OR>
 - **TypeScript and Swift are read by tokens, not parsed.** A declaration whose header breaks over lines before its
-  `{`, and a default inside a text of several lines, are not read.
+  `{` is not read. Two of Swift's rules are not followed. A text inside a value written into a text
+  (`"\(carrier ?? "post")"`) ends the outer text early, so that one line is read wrongly. And a comment inside a
+  comment ends the outer one early, though the reference says "Nesting multiline comments is allowed, but the
+  comment markers must be balanced" (the same page).
 - **Small values meet by chance.** `count = 0` in two unrelated classes is counted. The name keeps most of these
   apart; it does not keep all of them apart.
 

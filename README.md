@@ -3,13 +3,13 @@
 The regression linter is a CI tool that helps solve shotgun surgery and concept duplication.  The approach produces a set of metrics drawn from code quality and engineering literature that are related to specific antipatterns.  AI coding systems are better at regressing variables than they are at following if/then statements.  This library solves the problem of AI slop by providing a set of quantitative metrics the AI can use to attack anti-patterns in a more direct manner versus traditional linters and CI.
 ## Examples
 ### Gating PRs on Regression Metrics
-<img width="894" height="419" alt="Gating PRs on Regression Metrics" src="https://github.com/user-attachments/assets/c86b700f-35f0-44e1-9d0e-2c4f43c906f9" />
+<img width="894" height="419" alt="A coding assistant's prompt in a terminal, titled Count rises. It lists the quality counts that five pull requests raised and could not bring back down, and asks how to handle them: accept the new counts (recommended), change the checks, or rewrite the code." src="https://github.com/user-attachments/assets/c86b700f-35f0-44e1-9d0e-2c4f43c906f9" />
 
 ### Analysis of PR impact using Regression Metrics
-<img width="438" height="491" alt="Analysis of PR impact using Regression Metrics" src="https://github.com/user-attachments/assets/c85bc193-3a5b-4a1b-adb3-4f8c02221620" />
+<img width="438" height="491" alt="A table of eleven quality counts before and after a stack of four pull requests. Ten fell and one rose: 46 up and 359 down, a net fall of 313, from 27,803 to 27,490 across all counts." src="https://github.com/user-attachments/assets/c85bc193-3a5b-4a1b-adb3-4f8c02221620" />
 
 ### Automatically solving a case of concept duplication 
-<img width="896" height="252" alt="Automatically solving a case of concept duplication" src="https://github.com/user-attachments/assets/d3299213-0343-4da8-a4fe-df9e5a7cc13f" />
+<img width="896" height="252" alt="A coding assistant's prompt in a terminal. After a merge, the duplicate count reports that two new classes repeat two that already exist, and the prompt asks how to settle it: hold the pairs (recommended) or remove the two classes." src="https://github.com/user-attachments/assets/d3299213-0343-4da8-a4fe-df9e5a7cc13f" />
 
 
 ## Install
@@ -56,7 +56,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 
 | Metrics | What they count |
 |---|---|
-| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, names given the same default in more than one place, in any of the three languages (a parameter, a field, a read by its key, a command's option, a schema's field; what stands after `??`), dictionaries keyed by text, values read by a text key, names bound to a literal alone (`= "pyproject.toml"`; the whole, and split into text, numbers and collections), methods of a data model that nothing runs for the model, in any of the three languages (a pydantic model, a class a validation or storage library decorates in TypeScript, a `Codable` type in Swift, given behaviour; the whole, and split into methods, properties, classmethods and staticmethods), dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
+| `structure.*` | code shapes per module: lines in functions outside a class, duplicated lines, long functions, functions whose docstring leaves an argument out, calculations written inside a call, text filled with a value, constants outside a settings file, fixed values declared twice, names given the same default in more than one place, in any of the three languages (a parameter, a field, a read by its key, a command's option, a schema's field; what stands after `??`), dictionaries keyed by text, values read by a text key, names bound to a literal alone, in any of the three languages (`= "pyproject.toml"`; the whole, and split into text, numbers and collections), methods of a data model that nothing runs for the model, in any of the three languages (a pydantic model, a class a validation or storage library decorates in TypeScript, a `Codable` type in Swift, given behaviour; the whole, and split into methods, properties, classmethods and staticmethods), dataclasses, imports below the top or of another form, and (with settings) models outside the domains file and raises of an error not in the errors file |
 | `annotations.*` | functions, and those not fully annotated |
 | `dictionaries.*` | parameters typed as a dictionary: with no shape, keyed by text, keyed by an id |
 | `regexes.*` | calls that hand a pattern to a regex engine |
@@ -108,15 +108,19 @@ Another language is its name in `Language` and its line in `CONFIGS` (`regressio
 its group in the settings. With those its files are read and counted, its tests are left out, and
 `structure.text_key_reads`, which reads tokens alone, reads it. A measure that reads a language's syntax keeps one
 reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `DEFAULTS` for
-`structure.repeated_defaults`, `MODELS` for `structure.model_methods`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`. A language is read by that measure once it has a
+`structure.repeated_defaults`, `MODELS` for `structure.model_methods`, `LITERALS` for
+`structure.literal_constants`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`. A language is read by that measure once it has a
 reader there. The other metrics read Python's syntax tree.
 
 ## Research
 
 `research/` holds one file for each metric that has its research written down, under the metric's name
-(`research/structure.repeated_defaults.md`, `research/structure.model_methods.md`), or under the part's where its metrics are one measure taken act by act (`research/security.md`): what is counted, as an equation; why; the published work it rests on,
+(`research/structure.repeated_defaults.md`, `research/structure.model_methods.md`,
+`research/structure.literal_constants.md`; `research/duplication.md` is for all the `duplication.*` numbers, and
+`research/security.md` for all the `security.*` ones): what is counted, as an equation; why; the published work it rests on,
 with the passages quoted and where each was read; the work that argues the other way; what other tools already
 count; how it is read in each language; and what could not be verified.
+`research/merged-changes.md` has the same for the merged changes that were not metrics.
 
 ## `quality/`
 

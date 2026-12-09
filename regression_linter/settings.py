@@ -480,6 +480,10 @@ class SwiftSettings(LanguageSettings):
     own: frozenset[str] = frozenset({"static", "class"})
     #: What a default is written as when it says that nothing is given, besides empty text.
     nothing: frozenset[str] = frozenset({"nil", "[]", "[:]"})
+    #: The words after which a value is no longer the literal alone (`"post" as NSString`), and the builtins that
+    #: make a collection of the one display they are handed.
+    value_ends: frozenset[str] = frozenset({"as"})
+    collection_makers: frozenset[str] = frozenset({"Set", "Array"})
     #: In a type's heading, the token after which it lists what it descends from, and the word that ends the list.
     bases_after: str = ":"
     bases_until: str = "where"
@@ -535,6 +539,10 @@ class TypeScriptSettings(LanguageSettings):
     shapes: frozenset[str] = frozenset({"interface", "type", "enum", "namespace", "declare"})
     #: What a default is written as when it says that nothing is given, besides empty text.
     nothing: frozenset[str] = frozenset({"null", "undefined", "[]", "{}", "new Map()", "new Set()", "new Array()"})
+    #: The words after which a value is no longer the literal alone (`[".ts"] as const`), and the builtins that make
+    #: a collection of the one display they are handed (`new Set([".ts"])`).
+    value_ends: frozenset[str] = frozenset({"as", "satisfies"})
+    collection_makers: frozenset[str] = frozenset({"Set"})
     #: The words a type that holds a method's body is declared with; in its heading, the word after which it lists
     #: what it descends from, and the word that ends the list.
     holding_methods: frozenset[str] = frozenset({"class"})
