@@ -114,7 +114,7 @@ reader there. The other metrics read Python's syntax tree.
 
 `research/` holds one file for each metric that has its research written down, under the metric's name
 (`research/structure.repeated_defaults.md`, `research/structure.model_methods.md`,
-`research/structure.literal_constants.md`): what is counted, as an equation; why; the published work it rests on,
+`research/structure.literal_constants.md`; `research/duplication.md` is for all the `duplication.*` numbers): what is counted, as an equation; why; the published work it rests on,
 with the passages quoted and where each was read; the work that argues the other way; what other tools already
 count; how it is read in each language; and what could not be verified.
 

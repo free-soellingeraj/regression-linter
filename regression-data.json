@@ -143,7 +143,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.enum_files",
    "total": 22
@@ -202,7 +202,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.model_files",
    "total": 31
@@ -270,7 +270,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.enum_files",
    "total": 22
@@ -329,7 +329,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.model_files",
    "total": 31
@@ -397,7 +397,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.swift.enum_files",
    "total": 0
@@ -433,7 +433,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.swift.model_files",
    "total": 0
@@ -469,7 +469,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.typescript.enum_files",
    "total": 0
@@ -505,7 +505,7 @@
     "antipattern": "solution sprawl",
     "better": "lower",
     "not_a_fix": "writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run time, so that the reader no longer sees a declaration",
-    "source": "No published source is known for this measure; it is held on its own reasoning."
+    "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.typescript.model_files",
    "total": 0
@@ -638,7 +638,7 @@
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
-    "regression_linter/metrics.py": 12,
+    "regression_linter/metrics.py": 13,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2
@@ -651,7 +651,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 296
+   "total": 297
   },
   {
    "files": {
@@ -770,7 +770,7 @@
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 5,
-    "regression_linter/metrics.py": 12,
+    "regression_linter/metrics.py": 13,
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
@@ -784,7 +784,7 @@
     "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 398
+   "total": 399
   },
   {
    "files": {
@@ -856,7 +856,7 @@
     "quality/type_variables.py": 1,
     "quality/vault_protocol.py": 3,
     "quality/ways_in.py": 2,
-    "regression_linter/metrics.py": 12,
+    "regression_linter/metrics.py": 13,
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
@@ -870,7 +870,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 230
+   "total": 231
   },
   {
    "files": {

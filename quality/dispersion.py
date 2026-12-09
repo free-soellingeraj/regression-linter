@@ -15,6 +15,9 @@ WHAT IS COUNTED, read by the readers the representation count already has, one f
     `type` of an object literal; Swift, a `struct` or `class` with stored properties.
 A class with fields and behaviour is counted as the reader counts it: nothing here judges what a class is for.
 The files read are the tree's: tests and generated files are left out there.
+
+The reasoning, the published count this is (Concern Diffusion over Components, with the concern fixed), the work
+that argues the other way and what could not be found are `research/duplication.md`.
 """
 from __future__ import annotations
 
@@ -29,7 +32,7 @@ from quality.area import Area, Measured, Tree
 from quality.floor_record import Frozen
 from quality.representation_count import SIDES, PythonSide
 from quality.table import Exclusion, Homes
-from regression_linter.metrics import NO_SOURCE, NOT_JUDGED, Antipattern, Better, Metric
+from regression_linter.metrics import CONCERN_DIFFUSION, NOT_JUDGED, Antipattern, Better, Metric
 from regression_linter.readers.languages import Language
 
 
@@ -61,7 +64,7 @@ class Number(StrEnum):
 
 #: The judged numbers' facts: one kind of declaration scattered over many places.
 SPRAWL = Metric(
-    antipattern=Antipattern.SOLUTION_SPRAWL, source=NO_SOURCE, better=Better.LOWER,
+    antipattern=Antipattern.SOLUTION_SPRAWL, source=CONCERN_DIFFUSION, better=Better.LOWER,
     advice="declare each kind in one home per application, one file for the closed sets and one for the data "
            "models, and import from there",
     not_a_fix="writing a closed set as bare text or a model as a dictionary or a tuple, or building either at run "
