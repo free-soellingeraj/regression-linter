@@ -1,6 +1,11 @@
 # Regression Linter
 
-The regression linter is a CI tool that helps solve shotgun surgery and concept duplication.  The approach produces a set of metrics drawn from code quality and engineering literature that are related to specific antipatterns.  AI coding systems are better at regressing variables than they are at following if/then statements.  This library solves the problem of AI slop by providing a set of quantitative metrics the AI can use to attack anti-patterns in a more direct manner versus traditional linters and CI.
+Tracking and solving AI coding agents' biggest anti-patterns the chill way.  Traditional linters and CI tools operate by listing out problems, and they're lagging state of the art research in how to write clean code, especially how to write clean code with AI.  This library works backwards from anti-patterns identified using Claude Code Fable 5.2 for coding on a large project.  It keeps track of anti-patterns and attempts to quantify metrics so now each pull request is described by a statistical profile designed to clean up code.  
+
+So what you should see is your code begins to slowly evolve, in a "clean as you go manner".
+
+The approach produces a set of metrics drawn from code quality and engineering literature that are related to specific antipatterns.  AI coding systems are better at regressing variables than they are at following if/then statements.  This library solves the problem of AI slop by providing a set of quantitative metrics the AI can use to attack anti-patterns in a more direct manner versus traditional linters and CI.
+
 ## Examples
 ### Gating PRs on Regression Metrics
 <img width="894" height="419" alt="A coding assistant's prompt in a terminal, titled Count rises. It lists the quality counts that five pull requests raised and could not bring back down, and asks how to handle them: accept the new counts (recommended), change the checks, or rewrite the code." src="https://github.com/user-attachments/assets/c86b700f-35f0-44e1-9d0e-2c4f43c906f9" />
