@@ -29,15 +29,17 @@ by its key (`TABLE[key]` carries the table, never the key), so choosing among wr
 is no flow. A call that reads from outside (`urlopen(url)`) carries its origin and nothing of its arguments: they
 say where to read, not what is read.
 
-Python is read by its syntax (`PythonFile`). TypeScript and Swift are read by their tokens (`TokenFile`), with no
-parser: a value there carries every name its expression mentions.
+Each language has its reader, kept by the language in `READERS`. Python is read by its syntax (`PythonFile`).
+TypeScript and Swift are read by their tokens, with no parser (`TypeScriptFile`, `SwiftFile`, and what the two share
+in `TokenFile`): a value there carries every name its expression mentions.
 """
 from __future__ import annotations
 
 import ast
 import sys
+from abc import ABC, abstractmethod
 from collections import Counter
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple
 
@@ -145,6 +147,30 @@ class Words:
                         Origin.COMMAND_LINE: told.command_line, Origin.STANDARD_INPUT: told.standard_input,
                         Origin.REQUEST: told.request}
 
+    @staticmethod
+    def member(name: str) -> str:
+        """Spell a member of any object as the words do: `.execute`.
+
+        Args:
+            name: The member's name.
+
+        Returns:
+            The spelling.
+        """
+        return f".{name}"
+
+    @staticmethod
+    def given(name: str) -> str:
+        """Spell a name given a value as the words do: `verify=`, `.innerHTML=`.
+
+        Args:
+            name: The name, as it is spelled.
+
+        Returns:
+            The spelling.
+        """
+        return f"{name}="
+
     def act(self, spelled: Iterable[str]) -> tuple[Act, str] | None:
         """Say what act a call or a name does.
 
@@ -195,6 +221,69 @@ class Reading:
         """
         self.given.setdefault(slot, set()).update(held)
 
+    @staticmethod
+    def local(unit: str, name: str) -> str:
+        """Name the slot of a name.
+
+        Args:
+            unit: The unit the name is in; empty for a name of the file.
+            name: The name.
+
+        Returns:
+            The slot.
+        """
+        return f"{unit}:{name}"
+
+    @staticmethod
+    def back(unit: str) -> str:
+        """Name the slot of what a unit hands back.
+
+        Args:
+            unit: The unit.
+
+        Returns:
+            The slot.
+        """
+        return f"{unit}()"
+
+    @staticmethod
+    def member(owner: str, name: str) -> str:
+        """Name a member: a type's method, which is a unit, or the slot of a field.
+
+        Args:
+            owner: The type; for a field, the type or the objects it is a field of (`made`, `every`).
+            name: The member's name.
+
+        Returns:
+            The unit's name, or the slot.
+        """
+        return f"{owner}.{name}"
+
+    @staticmethod
+    def made(kind: str, line: int) -> str:
+        """Name what one place makes: the objects a call of a class makes there.
+
+        Args:
+            kind: The class, or the unit read again for that place.
+            line: The line of the call.
+
+        Returns:
+            The name.
+        """
+        return f"{kind}@{line}"
+
+    @staticmethod
+    def every(kind: str) -> str:
+        """Name every object of a class, wherever it is made.
+
+        Args:
+            kind: The class.
+
+        Returns:
+            The name.
+        """
+        return f"{kind}@"
+
     def reached(self) -> dict[str, set[Origin]]:
         """Follow every origin through the slots, until nothing more is reached.
 
@@ -236,8 +325,9 @@ class PythonFile:
     made on and its arguments; and a call made for its effect that no word names (`parts.append(name)`, never
     `path.write_text(text)`) gives its arguments to what it is made on.
 
-    A FIELD belongs to the objects made at one place: `Class@12.name` for those `Class(...)` on line 12 makes, and
-    `Class@.name` for what the class's own code gives every object (its body, its methods). Where an object is
+    A FIELD belongs to the objects made at one place: its slot is the field's name after `Class@12` for those
+    `Class(...)` on line 12 makes, and after `Class@` for what the class's own code gives every object (its body,
+    its methods). Where an object is
     made, its `__init__` is read again for that place, its parameters given that call's arguments, so two objects
     of one class made from different values stay apart. A method reads `self.name` as any object's; a name known to
     hold the object of one place reads that place's."""
@@ -260,7 +350,7 @@ class PythonFile:
         self.units: dict[str, Function] = {
             node.name: node for node in module.body if isinstance(node, Function)}
         for name, node in self.classes.items():
-            self.units |= {f"{name}.{each.name}": each for each in node.body if isinstance(each, Function)}
+            self.units |= {Reading.member(name, each.name): each for each in node.body if isinstance(each, Function)}
         #: The module's own names: those given a value outside any function or class, or declared `global`.
         loose = [node for node in module.body if not isinstance(node, (ast.ClassDef, *Function.__args__))]
         stored = [each.id for node in loose for each in ast.walk(node)
@@ -395,17 +485,17 @@ class PythonFile:
         for each in [*node.args.defaults, *node.args.kw_defaults, *node.decorator_list]:
             self.carried(each)
         if self.unit:
-            mine = f"{self.unit}:{node.name}"
-            self.inner[mine] = [f"{self.unit}:{each.arg}" for each in self.parameters(node)]
+            mine = Reading.local(self.unit, node.name)
+            self.inner[mine] = [Reading.local(self.unit, each.arg) for each in self.parameters(node)]
             outer, self.back = self.back, mine
             self.block(node.body)
             self.back = outer
             return
-        self.unit = self.place = f"{self.owner}.{node.name}" if self.owner else node.name
-        self.back = f"{self.unit}()"
+        self.unit = self.place = Reading.member(self.owner, node.name) if self.owner else node.name
+        self.back = Reading.back(self.unit)
         handed = self.handed(node)
         for each in self.parameters(node):
-            slot = f"{self.unit}:{each.arg}"
+            slot = Reading.local(self.unit, each.arg)
             origin = handed or self.annotated(each.annotation)
             self.found.give(slot, [origin] if origin is not None else [])
             self.typed([slot], each.annotation)
@@ -451,7 +541,7 @@ class PythonFile:
         match annotation:
             case ast.Name(id=name) | ast.Constant(value=str(name)) if name in self.classes:
                 for slot in slots:
-                    self.kinds.setdefault(slot, set()).add(f"{name}@")
+                    self.kinds.setdefault(slot, set()).add(Reading.every(name))
             case ast.BinOp(left=left, right=right):
                 self.typed(slots, left)
                 self.typed(slots, right)
@@ -466,8 +556,8 @@ class PythonFile:
             The unit's slot for it; outside any unit, the class's field or the module's name.
         """
         if self.unit:
-            return f"{self.unit}:{name}"
-        return f"{self.owner}@.{name}" if self.owner else f":{name}"
+            return Reading.local(self.unit, name)
+        return Reading.member(Reading.every(self.owner), name) if self.owner else Reading.local("", name)
 
     def mine(self) -> str:
         """Name the object `self` is where the reader stands.
@@ -475,7 +565,7 @@ class PythonFile:
         Returns:
             The object of one place while its `__init__` is read for that place; else any object of the class.
         """
-        return self.alone or f"{self.owner}@"
+        return self.alone or Reading.every(self.owner)
 
     def fields(self, kind: str, attr: str) -> list[str]:
         """Name the slots a field of an object may be read from.
@@ -490,7 +580,7 @@ class PythonFile:
         """
         name, _, line = kind.partition("@")
         places = [kind] if line else sorted(self.made_at.get(name, ()))
-        return [*(f"{each}.{attr}" for each in places), *(f"{each}@.{attr}" for each in self.lineage(name))]
+        return [*(Reading.member(each, attr) for each in places), *(Reading.member(Reading.every(each), attr) for each in self.lineage(name))]
 
     def own(self, node: ast.expr) -> bool:
         """Say whether an expression is the object a method is called on.
@@ -545,9 +635,9 @@ class PythonFile:
                 return []
             case ast.Name(id=name):
                 inside = (self.unit or self.owner) and name in self.shared
-                return [self.local(name), f":{name}"] if inside else [self.local(name)]
+                return [self.local(name), Reading.local("", name)] if inside else [self.local(name)]
             case ast.Attribute(value=base, attr=attr) if self.own(base):
-                return [f"{self.mine()}.{attr}"]
+                return [Reading.member(self.mine(), attr)]
             case ast.Attribute(value=base) | ast.Subscript(value=base) | ast.Starred(value=base):
                 return self.slots(base)
         return []
@@ -566,18 +656,18 @@ class PythonFile:
             case ast.Name() if self.own(node):
                 return {self.mine()}
             case ast.Name(id=name) if name in self.classes:
-                return {f"{name}@"}
+                return {Reading.every(name)}
             case ast.Name():
                 return set().union(*(self.kinds.get(slot, set()) for slot in self.slots(node)))
             case ast.Attribute(value=base, attr=attr):
                 fields = [field for kind in self.kinds_of(base) for field in self.fields(kind, attr)]
                 return set().union(*(self.kinds.get(field, set()) for field in fields))
             case ast.Call(func=ast.Name(id=name)) if name in self.classes:
-                return {f"{name}@{node.lineno}"}
+                return {Reading.made(name, node.lineno)}
             case ast.Call() if self.above(node):
-                return {f"{each}@" for each in self.lineage(self.owner)[1:]}
+                return {Reading.every(each) for each in self.lineage(self.owner)[1:]}
             case ast.Call(func=func):
-                return set().union(*(self.kinds.get(f"{unit}()", set()) for unit in self.targets(func)))
+                return set().union(*(self.kinds.get(Reading.back(unit), set()) for unit in self.targets(func)))
         return set()
 
     def targets(self, func: ast.expr) -> list[str]:
@@ -592,14 +682,14 @@ class PythonFile:
         """
         match func:
             case ast.Name(id=name) if name in self.classes:
-                made = [f"{each}.__init__" for each in self.lineage(name) if f"{each}.__init__" in self.units]
+                made = [Reading.member(each, "__init__") for each in self.lineage(name) if Reading.member(each, "__init__") in self.units]
                 return made[:1]
             case ast.Name(id=name) if name in self.units and self.reader.dotted(self.path, func) is None:
                 return [name]
             case ast.Attribute(value=base, attr=attr):
                 found: list[str] = []
                 for name in sorted({kind.partition("@")[0] for kind in self.kinds_of(base)}):
-                    found += [f"{each}.{attr}" for each in self.lineage(name) if f"{each}.{attr}" in self.units][:1]
+                    found += [Reading.member(each, attr) for each in self.lineage(name) if Reading.member(each, attr) in self.units][:1]
                 return found
         return []
 
@@ -626,8 +716,8 @@ class PythonFile:
         named = isinstance(target, ast.Name) or (isinstance(target, ast.Attribute) and self.own(target.value))
         if isinstance(target, ast.Attribute):
             for kind in self.kinds_of(target.value):
-                self.found.give(f"{kind}.{target.attr}", held)
-            if f"{target.attr}=" in self.words.told.unverified and value is not None and self.off(value):
+                self.found.give(Reading.member(kind, target.attr), held)
+            if Words.given(target.attr) in self.words.told.unverified and value is not None and self.off(value):
                 self.site(Act.UNVERIFIED, target, frozenset())
         if named and isinstance(value, ast.Call):
             spelled = self.spelled(value.func)
@@ -650,7 +740,7 @@ class PythonFile:
         dotted = self.reader.dotted(self.path, func)
         match func:
             case ast.Attribute(attr=attr):
-                return [*filter(None, [dotted]), f".{attr}"]
+                return [*filter(None, [dotted]), Words.member(attr)]
             case ast.Name(id=name) if dotted is not None or name not in {*self.units, *self.classes}:
                 return [dotted or name]
         return []
@@ -793,7 +883,7 @@ class PythonFile:
         on = self.carried(func.value) if isinstance(func, ast.Attribute) else frozenset()
         spelled = self.spelled(func)
         turned_off = [keyword for keyword in node.keywords
-                      if f"{keyword.arg}=" in told.unverified and self.off(keyword.value)]
+                      if Words.given(keyword.arg) in told.unverified and self.off(keyword.value)]
         if turned_off:
             self.site(Act.UNVERIFIED, node, frozenset())
         act, origin = self.words.act(spelled), self.words.origin(spelled)
@@ -818,12 +908,12 @@ class PythonFile:
                 return frozenset(read_from[:1])
             rest = everything | on
         else:
-            for slot in self.inner.get(f"{self.unit}:{self.last(func)}", []):
+            for slot in self.inner.get(Reading.local(self.unit, self.last(func)), []):
                 self.found.give(slot, everything)
             rest = everything | self.carried(func)
         for unit in units:
             self.hand(unit, unit, node, given, named)
-        return rest | frozenset(f"{unit}()" for unit in units)
+        return rest | frozenset(Reading.back(unit) for unit in units)
 
     def sink(self, node: ast.Call, found: tuple[Act, str], given: Sequence[Held], everything: Held,
              on: Held) -> None:
@@ -864,19 +954,19 @@ class PythonFile:
             given: What each positional argument carries.
             named: What each named argument carries.
         """
-        made = f"{name}@{node.lineno}"
+        made = Reading.made(name, node.lineno)
         self.made_at.setdefault(name, set()).add(made)
         units = self.targets(node.func)
         if not units:
             fields = [each.target.id for each in self.classes[name].body
                       if isinstance(each, ast.AnnAssign) and isinstance(each.target, ast.Name)]
             for field, held in [*zip(fields, given), *named.items()]:
-                self.found.give(f"{made}.{field}", held)
+                self.found.give(Reading.member(made, field), held)
         elif made not in self.read_for:
             self.read_for.add(made)
             outer = (self.unit, self.owner, self.back, self.place, self.alone)
-            self.unit, self.owner, self.alone = f"{units[0]}@{node.lineno}", units[0].rpartition(".")[0], made
-            self.place, self.back = units[0], f"{self.unit}()"
+            self.unit, self.owner, self.alone = Reading.made(units[0], node.lineno), units[0].rpartition(".")[0], made
+            self.place, self.back = units[0], Reading.back(self.unit)
             self.hand(units[0], self.unit, node, given, named)
             self.block(self.units[units[0]].body)
             self.unit, self.owner, self.back, self.place, self.alone = outer
@@ -900,12 +990,12 @@ class PythonFile:
         extra = told.vararg.arg if told.vararg is not None else None
         for at, held in enumerate(given):
             name = names[at] if at < len(names) else extra
-            self.found.give(f"{into}:{name}", held)
+            self.found.give(Reading.local(into, name), held)
         for name, held in named.items():
-            self.found.give(f"{into}:{name}", held)
+            self.found.give(Reading.local(into, name), held)
         if None in named or any(isinstance(each, ast.Starred) for each in node.args):
             for each in self.parameters(self.units[unit]):
-                self.found.give(f"{into}:{each.arg}", frozenset().union(*given, *named.values()))
+                self.found.give(Reading.local(into, each.arg), frozenset().union(*given, *named.values()))
 
 
 class SwiftStrings(SwiftText):
@@ -945,31 +1035,30 @@ class Unit(NamedTuple):
     arrow: int
 
 
-class TokenFile(TokenWalk):
-    """One TypeScript or Swift file, read by its tokens (`TS_TOKEN`), with no parser. A unit is the outermost
-    function: a `function`, a method, an arrow function (TypeScript); a `func`, an `init`, a computed property
-    (Swift). Its slots are those of `PythonFile`. A value carries every name its expression mentions, but a key
-    (`table[key]`), a label, a member's name, and the arguments of a call that reads from outside, cleans, chooses,
-    or is one of the file's own functions (whose parameters are given them). A function handed to a call takes, for
-    its parameters, what the call it is handed to carries."""
+class TokenFile(TokenWalk, ABC):
+    """One file read by its tokens (`TS_TOKEN`), with no parser: what the readers of TypeScript and of Swift share.
+    A unit is the outermost function, found by its language's reader (`place`). Its slots are those of `PythonFile`.
+    A value carries every name its expression mentions, but a key (`table[key]`), a label, a member's name, and the
+    arguments of a call that reads from outside, cleans, chooses, or is one of the file's own functions (whose
+    parameters are given them). A function handed to a call takes, for its parameters, what the call it is handed
+    to carries."""
+    language: ClassVar[Language]
 
-    def __init__(self, path: str, text: str, language: Language) -> None:
+    def __init__(self, path: str, text: str) -> None:
         """Take a file.
 
         Args:
             path: Its path.
             text: Its text.
-            language: Its language: TypeScript or Swift.
         """
-        self.path, self.words = path, Words(language)
-        self.swift = language is Language.SWIFT
-        lexed = list(self.lexed(SwiftStrings(text).stripped() if self.swift else text, 1))
+        self.path, self.words = path, Words(self.language)
+        lexed = list(self.lexed(self.code(text), 1))
         super().__init__([token for token, _ in lexed])
         self.lines = [line for _, line in lexed]
         self.partner = ListingReading.pairs(self.tokens)
         self.found = Reading()
         self.unit, self.owner = "", ""
-        self.bound = {} if self.swift else self.imports(text)
+        self.bound = self.imports(text)
         #: Each type's body, by the indexes of its braces, and its name.
         self.types: list[tuple[int, int, str]] = []
         for at in range(len(self.tokens)):
@@ -985,6 +1074,69 @@ class TokenFile(TokenWalk):
             at = at + 1 if unit is None else max(unit.stop, at + 1)
         #: The names of the file's own functions that are in no type.
         self.plain = {unit.name for unit in self.units if not unit.owner}
+
+    @abstractmethod
+    def code(self, text: str) -> str:
+        """Make a file's text ready to be read as tokens.
+
+        Args:
+            text: The file's text.
+
+        Returns:
+            The code the tokens are read from.
+        """
+
+    @abstractmethod
+    def imports(self, text: str) -> dict[str, str]:
+        """Say what each name the file imports stands for.
+
+        Args:
+            text: The file's text.
+
+        Returns:
+            Each imported name, and the module's name for it that the words are written with.
+        """
+
+    @abstractmethod
+    def label(self, at: int) -> str:
+        """Read the label an argument is written with.
+
+        Args:
+            at: The index of the argument's first token.
+
+        Returns:
+            The label; empty for an argument with none.
+        """
+
+    @abstractmethod
+    def place(self, at: int) -> Unit | None:
+        """Find the function that starts at a token.
+
+        Args:
+            at: The token's index, outside any unit.
+
+        Returns:
+            The unit; None when no function with a body starts there.
+        """
+
+    @abstractmethod
+    def marked(self, at: int) -> None:
+        """Read a mark that only this language writes a function or a declaration with.
+
+        Args:
+            at: The mark's index.
+        """
+
+    def follows(self, at: int) -> bool:
+        """Say whether a function handed to a call is written after that call, not in its brackets.
+
+        Args:
+            at: The index of the function's first token.
+
+        Returns:
+            Whether a call's closing bracket is right before it.
+        """
+        return self.mark(at - 1) == ")"
 
     def lexed(self, code: str, row: int) -> Iterator[tuple[Token, int]]:
         """Read code as tokens: a name, a mark (an operator of more than one character is one mark), or a text
@@ -1031,42 +1183,6 @@ class TokenFile(TokenWalk):
                 end += 1
             yield text[at + len(opens):end - 1]
             at = text.find(opens, end)
-
-    def imports(self, text: str) -> dict[str, str]:
-        """Say what each imported name stands for (TypeScript), so `exec` counts where it is `child_process`'s.
-
-        Args:
-            text: The file's text.
-
-        Returns:
-            Each name bound by a named import (`module.name`), by `* as`, by a default import or by `require`
-            (`module`), the `node:` before a module's name left out.
-        """
-        surface = SurfaceReading(Tokens.of(text)).surface()
-        bound = {local: f"{self.module(spec)}.{name}" for local, (spec, name) in surface.imports.items()}
-        bound |= {local: self.module(spec) for local, spec in surface.namespaces.items()}
-        for at in range(len(self.tokens)):
-            name, spec = self.word(at + 1), self.text(at + 3)
-            if self.word(at) == "import" and name and self.word(at + 2) == "from" and spec:
-                bound[name] = self.module(spec)
-            name, spec = self.word(at - 2), self.text(at + 2)
-            if self.word(at) == "require" and self.mark(at - 1) == "=" and spec:
-                opened = self.partner.get(at - 2, at - 2)
-                taken = {self.word(each): f"{self.module(spec)}.{self.word(each)}" for each in range(opened, at - 2)}
-                bound |= {name: self.module(spec)} if name else {local: to for local, to in taken.items() if local}
-        return bound
-
-    @staticmethod
-    def module(spec: str) -> str:
-        """Name the module a specifier stands for.
-
-        Args:
-            spec: The specifier, with or without its quotes.
-
-        Returns:
-            The specifier without quotes, and without the `node:` Node's own modules may be written with.
-        """
-        return spec.strip("\"'`").removeprefix("node:")
 
     def member(self, at: int) -> bool:
         """Say whether a token is a member's name.
@@ -1205,8 +1321,8 @@ class TokenFile(TokenWalk):
         """
         found: list[tuple[str, int, int]] = []
         for first, end in self.pieces(opened + 1, self.partner[opened]):
-            label = self.word(first) if self.mark(first + 1) == ":" and self.swift else None
-            found.append((label or "", first + 2 * bool(label), end))
+            label = self.label(first)
+            found.append((label, first + 2 * bool(label), end))
         return found
 
     def parameters(self, opened: int) -> tuple[tuple[tuple[str, ...], ...], tuple[str, ...]]:
@@ -1232,67 +1348,24 @@ class TokenFile(TokenWalk):
             labels.append("" if apart or not words else words[0])
         return tuple(names), tuple(labels)
 
-    def place(self, at: int) -> Unit | None:
-        """Find the function that starts at a token, or whose `=>` it is.
+    def headed(self, name: str, at: int, keyword: bool) -> Unit | None:
+        """Read a function from its head: its parameters in brackets, then its body.
 
         Args:
-            at: The token's index, outside any unit.
+            name: Its name; empty for none.
+            at: The index of its first token.
+            keyword: Whether a keyword says it is a function; one found by its shape alone (a name and brackets)
+                is a function only where a body, or a type and a body, follow the brackets.
 
         Returns:
-            The unit; None when no function with a body starts there.
+            The unit; None when it has no parameters in brackets, or no body.
         """
-        word = self.word(at)
-        if self.mark(at) == "=>" and not self.swift:
-            return self.arrow(at)
-        if word is None or self.member(at):
-            return None
-        keyword = word in ("func", "init") if self.swift else word == "function"
-        shaped = not self.swift and self.mark(at + 1) == "(" and word not in SECURITY.not_names and self.word(
-            at - 1) not in ("new", "function")
-        if self.swift and word == "var" and self.mark(at + 2) == ":":
-            return self.unit_of(self.word(at + 1) or "", at, None, self.body(at + 3))
-        if not keyword and not shaped:
-            return None
-        named = word if shaped or word == "init" else self.word(at + 1 + (self.mark(at + 1) == "*"))
         opened = next((each for each in range(at + 1, at + 16) if self.mark(each) in ("(", "{", ";", "=")), None)
         if opened is None or self.mark(opened) != "(" or opened not in self.partner:
             return None
         after = self.partner[opened] + 1
         body = self.body(after) if keyword or self.mark(after) in ("{", ":") else None
-        return self.unit_of(named or self.assigned(at), at, opened, body)
-
-    def arrow(self, at: int) -> Unit | None:
-        """Read the arrow function whose `=>` is at a token (TypeScript).
-
-        Args:
-            at: The index of the `=>`.
-
-        Returns:
-            The unit: its body the braces after the `=>`, or the expression after it.
-        """
-        first = self.opens(at)
-        braced = self.mark(at + 1) == "{" and at + 1 in self.partner
-        stop = self.partner[at + 1] if braced else self.end(at + 1, len(self.tokens), False)
-        names = self.parameters(first)[0] if self.mark(first) == "(" else ((self.word(first) or "",),)
-        owner = self.home(first)
-        name = self.assigned(first) or f"@{at}"
-        return Unit(f"{owner}.{name}" if owner else name, owner, names, (), first, at + 1 + braced, stop, at)
-
-    def opens(self, arrow: int) -> int:
-        """Find where the parameters of an arrow function start.
-
-        Args:
-            arrow: The index of its `=>`.
-
-        Returns:
-            The index of the `(` that opens them, of the one name there is without brackets, or of the `=>` itself.
-        """
-        if self.mark(arrow - 1) == ")" and arrow - 1 in self.partner:
-            return self.partner[arrow - 1]
-        typed = self.word(arrow - 1) is not None and self.mark(arrow - 2) == ":" and self.mark(arrow - 3) == ")"
-        if typed and arrow - 3 in self.partner:
-            return self.partner[arrow - 3]
-        return arrow - 1 if self.word(arrow - 1) is not None else arrow
+        return self.unit_of(name, at, opened, body)
 
     def unit_of(self, name: str, at: int, opened: int | None, body: int | None) -> Unit | None:
         """Make the unit of a function found by its keyword or its shape.
@@ -1311,27 +1384,7 @@ class TokenFile(TokenWalk):
         owner = self.home(at)
         names, labels = self.parameters(opened) if opened is not None else ((), ())
         name = name or f"@{at}"
-        return Unit(f"{owner}.{name}" if owner else name, owner, names, labels, at, body + 1, self.partner[body], -1)
-
-    def assigned(self, at: int) -> str:
-        """Name a function by what it is assigned to.
-
-        Args:
-            at: The index of the function's first token.
-
-        Returns:
-            The name declared in front of it (`const run = (…) =>`, `const run: Handler = …`), or the name before
-            the `=` or the `:` in front of it (`run: function`); empty when there is none.
-        """
-        before = at - 1 - (self.word(at - 1) == "async")
-        if self.mark(before) not in ("=", ":"):
-            return ""
-        each = before - 1
-        while each > max(before - 12, 0) and self.mark(each) not in (";", "{", "}", ")", "="):
-            if self.word(each - 1) in ("const", "let", "var"):
-                return self.word(each) or ""
-            each -= 1
-        return self.word(before - 1) or ""
+        return Unit(Reading.member(owner, name) if owner else name, owner, names, labels, at, body + 1, self.partner[body], -1)
 
     def read(self) -> Reading:
         """Read the file: the code outside any function as one place, and each unit as its own.
@@ -1344,10 +1397,10 @@ class TokenFile(TokenWalk):
             self.span(at, unit.start)
             self.unit, self.owner = unit.name, unit.owner
             if unit.arrow >= 0:
-                self.callback(unit.arrow)
+                self.marked(unit.arrow)
             self.span(unit.opened, unit.stop)
             if not any(self.word(each) == "return" for each in range(unit.opened, unit.stop)):
-                self.found.give(f"{unit.name}()", self.carried(unit.opened, unit.stop))
+                self.found.give(Reading.back(unit.name), self.carried(unit.opened, unit.stop))
             self.unit = self.owner = ""
             at = max(at, unit.stop)
         self.span(at, len(self.tokens))
@@ -1364,18 +1417,12 @@ class TokenFile(TokenWalk):
             mark, word = self.mark(at), self.word(at)
             if mark in ("=", "+=", "??="):
                 self.gives(at, stop)
-            elif mark == ":" and self.turned_off(at, f"{self.word(at - 1)}="):
+            elif mark == ":" and self.turned_off(at, Words.given(self.word(at - 1))):
                 self.site(Act.UNVERIFIED, at, frozenset())
-            elif mark == "=>":
-                self.callback(at)
-            elif mark == "{" and self.swift:
-                self.closure(at)
-            elif mark == "@" and self.swift and self.word(at + 1) in SECURITY.command_line_wrappers:
-                names = [self.word(each + 1) for each in range(at + 2, at + 12) if self.word(each) == "var"]
-                for name in filter(None, names[:1]):
-                    self.found.give(self.local(name, at), [Origin.COMMAND_LINE])
+            elif mark:
+                self.marked(at)
             elif word == "return":
-                self.found.give(f"{self.unit}()", self.carried(at + 1, self.end(at + 1, stop, False)))
+                self.found.give(Reading.back(self.unit), self.carried(at + 1, self.end(at + 1, stop, False)))
             elif word == "for":
                 self.loop(at, stop)
             elif self.starts(at):
@@ -1392,9 +1439,9 @@ class TokenFile(TokenWalk):
             The unit's slot for it; outside any unit, the field of the type it is in, or the file's name.
         """
         if self.unit:
-            return f"{self.unit}:{name}"
+            return Reading.local(self.unit, name)
         home = self.home(at)
-        return f"{home}.{name}" if home else f":{name}"
+        return Reading.member(home, name) if home else Reading.local("", name)
 
     def subject(self, names: Sequence[str], at: int) -> set[str]:
         """Name the slots a chain of names may stand for.
@@ -1409,10 +1456,10 @@ class TokenFile(TokenWalk):
         """
         first, home = names[0], self.home(at)
         if first in SECURITY.own:
-            return {f"{home}.{name}" for name in names[1:2]}
+            return {Reading.member(home, name) for name in names[1:2]}
         if not first or first in SECURITY.not_names:
             return set()
-        return {f"{self.unit}:{first}", f":{first}", f"{home}.{first}"}
+        return {Reading.local(self.unit, first), Reading.local("", first), Reading.member(home, first)}
 
     def end(self, start: int, stop: int, braces: bool) -> int:
         """Find where an expression ends.
@@ -1471,8 +1518,8 @@ class TokenFile(TokenWalk):
         whole = ".".join([self.bound.get(names[0], names[0]), *names[1:]])
         own = len(names) == 1 and names[0] not in self.bound and names[0] in self.plain
         found = [] if own else [whole, ".".join(names)]
-        found += [f".{names[-1]}"] if len(names) > 1 else []
-        label = self.word(opened + 1) if opened >= 0 and self.mark(opened + 2) == ":" else None
+        found += [Words.member(names[-1])] if len(names) > 1 else []
+        label = self.label(opened + 1) if opened >= 0 else ""
         return [*(f"{each}({label}:" for each in found if label), *found]
 
     def targets(self, names: Sequence[str], at: int) -> tuple[list[Unit], bool]:
@@ -1491,10 +1538,10 @@ class TokenFile(TokenWalk):
         if len(names) == 1:
             made = [unit for unit in self.units
                     if unit.owner == last and unit.name.rpartition(".")[2] in ("constructor", "init")]
-            plain = [unit for unit in self.units if unit.name in (last, f"{home}.{last}")]
+            plain = [unit for unit in self.units if unit.name in (last, Reading.member(home, last))]
             return (made, False) if made else (plain, bool(plain))
         owner = home if names[0] in SECURITY.own else names[0]
-        exact = [unit for unit in self.units if unit.name == f"{owner}.{last}" and len(names) == 2]
+        exact = [unit for unit in self.units if unit.name == Reading.member(owner, last) and len(names) == 2]
         return exact, bool(exact)
 
     def carried(self, start: int, stop: int) -> Held:
@@ -1540,7 +1587,7 @@ class TokenFile(TokenWalk):
         spelled, told = self.spelled(names, after if called else -1), self.words.told
         mapped = [self.bound.get(names[0], names[0]), *names[1:]]
         parts = [".".join(each[:count]) for each in (mapped, names) for count in range(2, len(names))]
-        parts += [f".{name}" for name in names[1:]]
+        parts += [Words.member(name) for name in names[1:]]
         origin = self.words.origin([*spelled, *parts] if called or len(mapped) > 1 or "." in mapped[0] else [])
         if origin is not None:
             return {origin}, past
@@ -1549,7 +1596,7 @@ class TokenFile(TokenWalk):
         if called and told.chooses.intersection(spelled):
             return self.subject(names, at), past
         units, sure = self.targets(names, at) if called else ([], False)
-        back = {f"{unit.name}()" for unit in units}
+        back = {Reading.back(unit.name) for unit in units}
         return (back, past) if sure else (back | self.subject(names, at), after)
 
     def calls(self, at: int) -> None:
@@ -1573,7 +1620,7 @@ class TokenFile(TokenWalk):
             for count, (label, start, stop) in enumerate(pieces):
                 where = unit.labels.index(label) if label and label in unit.labels else count
                 for name in unit.names[where] if where < len(unit.names) else ():
-                    self.found.give(f"{unit.name}:{name}", self.carried(start, stop))
+                    self.found.give(Reading.local(unit.name, name), self.carried(start, stop))
 
     def gives(self, at: int, stop: int) -> None:
         """Read an assignment: what is assigned to is given what the value carries, and a name that does an act
@@ -1586,7 +1633,7 @@ class TokenFile(TokenWalk):
         """
         slots, condition = self.target(at)
         name, member = self.word(at - 1), self.member(at - 1)
-        spelled = f".{name}=" if member else f"{name}="
+        spelled = Words.given(Words.member(name)) if member else Words.given(name)
         found = self.words.act([spelled] if self.word(at - 2) not in ("const", "let", "var") else [])
         braced = self.mark(at + 1) == "{" and at + 1 in self.partner
         end = self.partner[at + 1] + 1 if braced else self.end(at + 1, stop, condition)
@@ -1644,40 +1691,16 @@ class TokenFile(TokenWalk):
         names = self.chain(first)[0] if self.word(first) is not None else []
         return sorted(self.subject(names, at)) if names else [], False
 
-    def callback(self, arrow: int) -> None:
-        """Give the parameters of an arrow function handed to a call what that call carries.
-
-        Args:
-            arrow: The index of the function's `=>`.
-        """
-        first = self.opens(arrow)
-        names = self.parameters(first)[0] if self.mark(first) == "(" else ((self.word(first) or "",),)
-        self.handed(first - (self.word(first - 1) == "async"), [name for group in names for name in group])
-
-    def closure(self, opened: int) -> None:
-        """Give the parameters of a Swift closure (`{ data, answer in`) what the call it is handed to carries.
-
-        Args:
-            opened: The index of the closure's `{`.
-        """
-        first = opened + 1
-        first = self.partner[first] + 1 if self.mark(first) == "[" and first in self.partner else first
-        head = next((each for each in range(first, first + 16) if self.word(each) in ("in", "for") or self.mark(
-            each) not in ("", ",", "(", ")", ":", "?", "-", ">", "[", "]", ".")), first)
-        names = [self.word(each) for each in range(first, head)]
-        if self.word(head) == "in":
-            self.handed(opened, [name for name in names if name is not None and name not in SECURITY.not_names])
-
     def handed(self, at: int, names: Sequence[str]) -> None:
-        """Give a function's parameters what the call it is handed to carries: the call it follows (Swift's
-        closure after a call), or the one whose brackets it is in.
+        """Give a function's parameters what the call it is handed to carries: the call it follows (`follows`), or
+        the one whose brackets it is in.
 
         Args:
             at: The index of the function's first token.
             names: Its parameters.
         """
         back = at - 1
-        if self.mark(back) == ")" or (self.swift and self.word(back) is not None and self.mark(at) == "{"):
+        if self.follows(at):
             held = self.carried(self.start(back), at)
         else:
             while back >= 0 and self.mark(back) != "(":
@@ -1686,7 +1709,7 @@ class TokenFile(TokenWalk):
                 back = self.partner[back] - 1 if self.mark(back) in CLOSERS and back in self.partner else back - 1
             held = self.carried(self.start(back - 1), back) if back > 0 else frozenset()
         for name in names:
-            self.found.give(f"{self.unit}:{name}", held)
+            self.found.give(Reading.local(self.unit, name), held)
 
     def loop(self, at: int, stop: int) -> None:
         """Read a `for` over values: the names it declares are given what it goes over.
@@ -1716,6 +1739,335 @@ class TokenFile(TokenWalk):
         self.found.note(Site(self.path, self.lines[at], at, act, self.unit), held)
 
 
+class TypeScriptFile(TokenFile):
+    """One TypeScript file (`.ts`, `.tsx`). A unit is a `function`, a method (a name, brackets and a body), or an
+    arrow function, each the outermost. A string's `${…}` is read as code. A name stands for what the file imports
+    it as, so `exec` counts where it is `child_process`'s."""
+    language: ClassVar[Language] = Language.TYPESCRIPT
+
+    def code(self, text: str) -> str:
+        """Make a file's text ready to be read as tokens.
+
+        Args:
+            text: The file's text.
+
+        Returns:
+            The text itself: `TS_TOKEN` steps over TypeScript's comments, and `lexed` reads what a string fills in.
+        """
+        return text
+
+    def imports(self, text: str) -> dict[str, str]:
+        """Say what each imported name stands for, so `exec` counts where it is `child_process`'s.
+
+        Args:
+            text: The file's text.
+
+        Returns:
+            Each name bound by a named import (`module.name`), by `* as`, by a default import or by `require`
+            (`module`), the `node:` before a module's name left out.
+        """
+        surface = SurfaceReading(Tokens.of(text)).surface()
+        bound = {local: f"{self.module(spec)}.{name}" for local, (spec, name) in surface.imports.items()}
+        bound |= {local: self.module(spec) for local, spec in surface.namespaces.items()}
+        for at in range(len(self.tokens)):
+            name, spec = self.word(at + 1), self.text(at + 3)
+            if self.word(at) == "import" and name and self.word(at + 2) == "from" and spec:
+                bound[name] = self.module(spec)
+            name, spec = self.word(at - 2), self.text(at + 2)
+            if self.word(at) == "require" and self.mark(at - 1) == "=" and spec:
+                opened = self.partner.get(at - 2, at - 2)
+                taken = {self.word(each): f"{self.module(spec)}.{self.word(each)}" for each in range(opened, at - 2)}
+                bound |= {name: self.module(spec)} if name else {local: to for local, to in taken.items() if local}
+        return bound
+
+    @staticmethod
+    def module(spec: str) -> str:
+        """Name the module a specifier stands for.
+
+        Args:
+            spec: The specifier, with or without its quotes.
+
+        Returns:
+            The specifier without quotes, and without the `node:` Node's own modules may be written with.
+        """
+        return spec.strip("\"'`").removeprefix("node:")
+
+    def label(self, at: int) -> str:
+        """Read the label an argument is written with.
+
+        Args:
+            at: The index of the argument's first token.
+
+        Returns:
+            Nothing: TypeScript writes an argument with no label.
+        """
+        return ""
+
+    def place(self, at: int) -> Unit | None:
+        """Find the function that starts at a token, or whose `=>` it is.
+
+        Args:
+            at: The token's index, outside any unit.
+
+        Returns:
+            The unit; None when no function with a body starts there.
+        """
+        word = self.word(at)
+        if self.mark(at) == "=>":
+            return self.arrow(at)
+        if word is None or self.member(at):
+            return None
+        keyword = word == "function"
+        shaped = self.mark(at + 1) == "(" and word not in SECURITY.not_names and self.word(at - 1) not in (
+            "new", "function")
+        if not keyword and not shaped:
+            return None
+        named = word if shaped else self.word(at + 1 + (self.mark(at + 1) == "*"))
+        return self.headed(named or self.assigned(at), at, keyword)
+
+    def arrow(self, at: int) -> Unit | None:
+        """Read the arrow function whose `=>` is at a token.
+
+        Args:
+            at: The index of the `=>`.
+
+        Returns:
+            The unit: its body the braces after the `=>`, or the expression after it.
+        """
+        first = self.opens(at)
+        braced = self.mark(at + 1) == "{" and at + 1 in self.partner
+        stop = self.partner[at + 1] if braced else self.end(at + 1, len(self.tokens), False)
+        names = self.parameters(first)[0] if self.mark(first) == "(" else ((self.word(first) or "",),)
+        owner = self.home(first)
+        name = self.assigned(first) or f"@{at}"
+        return Unit(Reading.member(owner, name) if owner else name, owner, names, (), first, at + 1 + braced, stop, at)
+
+    def opens(self, arrow: int) -> int:
+        """Find where the parameters of an arrow function start.
+
+        Args:
+            arrow: The index of its `=>`.
+
+        Returns:
+            The index of the `(` that opens them, of the one name there is without brackets, or of the `=>` itself.
+        """
+        if self.mark(arrow - 1) == ")" and arrow - 1 in self.partner:
+            return self.partner[arrow - 1]
+        typed = self.word(arrow - 1) is not None and self.mark(arrow - 2) == ":" and self.mark(arrow - 3) == ")"
+        if typed and arrow - 3 in self.partner:
+            return self.partner[arrow - 3]
+        return arrow - 1 if self.word(arrow - 1) is not None else arrow
+
+    def assigned(self, at: int) -> str:
+        """Name a function by what it is assigned to.
+
+        Args:
+            at: The index of the function's first token.
+
+        Returns:
+            The name declared in front of it (`const run = (…) =>`, `const run: Handler = …`), or the name before
+            the `=` or the `:` in front of it (`run: function`); empty when there is none.
+        """
+        before = at - 1 - (self.word(at - 1) == "async")
+        if self.mark(before) not in ("=", ":"):
+            return ""
+        each = before - 1
+        while each > max(before - 12, 0) and self.mark(each) not in (";", "{", "}", ")", "="):
+            if self.word(each - 1) in ("const", "let", "var"):
+                return self.word(each) or ""
+            each -= 1
+        return self.word(before - 1) or ""
+
+    def marked(self, at: int) -> None:
+        """Read a `=>`: the parameters of an arrow function handed to a call are given what that call carries.
+
+        Args:
+            at: The mark's index.
+        """
+        if self.mark(at) == "=>":
+            first = self.opens(at)
+            names = self.parameters(first)[0] if self.mark(first) == "(" else ((self.word(first) or "",),)
+            self.handed(first - (self.word(first - 1) == "async"), [name for group in names for name in group])
+
+
+class SwiftFile(TokenFile):
+    """One Swift file. A unit is a `func`, an `init`, or a computed property (`var name: Type {`), each the
+    outermost. The file is read with its comments blanked and each string left as an empty one, the code it fills
+    in (`\\(…)`) kept after it (`SwiftStrings`). A name is spelled as it is written: Swift imports a module, and
+    names nothing through it."""
+    language: ClassVar[Language] = Language.SWIFT
+
+    def code(self, text: str) -> str:
+        """Make a file's text ready to be read as tokens.
+
+        Args:
+            text: The file's text.
+
+        Returns:
+            The text as `SwiftStrings` leaves it.
+        """
+        return SwiftStrings(text).stripped()
+
+    def imports(self, text: str) -> dict[str, str]:
+        """Say what each name the file imports stands for.
+
+        Args:
+            text: The file's text.
+
+        Returns:
+            Nothing: `import Foundation` brings a module's names in as they are.
+        """
+        return {}
+
+    def label(self, at: int) -> str:
+        """Read the label an argument is written with: `contentsOf` in `Data(contentsOf: url)`.
+
+        Args:
+            at: The index of the argument's first token.
+
+        Returns:
+            The name before a `:` there; empty for an argument with none.
+        """
+        return (self.word(at) or "") if self.mark(at + 1) == ":" else ""
+
+    def place(self, at: int) -> Unit | None:
+        """Find the function that starts at a token.
+
+        Args:
+            at: The token's index, outside any unit.
+
+        Returns:
+            The unit of a `func`, an `init` or a computed property; None when none with a body starts there.
+        """
+        word = self.word(at)
+        if word is None or self.member(at):
+            return None
+        if word == "var" and self.mark(at + 2) == ":":
+            return self.unit_of(self.word(at + 1) or "", at, None, self.body(at + 3))
+        if word not in ("func", "init"):
+            return None
+        return self.headed(word if word == "init" else self.word(at + 1) or "", at, True)
+
+    def marked(self, at: int) -> None:
+        """Read a `{` that opens a closure (`{ data, answer in`): its parameters are given what the call it is
+        handed to carries. And an `@` before a property wrapper of a command's arguments: the property it
+        declares is a value from the command line.
+
+        Args:
+            at: The mark's index.
+        """
+        if self.mark(at) == "{":
+            first = at + 1
+            first = self.partner[first] + 1 if self.mark(first) == "[" and first in self.partner else first
+            head = next((each for each in range(first, first + 16) if self.word(each) in ("in", "for") or self.mark(
+                each) not in ("", ",", "(", ")", ":", "?", "-", ">", "[", "]", ".")), first)
+            names = [self.word(each) for each in range(first, head)]
+            if self.word(head) == "in":
+                self.handed(at, [name for name in names if name is not None and name not in SECURITY.not_names])
+        elif self.mark(at) == "@" and self.word(at + 1) in SECURITY.command_line_wrappers:
+            names = [self.word(each + 1) for each in range(at + 2, at + 12) if self.word(each) == "var"]
+            for name in filter(None, names[:1]):
+                self.found.give(self.local(name, at), [Origin.COMMAND_LINE])
+
+    def follows(self, at: int) -> bool:
+        """Say whether a function handed to a call is written after that call, not in its brackets.
+
+        Args:
+            at: The index of the function's first token.
+
+        Returns:
+            Whether a call's closing bracket is right before it, or a name is and it is a closure: Swift's
+            trailing closure (`orders.forEach { order in`).
+        """
+        return super().follows(at) or (self.word(at - 1) is not None and self.mark(at) == "{")
+
+
+class Files(ABC):
+    """One language's reader of a tree's files: `READERS` keeps one for each language."""
+    language: ClassVar[Language]
+
+    def paths(self, tree: Tree) -> list[str]:
+        """Find the language's files.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            The paths the language's suffixes name.
+        """
+        return [path for path in tree.paths if Language.measured(path) is self.language]
+
+    @abstractmethod
+    def read(self, tree: Tree) -> Iterator[Reading]:
+        """Read each file of the language.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            What each file holds: its sites, and what each slot is given.
+        """
+
+
+class PythonFiles(Files):
+    """Python's files, each read by its syntax; a file that does not parse is not read."""
+    language: ClassVar[Language] = Language.PYTHON
+
+    def read(self, tree: Tree) -> Iterator[Reading]:
+        """Read each file of the language.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            What each file that parses holds.
+        """
+        reader = PythonReader({path: tree.texts[path] for path in tree.trees}, (*tree.import_roots(), "."),
+                              parsed=dict(tree.trees))
+        for path in self.paths(tree):
+            if path in tree.trees:
+                yield PythonFile(path, tree.trees[path], reader).read()
+
+
+class TypeScriptFiles(Files):
+    """TypeScript's files, each read by its tokens."""
+    language: ClassVar[Language] = Language.TYPESCRIPT
+
+    def read(self, tree: Tree) -> Iterator[Reading]:
+        """Read each file of the language.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            What each file holds.
+        """
+        for path in self.paths(tree):
+            yield TypeScriptFile(path, tree.texts[path]).read()
+
+
+class SwiftFiles(Files):
+    """Swift's files, each read by its tokens."""
+    language: ClassVar[Language] = Language.SWIFT
+
+    def read(self, tree: Tree) -> Iterator[Reading]:
+        """Read each file of the language.
+
+        Args:
+            tree: The tree read.
+
+        Returns:
+            What each file holds.
+        """
+        for path in self.paths(tree):
+            yield SwiftFile(path, tree.texts[path]).read()
+
+
+#: Each language's reader of the acts a file does and the values that reach them.
+READERS: Mapping[Language, Files] = {
+    reader.language: reader for reader in (PythonFiles(), TypeScriptFiles(), SwiftFiles())}
+
+
 class SecurityArea(Area):
     """Where each dangerous act is done directly, in how many functions, and the outside values that reach it."""
     name: ClassVar[str] = "security"
@@ -1730,20 +2082,12 @@ class SecurityArea(Area):
             The metrics: `security.<act>_<number>` for each act; `security.flows_from_<origin>`, the flows by
             where they start; and `security.<language>.<number>`, each language's share of all the acts.
         """
-        reader = PythonReader({path: tree.texts[path] for path in tree.trees}, (*tree.import_roots(), "."),
-                              parsed=dict(tree.trees))
         sites: list[Site] = []
         flows: list[Flow] = []
-        for path in tree.paths:
-            language = Language.measured(path)
-            if language is Language.PYTHON and path in tree.trees:
-                read = PythonFile(path, tree.trees[path], reader).read()
-            elif language in (Language.TYPESCRIPT, Language.SWIFT):
-                read = TokenFile(path, tree.texts[path], language).read()
-            else:
-                continue
-            sites += sorted(read.sites)
-            flows += sorted(read.flows())
+        for language in Language:
+            for read in READERS[language].read(tree):
+                sites += sorted(read.sites)
+                flows += sorted(read.flows())
         places = sorted({(site.path, site.place, site.act) for site in sites})
         out = [self.measured(f"{self.name}.flows_from_{origin}",
                              Counter(flow.path for flow in flows if flow.origin is origin), NOT_JUDGED)
