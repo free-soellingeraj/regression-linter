@@ -117,6 +117,7 @@ reader there. The other metrics read Python's syntax tree.
 `research/structure.literal_constants.md`; `research/duplication.md` is for all the `duplication.*` numbers): what is counted, as an equation; why; the published work it rests on,
 with the passages quoted and where each was read; the work that argues the other way; what other tools already
 count; how it is read in each language; and what could not be verified.
+`research/merged-changes.md` has the same for the merged changes that were not metrics.
 
 ## `quality/`
 
