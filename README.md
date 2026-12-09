@@ -29,7 +29,8 @@ One command, `rlint [ROOT] [PART]`, run in a repository as you would run `ruff c
 
 It prints the data as JSON on standard output and nothing else there; how many files it read, and any it could
 not parse, go to standard error. The parts are `all` (the default), `structure`, `annotations`, `dictionaries`,
-`loggers`, `regexes`, `type_variables`, `duplication` and `coupling`, in any case. `python -m regression_linter`
+`loggers`, `regexes`, `type_variables`, `duplication`, `security` and `coupling`, in any case.
+`python -m regression_linter`
 takes the same arguments. It gates nothing: the exit code is 0 when the data was built.
 
 Each part is one file of `quality/` with the same small interface (`quality/area.py`), and runs alone too:
@@ -62,6 +63,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 | `loggers.*` | modules that call the standard library's `logging.getLogger` |
 | `type_variables.*` | type variables that tie nothing together |
 | `duplication.*` | how far the enums and the data models are spread, in all and for each language (`duplication.python.*`): how many there are, the files that declare at least one (the number judged, lower is better), their folders, and, with homes named in the settings, how many are outside them |
+| `security.*` | for each act an outside value must not decide (running a program, evaluating code or loading it from data, writing a file, building a database statement, drawing markup or a link, turning a certificate check off): the sites that do it directly, the functions that hold them (judged: one gate is one), and the outside values the reader follows to what the act is handed, one for each function and kind of origin (judged); `security.flows_from_*` counts the same flows by where they start, and `security.python.*` gives each language's share |
 | `coupling.*` | with settings: each component's propagation cost, cycles, reach, and fan-in and fan-out |
 
 The data also says the folder read, how many files it read, and any Python file that did not parse.
@@ -107,14 +109,15 @@ its group in the settings. With those its files are read and counted, its tests 
 `structure.text_key_reads`, which reads tokens alone, reads it. A measure that reads a language's syntax keeps one
 reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `DEFAULTS` for
 `structure.repeated_defaults`, `MODELS` for `structure.model_methods`, `LITERALS` for
-`structure.literal_constants`, `COMPONENTS` for `coupling.*`. A language is read by that measure once it has a
+`structure.literal_constants`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`. A language is read by that measure once it has a
 reader there. The other metrics read Python's syntax tree.
 
 ## Research
 
 `research/` holds one file for each metric that has its research written down, under the metric's name
 (`research/structure.repeated_defaults.md`, `research/structure.model_methods.md`,
-`research/structure.literal_constants.md`; `research/duplication.md` is for all the `duplication.*` numbers): what is counted, as an equation; why; the published work it rests on,
+`research/structure.literal_constants.md`; `research/duplication.md` is for all the `duplication.*` numbers, and
+`research/security.md` for all the `security.*` ones): what is counted, as an equation; why; the published work it rests on,
 with the passages quoted and where each was read; the work that argues the other way; what other tools already
 count; how it is read in each language; and what could not be verified.
 `research/merged-changes.md` has the same for the merged changes that were not metrics.
@@ -125,8 +128,8 @@ count; how it is read in each language; and what could not be verified.
 tool that is changed to run on any tree is its file there, under its own name, and there is no second copy of it:
 
 - the parts `rlint` prints: `structure_ratchet.py`, `annotation_ratchet.py`, `dictionary_arguments.py`,
-  `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`,
-  which is new here;
+  `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`
+  and `security.py`, which are new here;
 - what reads one change, or needs a repository's own tables, and is called from Python: `change_spread.py`,
   `made_of.py`, `change_profile.py` and `representation_count.py`;
 - what those share: `floor_record.py` and `counts/` (its `__init__.py` and `registry.py`).

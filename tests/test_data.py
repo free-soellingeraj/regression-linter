@@ -115,6 +115,13 @@ EXPECTED = {
     "duplication.python.models": 1, "duplication.python.model_files": 1, "duplication.python.model_folders": 1,
     "loggers.stdlib_getlogger": 1,
     "regexes.sites": 1,
+    # The shop runs no program, evaluates and writes nothing, and takes nothing from outside: no site, no flow.
+    **{f"security.{act}_{number}": 0 for act in ("run", "evaluate", "write", "query", "draw", "unverified")
+       for number in ("sites", "places", "flows") if (act, number) != ("unverified", "flows")},
+    **{f"security.flows_from_{origin}": 0 for origin in ("network", "file", "environment", "command_line",
+                                                          "standard_input", "request")},
+    **{f"security.{language}.{number}": 0 for language in ("python", "typescript", "swift")
+       for number in ("sites", "places", "flows")},
     # The generator handed to `sum` in `total`.
     "structure.calculations_in_calls": 1,
     "structure.constants_outside_settings": 0,
@@ -276,7 +283,7 @@ def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> No
     name of its own, measures, and runs by the one shared `main`."""
     areas = Area.registry()
     assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "regexes",
-                          "structure", "type_variables"}
+                          "security", "structure", "type_variables"}
     for name, area in areas.items():
         kind = type(area)
         assert isinstance(area, Area) and kind.name == name and not inspect.isabstract(kind), name
@@ -327,8 +334,8 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
     assert main([str(root), "speed"]) == 2
     printed = capsys.readouterr()
     assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, annotations, coupling, "
-                                                 "dictionaries, duplication, loggers, regexes, structure, "
-                                                 "type_variables\n")
+                                                 "dictionaries, duplication, loggers, regexes, security, "
+                                                 "structure, type_variables\n")
     with pytest.raises(SystemExit) as refused_flag:
         main([str(root), "--json"])
     assert refused_flag.value.code == 2
