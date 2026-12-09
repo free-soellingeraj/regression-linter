@@ -1,5 +1,5 @@
 {
- "files": 52,
+ "files": 53,
  "metrics": [
   {
    "files": {
@@ -33,6 +33,7 @@
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 11,
     "quality/representation_count.py": 124,
+    "quality/security.py": 122,
     "quality/stdlib_logger_ratchet.py": 2,
     "quality/stored_members.py": 80,
     "quality/structure_ratchet.py": 228,
@@ -59,7 +60,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1585
+   "total": 1707
   },
   {
    "files": {
@@ -83,6 +84,7 @@
     "quality/node_image_check.py": 1,
     "quality/pii_pipe.py": 9,
     "quality/representation_count.py": 8,
+    "quality/security.py": 3,
     "quality/stored_members.py": 2,
     "quality/structure_ratchet.py": 11,
     "regression_linter/readers/source_graph.py": 5
@@ -95,7 +97,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "dictionaries.by_key",
-   "total": 49
+   "total": 52
   },
   {
    "files": {
@@ -146,7 +148,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.enum_files",
-   "total": 22
+   "total": 23
   },
   {
    "files": {},
@@ -174,6 +176,7 @@
     "quality/node_image_check.py": 4,
     "quality/pii_pipe.py": 3,
     "quality/representation_count.py": 3,
+    "quality/security.py": 3,
     "quality/stored_members.py": 5,
     "quality/structure_ratchet.py": 8,
     "quality/table.py": 1,
@@ -193,7 +196,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.enums",
-   "total": 65
+   "total": 68
   },
   {
    "files": {},
@@ -205,7 +208,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.model_files",
-   "total": 31
+   "total": 32
   },
   {
    "files": {},
@@ -240,6 +243,7 @@
     "quality/public_docs_ready.py": 1,
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 7,
+    "quality/security.py": 3,
     "quality/stored_members.py": 10,
     "quality/structure_ratchet.py": 11,
     "quality/table.py": 10,
@@ -251,7 +255,7 @@
     "regression_linter/pin.py": 2,
     "regression_linter/readers/repo_tree.py": 3,
     "regression_linter/readers/source_graph.py": 6,
-    "regression_linter/settings.py": 16
+    "regression_linter/settings.py": 18
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -261,7 +265,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 175
+   "total": 180
   },
   {
    "files": {},
@@ -273,7 +277,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.enum_files",
-   "total": 22
+   "total": 23
   },
   {
    "files": {},
@@ -301,6 +305,7 @@
     "quality/node_image_check.py": 4,
     "quality/pii_pipe.py": 3,
     "quality/representation_count.py": 3,
+    "quality/security.py": 3,
     "quality/stored_members.py": 5,
     "quality/structure_ratchet.py": 8,
     "quality/table.py": 1,
@@ -320,7 +325,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.enums",
-   "total": 65
+   "total": 68
   },
   {
    "files": {},
@@ -332,7 +337,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.model_files",
-   "total": 31
+   "total": 32
   },
   {
    "files": {},
@@ -367,6 +372,7 @@
     "quality/public_docs_ready.py": 1,
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 7,
+    "quality/security.py": 3,
     "quality/stored_members.py": 10,
     "quality/structure_ratchet.py": 11,
     "quality/table.py": 10,
@@ -378,7 +384,7 @@
     "regression_linter/pin.py": 2,
     "regression_linter/readers/repo_tree.py": 3,
     "regression_linter/readers/source_graph.py": 6,
-    "regression_linter/settings.py": 16
+    "regression_linter/settings.py": 18
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -388,7 +394,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 175
+   "total": 180
   },
   {
    "files": {},
@@ -565,6 +571,478 @@
    "total": 9
   },
   {
+   "files": {},
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.draw_flows",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.draw_places",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.draw_sites",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.evaluate_flows",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/area.py": 1
+   },
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.evaluate_places",
+   "total": 1
+  },
+  {
+   "files": {
+    "quality/area.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.evaluate_sites",
+   "total": 1
+  },
+  {
+   "files": {
+    "quality/area.py": 3,
+    "quality/column_audit.py": 1,
+    "quality/node_image_check.py": 6,
+    "quality/pii_pipe.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.flows_from_command_line",
+   "total": 11
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.flows_from_environment",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 2,
+    "quality/node_image_check.py": 3,
+    "quality/vault_protocol.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.flows_from_file",
+   "total": 6
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.flows_from_network",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.flows_from_request",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.flows_from_standard_input",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/area.py": 3,
+    "quality/column_audit.py": 3,
+    "quality/node_image_check.py": 9,
+    "quality/pii_pipe.py": 1,
+    "quality/vault_protocol.py": 1
+   },
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.python.flows",
+   "total": 17
+  },
+  {
+   "files": {
+    "quality/area.py": 4,
+    "quality/change_profile.py": 3,
+    "quality/column_audit.py": 2,
+    "quality/counts/registry.py": 2,
+    "quality/minimum_shape.py": 1,
+    "quality/models_layout.py": 1,
+    "quality/node_image_check.py": 10,
+    "quality/pii_pipe.py": 5,
+    "quality/stored_members.py": 1,
+    "quality/vault_protocol.py": 1,
+    "regression_linter/data.py": 1,
+    "regression_linter/readers/repo_tree.py": 1
+   },
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.python.places",
+   "total": 32
+  },
+  {
+   "files": {
+    "quality/area.py": 4,
+    "quality/change_profile.py": 3,
+    "quality/column_audit.py": 2,
+    "quality/counts/registry.py": 2,
+    "quality/minimum_shape.py": 1,
+    "quality/models_layout.py": 1,
+    "quality/node_image_check.py": 18,
+    "quality/pii_pipe.py": 6,
+    "quality/stored_members.py": 1,
+    "quality/vault_protocol.py": 1,
+    "regression_linter/data.py": 1,
+    "regression_linter/readers/repo_tree.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.python.sites",
+   "total": 41
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 3
+   },
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.query_flows",
+   "total": 3
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 2
+   },
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.query_places",
+   "total": 2
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 2
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.query_sites",
+   "total": 2
+  },
+  {
+   "files": {
+    "quality/area.py": 3,
+    "quality/node_image_check.py": 2,
+    "quality/vault_protocol.py": 1
+   },
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.run_flows",
+   "total": 6
+  },
+  {
+   "files": {
+    "quality/area.py": 3,
+    "quality/change_profile.py": 3,
+    "quality/counts/registry.py": 2,
+    "quality/node_image_check.py": 4,
+    "quality/pii_pipe.py": 3,
+    "quality/vault_protocol.py": 1,
+    "regression_linter/readers/repo_tree.py": 1
+   },
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.run_places",
+   "total": 17
+  },
+  {
+   "files": {
+    "quality/area.py": 3,
+    "quality/change_profile.py": 3,
+    "quality/counts/registry.py": 2,
+    "quality/node_image_check.py": 4,
+    "quality/pii_pipe.py": 3,
+    "quality/vault_protocol.py": 1,
+    "regression_linter/readers/repo_tree.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.run_sites",
+   "total": 17
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.swift.flows",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.swift.places",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.swift.sites",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.typescript.flows",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.typescript.places",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.typescript.sites",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.unverified_places",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.unverified_sites",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/node_image_check.py": 7,
+    "quality/pii_pipe.py": 1
+   },
+   "metric": {
+    "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
+    "antipattern": "injection",
+    "better": "lower",
+    "not_a_fix": "passing the value through a helper, a field or another file until the reader loses it, renaming the call or reaching it by getattr, or wrapping the value in a call the reader takes for a check",
+    "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
+   },
+   "name": "security.write_flows",
+   "total": 8
+  },
+  {
+   "files": {
+    "quality/minimum_shape.py": 1,
+    "quality/models_layout.py": 1,
+    "quality/node_image_check.py": 6,
+    "quality/pii_pipe.py": 2,
+    "quality/stored_members.py": 1,
+    "regression_linter/data.py": 1
+   },
+   "metric": {
+    "advice": "give each kind of act one gate: one function or class that does it and holds the check (what may be run, where a file may be written, how a statement is filled), and have everything else call the gate",
+    "antipattern": "solution sprawl",
+    "better": "lower",
+    "not_a_fix": "a second wrapper beside the first, a helper for each caller, moving the call to another file while a direct site stays, or reaching the call through getattr or another name for it",
+    "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
+   },
+   "name": "security.write_places",
+   "total": 12
+  },
+  {
+   "files": {
+    "quality/minimum_shape.py": 1,
+    "quality/models_layout.py": 1,
+    "quality/node_image_check.py": 14,
+    "quality/pii_pipe.py": 3,
+    "quality/stored_members.py": 1,
+    "regression_linter/data.py": 1
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "security.write_sites",
+   "total": 21
+  },
+  {
    "files": {
     "quality/annotation_ratchet.py": 10,
     "quality/area.py": 13,
@@ -631,6 +1109,7 @@
     "quality/pin_guard.py": 2,
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 1,
+    "quality/security.py": 1,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 7,
     "quality/structure_ratchet.py": 38,
@@ -638,7 +1117,7 @@
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
-    "regression_linter/metrics.py": 13,
+    "regression_linter/metrics.py": 16,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2
@@ -651,7 +1130,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 297
+   "total": 301
   },
   {
    "files": {
@@ -763,6 +1242,7 @@
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 2,
+    "quality/security.py": 1,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 12,
     "quality/structure_ratchet.py": 38,
@@ -770,11 +1250,11 @@
     "quality/type_variables.py": 2,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 5,
-    "regression_linter/metrics.py": 13,
+    "regression_linter/metrics.py": 16,
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 100
+    "regression_linter/settings.py": 111
    },
    "metric": {
     "advice": "write a literal one place reads where it is read; make a key a typed model's field, a name the code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or a value several places read",
@@ -784,7 +1264,7 @@
     "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 399
+   "total": 414
   },
   {
    "files": {
@@ -801,7 +1281,7 @@
     "quality/ways_in.py": 2,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 2,
-    "regression_linter/settings.py": 61
+    "regression_linter/settings.py": 70
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -811,7 +1291,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 137
+   "total": 146
   },
   {
    "files": {
@@ -849,6 +1329,7 @@
     "quality/pin_guard.py": 2,
     "quality/regex_ratchet.py": 1,
     "quality/representation_count.py": 2,
+    "quality/security.py": 1,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 12,
     "quality/structure_ratchet.py": 37,
@@ -856,11 +1337,11 @@
     "quality/type_variables.py": 1,
     "quality/vault_protocol.py": 3,
     "quality/ways_in.py": 2,
-    "regression_linter/metrics.py": 13,
+    "regression_linter/metrics.py": 16,
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 20
+    "regression_linter/settings.py": 22
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -870,7 +1351,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 231
+   "total": 237
   },
   {
    "files": {
@@ -1101,6 +1582,7 @@
     "quality/public_docs_ready.py": 2,
     "quality/regex_ratchet.py": 17,
     "quality/representation_count.py": 46,
+    "quality/security.py": 16,
     "quality/stdlib_logger_ratchet.py": 1,
     "quality/stored_members.py": 47,
     "quality/structure_ratchet.py": 38,
@@ -1125,7 +1607,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 609
+   "total": 625
   },
   {
    "files": {
