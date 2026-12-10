@@ -1,21 +1,21 @@
 """A QUALITY AREA: what every part of the regression data is, written once.
 
-Each area is one file of `quality/` with one class that extends `Area`: its `name` (the part's name on the command
-line) and `measure(tree)`, which reads the files of a tree and returns the area's metrics, writing nothing. What
-every area does alike is here: the reader of a tree (`Tree`: one `git ls-files`, each file read once and each Python
-file parsed once, and the repository's settings), the data's shape and text (`RegressionData`, `text`), and the
-command line (`Area.main`): `python -m quality.<area> [ROOT]` prints the area's data as JSON on standard output,
-ROOT being the folder measured (default: the root of the repository the current folder is in). `rlint` runs one area,
-or every area of `Area.registry()` over one shared `Tree`.
+Each area is one file of `regression_linter/quality/` with one class that extends `Area`: its `name` (the part's name on
+the command line) and `measure(tree)`, which reads the files of a tree and returns the area's metrics, writing nothing.
+What every area does alike is here: the reader of a tree (`Tree`: one `git ls-files`, each file read once and each
+Python file parsed once, and the repository's settings), the data's shape and text (`RegressionData`, `text`), and the
+command line (`Area.main`): `python -m regression_linter.quality.<area> [ROOT]` prints the area's data as JSON on
+standard output, ROOT being the folder measured (default: the root of the repository the current folder is in). `rlint`
+runs one area, or every area of `Area.registry()` over one shared `Tree`.
 
-WHAT IS READ. The files git tracks under the folder that a language measures (`Language.measured`: a file whose
-suffix is in a language's config), less what is left out, in one place, as ruff leaves files out
-(`quality.table.Exclusion`): by default tests and their helpers, migrations, each language's own (its config's), and
-the files `.gitattributes` marks `linguist-generated`. No area leaves out anything else. A Python file that does not
-parse is named in `unparsed` and read by no area.
+WHAT IS READ. The files git tracks under the folder that a language measures (`Language.measured`: a file whose suffix
+is in a language's config), less what is left out, in one place, as ruff leaves files out
+(`regression_linter.quality.table.Exclusion`): by default tests and their helpers, migrations, each language's own (its
+config's), and the files `.gitattributes` marks `linguist-generated`. No area leaves out anything else. A Python file
+that does not parse is named in `unparsed` and read by no area.
 
 SETTINGS. None are needed. A repository may say more in its `pyproject.toml`, under `[tool.regression-linter]`, read
-once into `quality.table.Settings`.
+once into `regression_linter.quality.table.Settings`.
 """
 from __future__ import annotations
 
@@ -32,9 +32,9 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from quality.floor_record import Frozen
-from quality.table import BadSettings, Settings
 from regression_linter.metrics import Metric
+from regression_linter.quality.floor_record import Frozen
+from regression_linter.quality.table import BadSettings, Settings
 from regression_linter.readers.languages import Language
 from regression_linter.settings import PYTHON
 
@@ -223,7 +223,7 @@ class Area(ABC):
                               metrics=tuple(found))
 
     def main(self, argv: Sequence[str]) -> int:
-        """The area's command line: `python -m quality.<area> [ROOT]`.
+        """The area's command line: `python -m regression_linter.quality.<area> [ROOT]`.
 
         Args:
             argv: The arguments.
@@ -277,8 +277,9 @@ class Area(ABC):
 
     @staticmethod
     def registry() -> dict[str, Area]:
-        """Every area, by its name: each class extending `Area` in a file of `quality/`, found in the files' syntax
-        and imported (a file of `quality/` that defines none is never imported), and any other already imported.
+        """Every area, by its name: each class extending `Area` in a file of `regression_linter/quality/`, found in the
+        files' syntax and imported (a file of `regression_linter/quality/` that defines none is never imported), and any
+        other already imported.
 
         Returns:
             One instance of each, by name, sorted.

@@ -7,12 +7,12 @@ import subprocess
 
 import pytest
 
-from quality.area import Tree
-from quality.change_spread import READINGS
-from quality.coupling_metrics import COMPONENTS
-from quality.made_of import BRACED
-from quality.structure_ratchet import LEXERS
-from quality.table import Exclusion
+from regression_linter.quality.area import Tree
+from regression_linter.quality.change_spread import READINGS
+from regression_linter.quality.coupling_metrics import COMPONENTS
+from regression_linter.quality.made_of import BRACED
+from regression_linter.quality.structure_ratchet import LEXERS
+from regression_linter.quality.table import Exclusion
 from regression_linter.readers.languages import CONFIGS, Language, Named
 from regression_linter.settings import READING, LanguageSettings
 

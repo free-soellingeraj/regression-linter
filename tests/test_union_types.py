@@ -5,9 +5,9 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-from quality.structure_ratchet import UNIONS, Place, Population, Source, UnionTypes
-from quality.table import Application, Structure
 from regression_linter.data import build
+from regression_linter.quality.structure_ratchet import UNIONS, Place, Population, Source, UnionTypes
+from regression_linter.quality.table import Application, Structure
 from regression_linter.readers.languages import Language
 
 MODULE = '''"""A module."""

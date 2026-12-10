@@ -26,8 +26,8 @@ from collections.abc import Iterator, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, NamedTuple
 
-from quality.area import Area, Measured, Tree
 from regression_linter.metrics import NO_SOURCE, Better, Metric
+from regression_linter.quality.area import Area, Measured, Tree
 
 #: What the count of type variables that tie nothing says of itself.
 TIE_NOTHING = Metric(

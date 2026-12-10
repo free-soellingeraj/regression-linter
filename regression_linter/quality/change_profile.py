@@ -18,12 +18,12 @@ from enum import StrEnum
 
 from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 
-from quality.change_spread import Classes, Commits, Sides, Unknown
-from quality.counts import Moved, Unnamed
-from quality.counts.registry import Counts, Readings, Unread
-from quality.floor_record import Frozen
-from quality.made_of import MadeOf, Part, Row
 from regression_linter.config import Changes, RepoPath, Repository
+from regression_linter.quality.change_spread import Classes, Commits, Sides, Unknown
+from regression_linter.quality.counts import Moved, Unnamed
+from regression_linter.quality.counts.registry import Counts, Readings, Unread
+from regression_linter.quality.floor_record import Frozen
+from regression_linter.quality.made_of import MadeOf, Part, Row
 from regression_linter.readers.change_base import NoBase
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.settings import PROFILE

@@ -14,12 +14,13 @@ from enum import StrEnum
 
 import pytest
 
-from quality.change_spread import Declared, NamedToday
-from quality.coupling_metrics import (Application, Defined, EditSites, PythonComponent, Surveyed, SwiftComponent,
-                                      Tables, TypeScriptComponent)
-from quality.floor_record import Keeping
-from quality.representation_count import Census, Cli, Finding, Form, Record, Spelling, Verdict, Written
 from regression_linter.config import Alias, Allowance, Changes, Duplication, Repository
+from regression_linter.quality.change_spread import Declared, NamedToday
+from regression_linter.quality.coupling_metrics import (Application, Defined, EditSites, PythonComponent, Surveyed,
+                                                        SwiftComponent, Tables, TypeScriptComponent)
+from regression_linter.quality.floor_record import Keeping
+from regression_linter.quality.representation_count import (Census, Cli, Finding, Form, Record, Spelling, Verdict,
+                                                            Written)
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
 from regression_linter.readers.source_graph import Checkout, PythonReader, SwiftReader, Tokens, TypeScriptReader

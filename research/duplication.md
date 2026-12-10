@@ -154,8 +154,8 @@ them push the other way:
 
 ## How it is read in each language
 
-One reader for each language, kept by language in `SIDES` (`quality/representation_count.py`), with tests of each
-in `tests/test_dispersion.py`.
+One reader for each language, kept by language in `SIDES` (`regression_linter/quality/representation_count.py`), with
+tests of each in `tests/test_dispersion.py`.
 
 | Language | An enum is | A data model is | What the reference calls them |
 |---|---|---|---|

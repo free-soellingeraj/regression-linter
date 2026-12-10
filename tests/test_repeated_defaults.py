@@ -5,10 +5,10 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-from quality.structure_ratchet import DEFAULTS, Population, RepeatedDefaults, Source
-from quality.table import Application, Structure
 from regression_linter.data import build
 from regression_linter.metrics import Better
+from regression_linter.quality.structure_ratchet import DEFAULTS, Population, RepeatedDefaults, Source
+from regression_linter.quality.table import Application, Structure
 from regression_linter.readers.languages import Language
 
 ORDERS = '''"""Orders."""

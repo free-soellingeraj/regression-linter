@@ -175,8 +175,8 @@ The nearest things:
 
 ## How it is read in each language
 
-One reader for each language, kept by language in `quality.structure_ratchet.DEFAULTS`. Each reads what its
-language's own reference calls a default. The tests are `tests/test_repeated_defaults.py`.
+One reader for each language, kept by language in `regression_linter.quality.structure_ratchet.DEFAULTS`. Each reads
+what its language's own reference calls a default. The tests are `tests/test_repeated_defaults.py`.
 
 ### Python (`PythonDefaults`, by the syntax tree)
 

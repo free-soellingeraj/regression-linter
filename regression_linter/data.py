@@ -2,19 +2,19 @@
 
 Two functions, kept apart:
 
-  * `build(root, part)` reads a tree once (`quality.area.Tree`) and hands it to one area, or to each area of
-    `Area.registry()` for `all`; the areas say what they measure. It writes nothing.
-  * `write(data, path)` writes the data's one JSON text (`quality.area.text`) to exactly the path its caller gives.
-    What the file is called and where it is kept are the caller's to say.
+  * `build(root, part)` reads a tree once (`regression_linter.quality.area.Tree`) and hands it to one area, or to each
+    area of `Area.registry()` for `all`; the areas say what they measure. It writes nothing.
+  * `write(data, path)` writes the data's one JSON text (`regression_linter.quality.area.text`) to exactly the path its
+    caller gives. What the file is called and where it is kept are the caller's to say.
 
-Every area is a file of `quality/`; nothing here measures.
+Every area is a file of `regression_linter/quality/`; nothing here measures.
 """
 from __future__ import annotations
 
 import pathlib
 
-from quality.area import Area, Measured, RegressionData, Tree, text
-from quality.table import Settings
+from regression_linter.quality.area import Area, Measured, RegressionData, Tree, text
+from regression_linter.quality.table import Settings
 
 
 class UnknownPart(ValueError):

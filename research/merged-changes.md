@@ -86,8 +86,8 @@ a list that can be read from the code.
 
 ## 7. One copy of each tool
 
-**Decided.** Each tool is one file in `quality/`. The second copies that had been made to run on any tree were
-folded into the first.
+**Decided.** Each tool is one file in `regression_linter/quality/`. The second copies that had been made to run on any
+tree were folded into the first.
 
 **Rests on.** Thomas and Hunt, *The Pragmatic Programmer*, 20th Anniversary Edition (2019), Topic 9, read in the
 publisher's extract, <https://media.pragprog.com/titles/tpp20/dry.pdf>: "Every piece of knowledge must have a

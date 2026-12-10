@@ -115,8 +115,8 @@ three languages, with nothing to install.
 
 ## How it is read in each language
 
-One reader for each language, kept by language in `READERS` (`quality/security.py`), each with its own fixture and
-tests in `tests/test_security.py`. The words each looks for are its group in `SECURITY`
+One reader for each language, kept by language in `READERS` (`regression_linter/quality/security.py`), each with its own
+fixture and tests in `tests/test_security.py`. The words each looks for are its group in `SECURITY`
 (`regression_linter/settings.py`).
 
 | Language | Read by | Examples of what an act is | Examples of an origin | What its own documentation says |

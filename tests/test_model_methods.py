@@ -6,10 +6,10 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-from quality.structure_ratchet import MODELS, MethodKind, ModelMethods, Population, Source
-from quality.table import Application, Structure
 from regression_linter.data import build
 from regression_linter.metrics import CLEAN_CODE, Better
+from regression_linter.quality.structure_ratchet import MODELS, MethodKind, ModelMethods, Population, Source
+from regression_linter.quality.table import Application, Structure
 from regression_linter.readers.languages import Language
 
 BASE = '''"""What every stored row is."""

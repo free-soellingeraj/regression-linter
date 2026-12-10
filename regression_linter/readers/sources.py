@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pathlib
 
-from quality.table import Exclusion
 from regression_linter.config import RepoPath
+from regression_linter.quality.table import Exclusion
 from regression_linter.readers.languages import Language
 from regression_linter.settings import SOURCES
 

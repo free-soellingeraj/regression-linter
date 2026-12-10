@@ -18,7 +18,7 @@ from types import MappingProxyType
 
 from pydantic import Field
 
-from quality.floor_record import Frozen
+from regression_linter.quality.floor_record import Frozen
 
 #: A metric's `source` when no published work is known to name what it measures.
 NO_SOURCE = "No published source is known for this measure; it is held on its own reasoning."

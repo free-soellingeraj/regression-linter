@@ -4,9 +4,10 @@ No module of the package writes a file: it hands its text back, and the reposito
 files, where that repository's checks can see every writer. And no tracked file of this repository carries a date,
 a private key, a credential, an address outside the domains reserved for examples, or a home directory.
 
-The package is `regression_linter/` and the files of `quality/` that are this distribution's own (`ours`): each that
-imports the distribution, or that a file of it imports. The other files of `quality/` are as they are in their home
-repository, and are not held to these rules.
+The package is `regression_linter/`, all of it, and it is all the distribution installs: each of its modules imports
+only the standard library, what the distribution declares, and the package. `quality/`, at the root, is what is carried
+from the repository the tooling was written for, as it is there: it is in no distribution, nothing imports it, and it is
+not held to these rules.
 """
 from __future__ import annotations
 
@@ -14,12 +15,15 @@ import ast
 import pathlib
 import re
 import subprocess
+import sys
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "regression_linter"
-QUALITY = ROOT / "quality"
-#: An import of this distribution, by the module it names.
-IMPORTS = re.compile(r"^\s*(?:from|import)\s+((?:quality|regression_linter)[.\w]*)", re.MULTILINE)
+#: What is carried from the tooling's home repository, as it is there: no part of the distribution.
+CARRIED = ROOT / "quality"
+#: A requirement's name, before its versions (`pydantic>=2.13,<3`).
+REQUIRED = re.compile(r"[A-Za-z0-9_.\-]+")
 #: What a call is named when it writes a file, whatever its arguments.
 WRITES = frozenset({"write_text", "write_bytes", "extractall"})
 SHUTIL_WRITES = frozenset({"copy", "copy2", "copyfile", "copytree", "move"})
@@ -72,24 +76,24 @@ def writers(root: pathlib.Path) -> set[str]:
             if any(writing_call(n) for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))))}
 
 
-def ours() -> set[str]:
-    """Every file of `quality/` that is this distribution's own, by its path from the repository's root: each that
-    imports the distribution, or that a file of the distribution imports."""
-    texts = {p: p.read_text(encoding="utf-8") for folder in (PACKAGE, QUALITY, ROOT / "tests")
-             for p in sorted(folder.rglob("*.py"))}
-    imported = {name for text in texts.values() for name in IMPORTS.findall(text)}
-    named = {ROOT.joinpath(*name.split(".")) for name in imported}
-    named |= {folder / "__init__" for folder in named}
-    files = {p for p in texts if QUALITY in p.parents and (IMPORTS.search(texts[p]) or p.with_suffix("") in named)}
-    return {p.relative_to(ROOT).as_posix() for p in files}
+def imported(module: pathlib.Path) -> set[str]:
+    """The first name of each module a file imports from outside its own package (`import a.b`, `from a.b import c`)."""
+    nodes = list(ast.walk(ast.parse(module.read_text(encoding="utf-8"))))
+    plain = [alias.name for node in nodes if isinstance(node, ast.Import) for alias in node.names]
+    froms = [node.module for node in nodes if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module]
+    return {name.partition(".")[0] for name in (*plain, *froms)}
+
+
+def project() -> dict[str, object]:
+    """This repository's `pyproject.toml`."""
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 def tracked() -> list[str]:
     """Every file git tracks in this repository that is held to the package's rule."""
     listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], check=True, capture_output=True, text=True)
-    # The rest of `quality/` is as it is in its home repository, kept whole: it is not held to the package's rule.
-    held = ours()
-    return [path for path in listed.stdout.split("\0") if path and (not path.startswith("quality/") or path in held)]
+    # `quality/` is as it is in its home repository, kept whole: it is not held to the package's rule.
+    return [path for path in listed.stdout.split("\0") if path and not path.startswith(f"{CARRIED.name}/")]
 
 
 def reserved(address: str) -> bool:
@@ -110,19 +114,36 @@ def never(path: str, text: str) -> list[str]:
 
 def test_no_module_of_the_package_writes_a_file() -> None:
     modules = sorted(PACKAGE.rglob("*.py"))
-    # It read the package: a scan that read nothing would pass.
-    assert {"__init__.py", "settings.py", "pin.py"} <= {p.name for p in modules}
+    # It read the package, its tools among them: a scan that read nothing would pass.
+    read = {p.name for p in modules}
+    assert {"__init__.py", "settings.py", "pin.py", "area.py", "floor_record.py", "registry.py"} <= read
     assert writers(PACKAGE) == set(WRITERS), "a module writes a file: hand its text back to the caller instead"
-    held = {path.removeprefix("quality/") for path in ours()}
-    assert {"area.py", "floor_record.py", "coupling_metrics.py", "counts/registry.py"} <= held
-    assert writers(QUALITY) & held == set(), "a file of quality/ writes a file: hand its text back instead"
 
 
-def test_the_files_of_quality_held_to_the_rules_are_the_distributions_own() -> None:
-    held = ours()
-    # A file the distribution imports, one that imports it, and two that are as their home repository has them.
-    assert {"quality/floor_record.py", "quality/change_profile.py", "quality/structure_ratchet.py"} <= held
-    assert not held & {"quality/pii_pipe.py", "quality/pin_guard.py", "quality/counts/structure.py"}
+def test_every_module_of_the_package_imports_only_what_the_distribution_declares() -> None:
+    """What is installed runs where it is installed: no module needs a package the distribution does not bring."""
+    required = project()["project"]["dependencies"]
+    declared = {REQUIRED.match(each).group(0).replace("-", "_").lower() for each in required}
+    assert declared == {"pydantic"}
+    allowed = sys.stdlib_module_names | declared | {PACKAGE.name}
+    foreign = {p.relative_to(ROOT).as_posix(): sorted(imported(p) - allowed) for p in sorted(PACKAGE.rglob("*.py"))}
+    assert {path: names for path, names in foreign.items() if names} == {}
+
+
+def test_a_planted_import_is_found(tmp_path: pathlib.Path) -> None:
+    module = tmp_path / "module.py"
+    module.write_text("import os.path\nimport tools.ci.root\nfrom yaml import safe_load\nfrom . import beside\n"
+                      "def late() -> None:\n    from quality.area import Area\n")
+    assert imported(module) == {"os", "tools", "yaml", "quality"}
+
+
+def test_what_is_carried_from_the_home_repository_is_in_no_distribution() -> None:
+    """The build finds the package alone, `quality/` is no package, and nothing of the package or its tests imports
+    it."""
+    assert project()["tool"]["setuptools"]["packages"]["find"] == {"include": [f"{PACKAGE.name}*"]}
+    assert not (CARRIED / "__init__.py").exists()
+    ours = [p for folder in (PACKAGE, ROOT / "tests") for p in sorted(folder.rglob("*.py"))]
+    assert [p.name for p in ours if CARRIED.name in imported(p)] == []
 
 
 def test_a_planted_write_is_found(tmp_path: pathlib.Path) -> None:
@@ -136,7 +157,7 @@ def test_a_planted_write_is_found(tmp_path: pathlib.Path) -> None:
 def test_no_tracked_file_holds_a_date_a_key_a_credential_an_address_or_a_home_directory() -> None:
     paths = tracked()
     # It read this repository's files: the package and these tests among them.
-    assert {"pyproject.toml", "regression_linter/settings.py", "quality/floor_record.py",
+    assert {"pyproject.toml", "regression_linter/settings.py", "regression_linter/quality/floor_record.py",
             "tests/test_package.py"} <= set(paths)
     found = [f for path in paths for f in never(path, (ROOT / path).read_text(encoding="utf-8"))]
     assert found == []

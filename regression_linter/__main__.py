@@ -1,10 +1,10 @@
 """THE COMMAND: `rlint [ROOT] [PART]`, or `python -m regression_linter [ROOT] [PART]`.
 
-It builds the regression data of ROOT (default: the root of the repository the current folder is in; a folder in
-it measures only the files under it), for PART (default: all; any area's name, in any case), and prints it to
-standard output as JSON: keys sorted, one value to a line, nothing else. What is said to a person, how many files
-were read and any that did not parse, goes to standard error. A caller that wants a file redirects the output. It
-gates nothing: the exit code is 0 when the data was built. Each area also runs alone, as `python -m quality.<area>`.
+It builds the regression data of ROOT (default: the root of the repository the current folder is in; a folder in it
+measures only the files under it), for PART (default: all; any area's name, in any case), and prints it to standard
+output as JSON: keys sorted, one value to a line, nothing else. What is said to a person, how many files were read and
+any that did not parse, goes to standard error. A caller that wants a file redirects the output. It gates nothing: the
+exit code is 0 when the data was built. Each area also runs alone, as `python -m regression_linter.quality.<area>`.
 """
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ import pathlib
 import sys
 from collections.abc import Sequence
 
-from quality.area import Area, Unreadable, text
-from quality.table import BadSettings
 from regression_linter.data import UnknownPart, build, parts
+from regression_linter.quality.area import Area, Unreadable, text
+from regression_linter.quality.table import BadSettings
 
 
 def main(argv: Sequence[str]) -> int:

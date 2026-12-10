@@ -117,16 +117,16 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import ClassVar
 
-from quality.change_spread import Declared, NamedToday
-from quality.coupling_metrics import Surveyed
-from quality.floor_record import Answer, Finding, Floor, Frozen, Keeping, Kept, Standing
 from regression_linter.config import Alias, Changes, Duplication, Repository
 from regression_linter.metrics import NOT_JUDGED, PRAGMATIC_PROGRAMMER, REFACTORING, Antipattern, Better, Metric
+from regression_linter.quality.change_spread import Declared, NamedToday
+from regression_linter.quality.coupling_metrics import Surveyed
+from regression_linter.quality.floor_record import Answer, Finding, Floor, Frozen, Keeping, Kept, Standing
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree
-from regression_linter.readers.source_graph import (Binding, Checkout, ListingReading, Path, PythonReader, ScopeReading,
-                                                    SwiftListings, SwiftReader, SwiftWord, Token, TypeScriptListings,
-                                                    TypeScriptReader)
+from regression_linter.readers.source_graph import (Binding, Checkout, ListingReading, Path, PythonReader,
+                                                    ScopeReading, SwiftListings, SwiftReader, SwiftWord, Token,
+                                                    TypeScriptListings, TypeScriptReader)
 from regression_linter.readers.sources import SourceRule
 from regression_linter.settings import REPRESENTATIONS, STRUCTURE, SWIFT
 

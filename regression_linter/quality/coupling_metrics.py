@@ -90,9 +90,10 @@ The production sites with a silent catch-all are counted (`EnumerationSites.sile
 every set, and a change that raises the count fails, new sets included, naming each silent catch-all
 it added. Every other enumeration number is reported, never failed.
 
-AS A PART OF THE REGRESSION DATA (`CouplingArea`). `rlint ROOT coupling`, or `python -m quality.coupling_metrics
-[ROOT]`, prints the numbers of each component a repository names under `[tool.regression-linter]`, read from the
-files the tree read; none when it names none. That entry point keeps no record and compares nothing.
+AS A PART OF THE REGRESSION DATA (`CouplingArea`). `rlint ROOT coupling`, or `python -m
+regression_linter.quality.coupling_metrics [ROOT]`, prints the numbers of each component a repository names under
+`[tool.regression-linter]`, read from the files the tree read; none when it names none. That entry point keeps no record
+and compares nothing.
 """
 from __future__ import annotations
 
@@ -114,13 +115,13 @@ from typing import ClassVar, Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.fields import FieldInfo
 
-from quality.area import Area, Measured, Tree
-from quality.floor_record import Answer, Closed, Frozen, Keeping, Written
-from quality.table import BadSettings, ComponentSetting
 from regression_linter.config import Allowance, Repository, TestFolders
 from regression_linter.metrics import (CLEAN_ARCHITECTURE, DESIGN_QUALITY_METRICS, DESIGN_STRUCTURE,
                                        ENTERPRISE_PATTERNS, LARGE_SCALE_CPP, NO_SOURCE, NOT_JUDGED, REFACTORING,
                                        RIPPLE_EFFECT_ANALYSIS, Antipattern, Better, Metric)
+from regression_linter.quality.area import Area, Measured, Tree
+from regression_linter.quality.floor_record import Answer, Closed, Frozen, Keeping, Written
+from regression_linter.quality.table import BadSettings, ComponentSetting
 from regression_linter.readers.change_base import ChangeBase, NoBase
 from regression_linter.readers.languages import Language
 from regression_linter.readers.repo_tree import RepoTree

@@ -17,7 +17,7 @@ from enum import StrEnum
 
 from pydantic import ConfigDict, Field, ValidationError, model_validator
 
-from quality.floor_record import Closed, Frozen
+from regression_linter.quality.floor_record import Closed, Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.settings import READING
 
@@ -115,10 +115,10 @@ class FreeFunctions(Allowed):
 
 
 class Structure(Closed):
-    """What the structure measures are told of a repository: its applications, a path being the first one's whose
-    root holds it (so a root inside another's comes before it); the modules that may hold free functions; the
-    modules that cannot use pydantic; the modules whose public models stay beside what declares them. With none of
-    it, the whole tree is one application. What is left out is the reader's to say (`quality.area`), never this."""
+    """What the structure measures are told of a repository: its applications, a path being the first one's whose root
+    holds it (so a root inside another's comes before it); the modules that may hold free functions; the modules that
+    cannot use pydantic; the modules whose public models stay beside what declares them. With none of it, the whole tree
+    is one application. What is left out is the reader's to say (`regression_linter.quality.area`), never this."""
     applications: tuple[Application, ...] = (Application(name=".", root="."),)
     free_functions: tuple[FreeFunctions, ...] = ()
     stdlib_only: tuple[Allowed, ...] = ()
