@@ -17,13 +17,15 @@ import sys
 
 import pytest
 
+import regression_linter
 from regression_linter.__main__ import main
 from regression_linter.data import build
 from regression_linter.quality.area import Unreadable, text
 from regression_linter.readers.languages import Language
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "regression_linter"
+#: The package as it is imported here: this repository's source, or an install when these tests are run against one.
+#: Nothing else of this repository is read, so the file runs alone, beside a wheel.
+PACKAGE = pathlib.Path(regression_linter.__file__).resolve().parent
 #: The shop's settings: one component for each language, by the folders that hold it.
 SETTINGS = """\
 [project]
@@ -97,7 +99,7 @@ def installed(site: pathlib.Path) -> pathlib.Path:
     """What a wheel of this distribution puts in an environment: the Python files of its one package, and no other
     file of this repository."""
     for module in sorted(PACKAGE.rglob("*.py")):
-        copy = site / module.relative_to(ROOT)
+        copy = site / module.relative_to(PACKAGE.parent)
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(module, copy)
     return site
