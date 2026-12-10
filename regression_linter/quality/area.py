@@ -63,7 +63,8 @@ class RegressionData(Frozen):
 
 
 class Unreadable(Exception):
-    """The folder asked for is no folder of a git repository."""
+    """The folder asked for cannot be read as a git repository's: it is no folder, git reads no repository there (it
+    is in none, or in one git does not trust), or git was not found."""
 
 
 class Tree:
@@ -118,12 +119,16 @@ class Tree:
             The repository's root.
 
         Raises:
-            Unreadable: When the folder is in no git repository.
+            Unreadable: When git is not there to ask, or will not read the folder as a repository's: it is in none,
+                or in one git does not trust. What git said is in the message.
         """
-        done = subprocess.run(["git", "-C", str(path), "rev-parse", "--show-toplevel"], capture_output=True,
-                              text=True, check=False)
+        try:
+            done = subprocess.run(["git", "-C", str(path), "rev-parse", "--show-toplevel"], capture_output=True,
+                                  text=True, check=False)
+        except FileNotFoundError as missing:
+            raise Unreadable("git was not found: the files read are the ones git tracks, so git is needed") from missing
         if done.returncode != 0:
-            raise Unreadable(f"{path} is in no git repository")
+            raise Unreadable(f"git reads no repository at {path}: {done.stderr.strip()}")
         return pathlib.Path(done.stdout.strip()).resolve()
 
     @staticmethod

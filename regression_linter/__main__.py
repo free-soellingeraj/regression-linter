@@ -25,8 +25,8 @@ def main(argv: Sequence[str]) -> int:
         argv: The arguments.
 
     Returns:
-        The exit code: 0 when the data was built; 2 when ROOT is no folder of a git repository, or PART names no
-        area.
+        The exit code: 0 when the data was built; 2, with the reason on standard error, when ROOT cannot be read as
+        a git repository's folder, its settings are refused, or PART names no area.
     """
     ap = argparse.ArgumentParser(prog="rlint", description=(__doc__ or "").split("\n")[0])
     ap.add_argument("root", nargs="?", type=pathlib.Path,

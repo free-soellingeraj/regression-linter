@@ -55,6 +55,39 @@ What the file is called and where it is kept are the caller's to say. This repos
 
 and then puts `diff -u "$BASE_DATA_FILE" "$DATA_FILE"` in the job's summary and keeps both files as an artifact.
 
+## In your own repository
+
+`rlint` runs in any git repository. It reads the files git tracks, so a file that is not added yet is not read. A
+shallow clone and a linked worktree are read as the repository is.
+
+**Install it apart from your application.** It depends on `pydantic` 2.13 or newer. In an environment of its own
+(a virtual environment, `pipx`, `uvx`) that never meets what your application pins. It installs one name,
+`regression_linter`, and the command `rlint`.
+
+**Settings** are read from the `pyproject.toml` at the repository's root. A repository that has none, because its
+root is not Python's, adds one that holds only the `[tool.regression-linter]` table. From Python the settings can
+be handed over as a value in place of the file: `regression_linter.data.build(root, part, settings)`, the settings
+being a `regression_linter.quality.table.Settings`.
+
+**When it cannot run** it says why on standard error and the exit code is 2: the folder is in no repository; git
+does not trust the repository, as in a container that did not make the checkout, and git's own message names the
+`safe.directory` to add; git is not installed; or the settings are refused, with the keys the table does declare.
+No number changes the exit code.
+
+**In continuous integration** a pull request is compared with its base by building the data of both trees, as this
+repository's workflow does (above). The base commit has to be there: `actions/checkout` fetches one commit unless
+`fetch-depth` says more.
+
+**Your own floor.** The command gates nothing: what a rise means is the repository's to decide. A check of your own
+reads the data and holds it to a record you keep:
+
+    data = json.loads(subprocess.run(["rlint", "."], capture_output=True, text=True, check=True).stdout)
+    totals = {metric["name"]: metric["total"] for metric in data["metrics"]}
+    assert totals["annotations.unannotated"] <= record["annotations.unannotated"]
+
+Each metric also has its share in each file, under `files`, so a floor can be kept file by file and a new file held
+to zero.
+
 ## The data
 
 The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out, by default,
