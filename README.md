@@ -101,10 +101,11 @@ on each one and hold it against the next run.
 
 ## The data
 
-The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out, by default,
-tests and their helpers, migrations, type declaration files (`*.d.ts`) and files `.gitattributes` marks
-`linguist-generated`: one list, which every part obeys (`exclude` replaces it, `extend-exclude` adds to it, as in
-ruff). Each metric in the data has a
+The command reads every file git tracks that is Python, TypeScript or Swift, and each script the settings name,
+once, and leaves out, by default, tests and their helpers, migrations, type declaration files (`*.d.ts`) and files
+`.gitattributes` marks `linguist-generated`: one list, which every part obeys (`exclude` replaces it,
+`extend-exclude` adds to it, as in ruff). `read` takes one of those four kinds back, for every part or for one part
+alone, and one part may leave out more files than the others. Each metric in the data has a
 name, its total, its share in each file that holds any, and, where it is declared, what it is evidence of, the work
 it is drawn from, how to drive it down, and what is no fix. By the first word of their names:
 
@@ -134,6 +135,13 @@ repository may say more in its `pyproject.toml`:
     [tool.regression-linter]
     extend-exclude = ["vendor/", "web/lib/strings.ts"]   # left out besides the defaults
     # exclude = [...]                                    # in place of the defaults
+    read = ["migrations"]                                # a kind the defaults leave out, read by every part:
+                                                         # tests, migrations, declarations, generated
+    scripts = [{path = "bin/release", language = "python"}]   # a file with no suffix, read as a language
+
+    [tool.regression-linter.parts.type_variables]       # what one part reads otherwise
+    read = ["tests"]                                     # a kind it reads besides
+    extend-exclude = ["tools/"]                          # files it leaves out besides
 
     [[tool.regression-linter.components]]            # adds the coupling numbers
     name = "shop"
