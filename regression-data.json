@@ -44,7 +44,7 @@
     "regression_linter/quality/representation_count.py": 124,
     "regression_linter/quality/security.py": 122,
     "regression_linter/quality/stdlib_logger_ratchet.py": 2,
-    "regression_linter/quality/structure_ratchet.py": 262,
+    "regression_linter/quality/structure_ratchet.py": 265,
     "regression_linter/quality/table.py": 14,
     "regression_linter/quality/type_variables.py": 13,
     "regression_linter/readers/change_base.py": 5,
@@ -62,7 +62,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1789
+   "total": 1792
   },
   {
    "files": {
@@ -1280,7 +1280,7 @@
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 133
+    "regression_linter/settings.py": 135
    },
    "metric": {
     "advice": "write a literal one place reads where it is read; make a key a typed model's field, a name the code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or a value several places read",
@@ -1290,7 +1290,7 @@
     "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 439
+   "total": 441
   },
   {
    "files": {
@@ -1307,7 +1307,7 @@
     "regression_linter/quality/type_variables.py": 1,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 2,
-    "regression_linter/settings.py": 85
+    "regression_linter/settings.py": 86
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1317,7 +1317,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 161
+   "total": 162
   },
   {
    "files": {
@@ -1367,7 +1367,7 @@
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 28
+    "regression_linter/settings.py": 29
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1377,7 +1377,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 246
+   "total": 247
   },
   {
    "files": {

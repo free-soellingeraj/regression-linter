@@ -168,6 +168,13 @@ repository may say more in its `pyproject.toml`:
     errors = "services/shop/shop/errors.py"
     domains = "services/shop/shop/domains.py"
     settings = "services/shop/shop/settings.py"
+    other_settings = ["services/shop/shop/services.py"]  # its other settings files: the outside services', say
+
+A migration's revision (a file in a `versions/` folder below `migrations/` or `alembic/`) and a file
+`.gitattributes` marks `linguist-generated` are their generator's output: where a repository reads them, the
+measures of what a person writes (duplicated lines, long functions, undocumented arguments, text filled with a
+value, constants outside a settings file, dictionaries keyed by text, repeated constants, values read by a text key)
+do not count them, and a revision may hold free functions as a script does.
 
 With components named, `python -m regression_linter.quality.coupling_data` prints, as JSON, the coupling record of
 the tree (each component's numbers, each boundary's crossings, the tables' and closed sets' edit sites, the

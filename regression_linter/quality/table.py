@@ -113,7 +113,8 @@ class Exclusion(Frozen):
 class Application(Closed):
     """Where an application lives, by paths from the repository's root. `errors` and `domains` are None when it has
     no such file, so FOREIGN_RAISES or LOOSE_MODELS does not apply; `settings` None while it has none, so every
-    constant it holds is outside one."""
+    constant it holds is outside one; `other_settings` its other settings files (the settings of the services
+    outside it, for one), each a settings file as `settings` is."""
     name: str
     root: str
     errors: str | None = None
@@ -122,6 +123,7 @@ class Application(Closed):
     #: inside another's folder imports from that folder.
     imports: str | None = None
     settings: str | None = None
+    other_settings: tuple[str, ...] = ()
 
     @property
     def root_parts(self) -> tuple[str, ...]:
