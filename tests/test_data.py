@@ -250,7 +250,8 @@ def test_the_text_is_the_same_on_every_run_and_in_any_order(tmp_path: pathlib.Pa
     once, again = text(data), text(build(tmp_path))
     assert once == again and once.endswith("}\n")
     shuffled = data.model_copy(update={"metrics": tuple(reversed([
-        Measured(name=each.name, total=each.total, files=dict(reversed(each.files.items())), metric=each.metric)
+        Measured(name=each.name, total=each.total, files=dict(reversed(each.files.items())), metric=each.metric,
+                 sites=dict(reversed(each.sites.items())))
         for each in data.metrics]))})
     assert text(shuffled) == once
     assert str(tmp_path) not in once and json.loads(once)["scope"] == "."
