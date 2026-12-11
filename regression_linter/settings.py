@@ -371,6 +371,11 @@ class StructureSettings(SettingsGroup):
     quoted: int = 60
     #: A duplicated block, or a repeated constant, names at most this many of the other places it occurs.
     partners: int = 3
+    #: The folders whose `versions/` folder holds a migration's revisions, which its tool writes
+    #: (`Source.is_revision`).
+    migration_folders: frozenset[str] = frozenset({"migrations", "alembic"})
+    #: The folder of a migration's revisions, below one of `migration_folders`.
+    migration_versions: str = "versions"
     #: The qualified names a model descends from. A first-party subclass of a model is a model.
     model_roots: frozenset[str] = frozenset({
         "pydantic.BaseModel", "pydantic.main.BaseModel", "pydantic.RootModel",

@@ -175,6 +175,10 @@ class Source(Frozen):
     path: str
     text: str
     application: Application
+    #: Whether `.gitattributes` marks it generated (`linguist-generated`): a generator's output.
+    generated: bool = False
+    #: Whether it is a migration's revision, which its migration tool writes (`StructureArea.revision`).
+    revision: bool = False
 
     @functools.cached_property
     def language(self) -> Language:
@@ -605,9 +609,11 @@ class Population(Frozen):
             source: The module.
 
         Returns:
-            SCRIPT or HELPERS as `Structure.free_functions` lists it; else None.
+            SCRIPT or HELPERS as `Structure.free_functions` lists it, SCRIPT for a migration's revision (a script its
+            tool writes); else None.
         """
-        return self.structure.kinds.get(source.path)
+        revision = ModuleKind.SCRIPT if source.revision else None
+        return self.structure.kinds.get(source.path, revision)
 
     @functools.cached_property
     def paths(self) -> frozenset[str]:
@@ -753,6 +759,13 @@ class Population(Frozen):
         return frozenset(classes)
 
 
+#: The measures of what a person writes: a migration's revision and a generated file are their generator's output,
+#: and are not counted there (`Scan.kept`).
+WRITTEN_ONLY: frozenset[Measure] = frozenset({
+    Measure.DUPLICATED_LINES, Measure.LONG_FUNCTIONS, Measure.UNDOCUMENTED_ARGUMENTS, Measure.STRING_FORMATS,
+    Measure.CONSTANTS_OUTSIDE_SETTINGS, Measure.TEXT_KEYED_DICTIONARIES, Measure.REPEATED_CONSTANTS,
+    Measure.TEXT_KEY_READS})
+
 class Scan(ABC):
     """One measure. `run` returns every finding of its measure over the population."""
     measure: ClassVar[Measure]
@@ -763,9 +776,21 @@ class Scan(ABC):
     not_a_fix: ClassVar[str]
     #: The kinds its count is split by, each reported beside the whole; none for a scan that counts one kind.
     kinds: ClassVar[tuple[str, ...]] = ()
-
     @abstractmethod
     def run(self, population: Population) -> list[Finding]: ...
+
+    def kept(self, sources: Sequence[Source]) -> list[Source]:
+        """The modules of some that it counts.
+
+        Args:
+            sources: The modules.
+
+        Returns:
+            Each of them; for a measure of what a person writes (`WRITTEN_ONLY`), those that are neither a
+            migration's revision nor a generated file.
+        """
+        everything = self.measure not in WRITTEN_ONLY
+        return [s for s in sources if everything or not (s.generated or s.revision)]
 
     def quoted(self, source: Source, picked: Callable[[ast.AST, Bindings], bool], said: str) -> Iterator[Finding]:
         """Find each node of a Python module that a test picks out, and quote it.
@@ -816,7 +841,7 @@ class ModuleScan(Scan):
     """A measure decided one Python module at a time."""
 
     def run(self, population: Population) -> list[Finding]:
-        return [f for s in population.python for f in self.findings(s, population)]
+        return [f for s in self.kept(population.python) for f in self.findings(s, population)]
 
     @abstractmethod
     def findings(self, source: Source, population: Population) -> Iterator[Finding]: ...
@@ -871,7 +896,7 @@ class LooseModels(ModuleScan):
 
     def findings(self, source: Source, population: Population) -> Iterator[Finding]:
         layout, allowed = source.application, population.structure
-        if layout.domains is None or source.path in (layout.domains, layout.settings) \
+        if layout.domains is None or source.path in (layout.domains, layout.settings, *layout.other_settings) \
                 or source.path in allowed.stdlib_only_paths or source.path in allowed.model_home_paths:
             return
         yield from self.all_findings(source, population)
@@ -1082,15 +1107,18 @@ class DuplicatedLines(Scan):
     not_a_fix = ("reordering, reflowing or splitting a copy into pieces under six lines so its lines stop matching "
                  "while both copies stay")
 
+
     def run(self, population: Population) -> list[Finding]:
         return self.duplicates(population, renamed=True)
 
     def duplicates(self, population: Population, *, renamed: bool) -> list[Finding]:
         """One finding per run of duplicated significant lines, weighing its length. `renamed`
         is the gated count; without it, names are kept (the exact count, D9)."""
+        counted = {s.path for s in self.kept(population.sources)}
         out: list[Finding] = []
         for lexed in population.lexed.values():
-            out += self._findings(lexed, renamed)
+            kept = {path: lines for path, lines in lexed.items() if path in counted}
+            out += self._findings(kept, renamed)
         return out
 
     def _findings(self, lexed: Mapping[str, list[SignificantLine]],
@@ -1477,7 +1505,7 @@ class StringFormats(ModuleScan):
         Returns:
             The findings, Python's first.
         """
-        written = [s for s in population.sources if s.language is Language.TYPESCRIPT]
+        written = [s for s in self.kept(population.sources) if s.language is Language.TYPESCRIPT]
         templates = [f for s in written for f in self.templates(s)]
         return [*super().run(population), *templates]
 
@@ -1647,10 +1675,13 @@ class StringFormats(ModuleScan):
 
 class ConstantsOutsideSettings(ModuleScan):
     """One finding per name bound to a fixed value (`fixed`) at module level or directly in a class body, in a file
-    that is not its application's settings file. Not counted:
-      the settings file: it is where a fixed value belongs;
+    that is not one of its application's settings files. Not counted:
+      a settings file (`Application.settings` and `other_settings`): it is where a fixed value belongs;
+      a migration's revision and a generated file: their generator's output (`WRITTEN_ONLY`);
       an enum's members: every name its body binds is one;
-      a model's field default: a name annotated, not ClassVar, in a pydantic model, a dataclass or a NamedTuple;
+      a model's field default: a name annotated, not ClassVar, in a pydantic model, a dataclass or a NamedTuple, but
+        in a settings file a class that derives one of `STRUCTURE.model_roots` itself, such as a NamedTuple: a group
+        of settings, whose fields are how the file binds its values (`bound` reads them);
       a dunder name, `__all__` among them: Python's own;
       a type alias (`TypeAlias`), and what TypeVar, ParamSpec, TypeVarTuple or NewType makes: a type;
       a name bound to another name, an enum member, or anything holding one: not a fixed value;
@@ -1671,7 +1702,7 @@ class ConstantsOutsideSettings(ModuleScan):
         Returns:
             One finding for each, quoting it and saying where it is bound.
         """
-        own = source.path == source.application.settings
+        own = source.path in (source.application.settings, *source.application.other_settings)
         if own:
             return
         for owner, name, value, line in self.bound(source, population):
@@ -1683,7 +1714,9 @@ class ConstantsOutsideSettings(ModuleScan):
                 yield Finding(path=source.path, line=line, measure=self.measure, detail=detail)
 
     def bound(self, source: Source, population: Population) -> Iterator[tuple[str | None, str, ast.expr, int]]:
-        """Read every name a module binds at module level or directly in a class body that is not an enum.
+        """Read every name a module binds at module level or directly in a class body that is not an enum; in a
+        settings file, the fields of a group of settings too: a class that derives one of `STRUCTURE.model_roots`
+        itself (a NamedTuple, a TypedDict, a pydantic model), whose fields are how the file binds its values.
 
         Args:
             source: The module read.
@@ -1695,10 +1728,12 @@ class ConstantsOutsideSettings(ModuleScan):
         for statement in self.statements(source.tree):
             yield from self.named(None, statement, source.bindings, False)
         module = source.dotted + "."
+        settings = source.path in (source.application.settings, *source.application.other_settings)
         for qualified, node in source.module_classes:
             if qualified not in population.enums:
                 owner = qualified.removeprefix(module)
-                is_model = qualified in population.models
+                roots = {source.bindings.qualify(base) for base in node.bases} & STRUCTURE.model_roots
+                is_model = qualified in population.models and not (settings and roots)
                 for statement in self.statements(node):
                     yield from self.named(owner, statement, source.bindings, is_model)
 
@@ -2095,7 +2130,7 @@ class Repeated(Scan):
             One finding for each declaration of what is declared more than once.
         """
         held: dict[Hashable, list[tuple[str, int, str]]] = {}
-        for source in self.read(population):
+        for source in self.kept(self.read(population)):
             for compared, place in self.declared(source, population):
                 held.setdefault(compared, []).append(place)
         repeated = [places for places in held.values() if len(places) > 1]
@@ -2282,7 +2317,7 @@ class TextKeyReads(Scan):
         Returns:
             The findings, Python's first.
         """
-        read = population.sources
+        read = self.kept(population.sources)
         python = [s for s in read if s.language is Language.PYTHON]
         quoted = [f for s in python for f in self.quoted(s, self.reads_by_text, "")]
         tokens = [f for s in read if s.language is not Language.PYTHON for f in self.tokens(s)]
@@ -4900,15 +4935,8 @@ class StructureArea(Area):
             One metric for each measure, and one for each of its scan's kinds, named after it and never judged.
         """
         told = StructureArea.structure(tree)
-        sources = []
-        for path in tree.paths:
-            if path in tree.unparsed:
-                continue
-            source = Source(path=path, text=tree.texts[path], application=told.application(path))
-            if path in tree.trees:
-                source.__dict__["tree"] = tree.trees[path]
-            sources.append(source)
-        population = Population(sources=tuple(sources), structure=told, root=tree.root)
+        sources = StructureArea.sources(tree, told)
+        population = Population(sources=sources, structure=told, root=tree.root)
         found = findings(population)
         out = []
         for measure, scan in SCANS.items():
@@ -4923,6 +4951,48 @@ class StructureArea(Area):
             out.append(Area.measured(f"{self.name}.{measure}", shares, metric))
             out += [Area.measured(f"{self.name}.{measure}.{kind}", held, NOT_JUDGED) for kind, held in split.items()]
         return out
+
+    @staticmethod
+    def sources(tree: Tree, told: Structure) -> tuple[Source, ...]:
+        """Read each module of a tree that parses, with what is known of it: its application, whether a generator
+        writes it, and whether it is a migration's revision.
+
+        Args:
+            tree: The tree read.
+            told: What the measures are told of its applications.
+
+        Returns:
+            Each module, in the tree's order.
+        """
+        generated = Tree.generated(tree.root, tree.paths)
+        sources = []
+        for path in tree.paths:
+            if path in tree.unparsed:
+                continue
+            marked = path in generated
+            source = Source(path=path, text=tree.texts[path], application=told.application(path),
+                            generated=marked, revision=StructureArea.revision(path))
+            if path in tree.trees:
+                source.__dict__["tree"] = tree.trees[path]
+            sources.append(source)
+        return tuple(sources)
+
+    @staticmethod
+    def revision(path: str) -> bool:
+        """Say whether a file is a migration's revision, which its migration tool writes: in a `versions/` folder
+        below a `migrations/` or `alembic/` one (`STRUCTURE.migration_folders`), however deep.
+
+        Args:
+            path: The file, from the repository's root.
+
+        Returns:
+            Whether it is one.
+        """
+        folders = pathlib.PurePosixPath(path).parent.parts
+        migrations = [at for at, folder in enumerate(folders) if folder in STRUCTURE.migration_folders]
+        versions = [at for at, folder in enumerate(folders) if folder == STRUCTURE.migration_versions]
+        below = bool(migrations) and bool(versions) and versions[-1] > migrations[0]
+        return below
 
     @staticmethod
     def structure(tree: Tree) -> Structure:
