@@ -118,7 +118,7 @@ class Dispersion:
         """
         for language, reader in SIDES.items():
             texts = {path: text for path, text in tree.texts.items()
-                     if Language.measured(path) is language and path not in tree.unparsed}
+                     if tree.language(path) is language and path not in tree.unparsed}
             side = reader(texts, Dispersion.roots(tree, language))
             if isinstance(side, PythonSide):
                 side.reader.parsed.update(tree.trees)

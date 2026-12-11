@@ -1,10 +1,11 @@
 """THE TABLE A REPOSITORY WRITES: `[tool.regression-linter]` in its `pyproject.toml`, read once into typed models.
 
-None of it is needed. `Settings` is the whole table, its fields its keys: `exclude`, which replaces the default list
-of what every area leaves out (`Exclusion.default`); `extend-exclude`, which adds to it; `components`, the coupling
-numbers' components; `structure`, what the structure measures are told of the repository's applications; and
-`homes`, where its enums and data models belong. A key the table does not declare is refused, by a message naming
-the ones it does.
+None of it is needed. `Settings` is the whole table, its fields its keys. Which files are read: `exclude`, which
+replaces the default list of what every area leaves out (`Exclusion.default`); `extend-exclude`, which adds to it;
+`read`, the kinds of that list (`LeftOut`) every part reads all the same; `scripts`, the files with no suffix read as
+a language; and `parts`, what one part reads besides. Then `components`, the coupling numbers' components;
+`structure`, what the structure measures are told of the repository's applications; and `homes`, where its enums
+and data models belong. A key the table does not declare is refused, by a message naming the ones it does.
 """
 from __future__ import annotations
 
@@ -27,6 +28,33 @@ class BadSettings(ValueError):
     the file it is in is not TOML."""
 
 
+class LeftOut(StrEnum):
+    """A kind of file the default list leaves out, which a repository may read all the same (`Settings.read`): a
+    test, or a test's helper, in any language, or any file in a folder of tests; a file in a folder of migrations; a
+    file that only declares what other code holds (TypeScript's `*.d.ts`); a file `.gitattributes` marks
+    `linguist-generated`."""
+    TESTS = "tests"
+    MIGRATIONS = "migrations"
+    DECLARATIONS = "declarations"
+    GENERATED = "generated"
+
+    @property
+    def patterns(self) -> tuple[str, ...]:
+        """The patterns that leave the kind out (`Exclusion.matches`); a generated file is found by its attribute,
+        never by a pattern."""
+        match self:
+            case LeftOut.TESTS:
+                own = [pattern for language in Language for pattern in language.config.every_test]
+                return (*READING.tests_default, *own)
+            case LeftOut.MIGRATIONS:
+                return READING.migrations_default
+            case LeftOut.DECLARATIONS:
+                declared = [pattern for language in Language for pattern in language.config.declarations]
+                return tuple(declared)
+            case LeftOut.GENERATED:
+                return ()
+
+
 class Exclusion(Frozen):
     """What every area leaves out: paths that match a pattern, and, where `generated` holds, the files
     `.gitattributes` marks `linguist-generated`. A pattern ending in `/` is a folder: one of that name at any depth,
@@ -37,15 +65,20 @@ class Exclusion(Frozen):
     generated: bool
 
     @staticmethod
-    def default() -> Exclusion:
-        """What the numbers leave out by default.
+    def default(read: frozenset[LeftOut] = frozenset()) -> Exclusion:
+        """What the numbers leave out by default, less the kinds read.
+
+        Args:
+            read: The kinds read all the same.
 
         Returns:
-            The patterns that are no one language's, then each language's own (`LanguageSettings.excluded`), and
-            the generated files' rule.
+            The patterns of each kind not read, in the order of `LeftOut`, and the generated files' rule unless
+            generated files are read.
         """
-        own = [pattern for language in Language for pattern in language.config.excluded]
-        return Exclusion(patterns=(*READING.exclude_default, *own), generated=True)
+        kept = [kind for kind in LeftOut if kind not in read]
+        patterns = [pattern for kind in kept for pattern in kind.patterns]
+        generated = LeftOut.GENERATED in kept
+        return Exclusion(patterns=tuple(patterns), generated=generated)
 
     def leaves_out(self, path: str) -> bool:
         """Say whether a file is left out by a pattern.
@@ -177,15 +210,56 @@ class ComponentSetting(Closed):
     app: str = ""
 
 
-class Settings(Closed):
-    """`[tool.regression-linter]`, its fields its keys. Every one may be left out."""
+class Script(Closed):
+    """A file with no suffix that the numbers read as a language: a script whose language its name does not say."""
+    path: str
+    language: Language
+
+    @model_validator(mode="after")
+    def unsuffixed(self) -> Script:
+        """Refuse a file a language already measures by its suffix.
+
+        Returns:
+            The script, unchanged.
+
+        Raises:
+            ValueError: When a language's suffixes name the file.
+        """
+        measured = Language.measured(self.path)
+        if measured is not None:
+            said = f"script {self.path} is measured as {measured} by its suffix; a script has none"
+            raise ValueError(said)
+        return self
+
+
+class Keyed(Closed):
+    """A table of the settings whose keys are written as TOML writes them (`extend-exclude`), or by the field's own
+    name."""
     model_config = ConfigDict(populate_by_name=True)
+
+
+class Part(Keyed):
+    """What one part of the data reads otherwise than every part: the kinds of the default list it reads all the same
+    (`LeftOut`), and the files it leaves out besides those every part leaves out."""
+
+    read: tuple[LeftOut, ...] = ()
+    extend_exclude: tuple[str, ...] = Field(default=(), alias="extend-exclude")
+
+
+class Settings(Keyed):
+    """`[tool.regression-linter]`, its fields its keys. Every one may be left out."""
 
     #: The patterns that replace the default ones (`Exclusion.default`), and with them the generated files' rule;
     #: None keeps the defaults.
     exclude: tuple[str, ...] | None = None
     #: The patterns added to the default ones, or to `exclude`.
     extend_exclude: tuple[str, ...] = Field(default=(), alias="extend-exclude")
+    #: The kinds of the default list every part reads all the same.
+    read: tuple[LeftOut, ...] = ()
+    #: The files with no suffix read as a language.
+    scripts: tuple[Script, ...] = ()
+    #: What each part named reads besides, by the part's name.
+    parts: dict[str, Part] = Field(default_factory=dict)
     #: The components the coupling numbers are read for; none, and there are no coupling numbers.
     components: tuple[ComponentSetting, ...] = ()
     #: What the structure measures are told; None, and the tree's own packages say it.
@@ -213,6 +287,22 @@ class Settings(Closed):
             raise ValueError(f"no setting {', '.join(unknown)}; the settings are {', '.join(sorted(keys))}")
         return written
 
+    @model_validator(mode="after")
+    def readable(self) -> Settings:
+        """Refuse a kind to read where `exclude` has replaced the default list, which then holds no kind to read.
+
+        Returns:
+            The settings, unchanged.
+
+        Raises:
+            ValueError: When `exclude` is given with `read`, for every part or for one.
+        """
+        reading = [kind for part in self.parts.values() for kind in part.read]
+        if self.exclude is not None and (self.read or reading):
+            raise ValueError("read takes a kind back from the default list, and exclude replaces that list: "
+                             "say what is left out in exclude alone")
+        return self
+
     @classmethod
     def of(cls, root: pathlib.Path) -> Settings:
         """Read a repository's settings.
@@ -235,13 +325,6 @@ class Settings(Closed):
         except (tomllib.TOMLDecodeError, ValidationError) as refused:
             raise BadSettings(f"{file}: {refused}") from refused
 
-    @property
-    def exclusion(self) -> Exclusion:
-        """What every area leaves out: the defaults, or `exclude` in their place, with `extend-exclude` added."""
-        if self.exclude is None:
-            default = Exclusion.default()
-            return default.model_copy(update={"patterns": (*default.patterns, *self.extend_exclude)})
-        return Exclusion(patterns=(*self.exclude, *self.extend_exclude), generated=False)
 
 
 class Tools(Frozen):

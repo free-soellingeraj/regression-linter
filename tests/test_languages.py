@@ -40,8 +40,10 @@ def test_a_files_language_is_the_one_whose_config_names_its_suffix(path: str, me
 
 def test_the_default_exclusion_is_the_general_list_and_each_languages_own() -> None:
     patterns = Exclusion.default().patterns
-    own = [pattern for language in Language for pattern in language.config.excluded]
-    assert patterns == (*READING.exclude_default, *own) and len(patterns) == len(set(patterns))
+    tests = [pattern for language in Language for pattern in language.config.every_test]
+    declarations = [pattern for language in Language for pattern in language.config.declarations]
+    assert patterns == (*READING.tests_default, *tests, *READING.migrations_default, *declarations)
+    assert len(patterns) == len(set(patterns)) and Exclusion.default().generated
     assert set(patterns) == {"tests/", "test/", "testing/", "migrations/", "test_*.py", "*_test.py", "conftest.py",
                              "__tests__/", "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "*.d.ts", "Tests/",
                              "*Tests.swift"}
@@ -51,7 +53,7 @@ def test_a_language_is_read_from_its_config_alone(tmp_path: pathlib.Path, monkey
     """A made-up config, of Kotlin, put in Swift's place: the tree's reader, the default exclusion and the answers by
     path follow it, with no word of Kotlin anywhere else."""
     kotlin = LanguageSettings(suffixes=(".kt",), also_code=(".kts",), tests=("*Test.kt",),
-                              also_tests=("kotlinTest/",), left_out=("*.gen.kt",))
+                              also_tests=("kotlinTest/",), declarations=("*.gen.kt",))
     monkeypatch.setitem(CONFIGS, Language.SWIFT, kotlin)
     for path in ("app/Cart.kt", "app/CartTest.kt", "app/kotlinTest/Fake.kt", "app/Api.gen.kt", "app/Cart.swift",
                  "build.gradle.kts"):

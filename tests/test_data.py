@@ -286,14 +286,15 @@ def refused(area: Area, tree: Tree) -> list[Measured]:
 
 def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> None:
     """Derived from the registry, itself derived from the classes in `regression_linter/quality/`: each area extends
-    `Area`, has a name of its own, measures, and runs by the one shared `main`."""
+    `Area`, has a name of its own, measures, runs by the one shared `main`, and is handed its part of a tree by the
+    one shared `read`."""
     areas = Area.registry()
     assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "regexes",
                           "security", "structure", "type_variables"}
     for name, area in areas.items():
         kind = type(area)
         assert isinstance(area, Area) and kind.name == name and not inspect.isabstract(kind), name
-        assert "measure" in vars(kind) and "main" not in vars(kind), name
+        assert "measure" in vars(kind) and "main" not in vars(kind) and "read" not in vars(kind), name
 
 
 def test_each_area_runs_alone_as_rlint_runs_it(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -354,6 +355,6 @@ def test_a_setting_the_table_does_not_declare_is_refused_naming_the_ones_it_does
         tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = repository(tmp_path / "repo", 'exclud = ["web/"]')
     with pytest.raises(BadSettings, match="no setting exclud; the settings are components, exclude, extend-exclude, "
-                                          "homes, structure"):
+                                          "homes, parts, read, scripts, structure"):
         Settings.of(root)
     assert main([str(root)]) == 2 and "no setting exclud" in capsys.readouterr().err
