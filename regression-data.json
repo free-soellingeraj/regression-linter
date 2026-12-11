@@ -39,11 +39,11 @@
     "regression_linter/quality/floor_record.py": 18,
     "regression_linter/quality/made_of.py": 41,
     "regression_linter/quality/reading.py": 5,
-    "regression_linter/quality/regex_ratchet.py": 11,
+    "regression_linter/quality/regex_ratchet.py": 23,
     "regression_linter/quality/representation_count.py": 124,
     "regression_linter/quality/security.py": 122,
     "regression_linter/quality/stdlib_logger_ratchet.py": 2,
-    "regression_linter/quality/structure_ratchet.py": 261,
+    "regression_linter/quality/structure_ratchet.py": 262,
     "regression_linter/quality/table.py": 14,
     "regression_linter/quality/type_variables.py": 13,
     "regression_linter/readers/change_base.py": 5,
@@ -61,7 +61,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1757
+   "total": 1770
   },
   {
    "files": {
@@ -105,7 +105,7 @@
     "quality/column_audit.py": 9,
     "quality/pii_pipe.py": 9,
     "quality/stored_members.py": 2,
-    "regression_linter/quality/regex_ratchet.py": 2,
+    "regression_linter/quality/regex_ratchet.py": 3,
     "regression_linter/quality/representation_count.py": 6,
     "regression_linter/quality/security.py": 1,
     "regression_linter/quality/structure_ratchet.py": 4,
@@ -120,7 +120,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "dictionaries.by_text",
-   "total": 35
+   "total": 36
   },
   {
    "files": {
@@ -239,7 +239,7 @@
     "regression_linter/metrics.py": 1,
     "regression_linter/pin.py": 2,
     "regression_linter/quality/annotation_ratchet.py": 1,
-    "regression_linter/quality/area.py": 2,
+    "regression_linter/quality/area.py": 3,
     "regression_linter/quality/change_profile.py": 4,
     "regression_linter/quality/change_spread.py": 16,
     "regression_linter/quality/counts/__init__.py": 4,
@@ -267,7 +267,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 183
+   "total": 184
   },
   {
    "files": {},
@@ -368,7 +368,7 @@
     "regression_linter/metrics.py": 1,
     "regression_linter/pin.py": 2,
     "regression_linter/quality/annotation_ratchet.py": 1,
-    "regression_linter/quality/area.py": 2,
+    "regression_linter/quality/area.py": 3,
     "regression_linter/quality/change_profile.py": 4,
     "regression_linter/quality/change_spread.py": 16,
     "regression_linter/quality/counts/__init__.py": 4,
@@ -396,7 +396,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 183
+   "total": 184
   },
   {
    "files": {},
@@ -570,6 +570,27 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "regexes.sites",
+   "sites": {
+    "quality/column_audit.py": [
+     "quality/column_audit.py::OutsideSql::re.compile::\\s*(select|with)\\b",
+     "quality/column_audit.py::OutsideSql::re.compile::\\{[A-Za-z_][A-Za-z_0-9]*\\}",
+     "quality/column_audit.py::OutsideSql::re.compile::([\\\"'`])((?:\\\\.|(?!\\1).)*)\\1"
+    ],
+    "quality/pin_guard.py": [
+     "quality/pin_guard.py::_normalize::re.sub::[-_.]+",
+     "quality/pin_guard.py::_requirement_names::re.split::[<>=!\\[;~]",
+     "quality/pin_guard.py::_lock_pins::re.split::\\["
+    ],
+    "quality/ways_in.py": [
+     "quality/ways_in.py::Vault::re.compile::\"(/[^\"\\\\]*)\""
+    ],
+    "regression_linter/pin.py": [
+     "regression_linter/pin.py::<module>::re.compile::[0-9a-f]{40}"
+    ],
+    "regression_linter/quality/structure_ratchet.py": [
+     "regression_linter/quality/structure_ratchet.py::<module>::re.compile::\\n    (?P<comment> //[^\\n]* | /\\*.*?\\*/ )\\n  | (?P<string> (…0d996630"
+    ]
+   },
    "total": 9
   },
   {
@@ -1068,7 +1089,7 @@
     "regression_linter/quality/coupling_metrics.py": 124,
     "regression_linter/quality/dictionary_arguments.py": 4,
     "regression_linter/quality/floor_record.py": 11,
-    "regression_linter/quality/regex_ratchet.py": 5,
+    "regression_linter/quality/regex_ratchet.py": 4,
     "regression_linter/quality/stdlib_logger_ratchet.py": 1,
     "regression_linter/quality/structure_ratchet.py": 3,
     "regression_linter/quality/table.py": 8,
@@ -1087,7 +1108,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.calculations_in_calls",
-   "total": 877
+   "total": 876
   },
   {
    "files": {
@@ -1184,7 +1205,7 @@
     "regression_linter/quality/annotation_ratchet.py": 58,
     "regression_linter/quality/area.py": 12,
     "regression_linter/quality/dictionary_arguments.py": 17,
-    "regression_linter/quality/regex_ratchet.py": 108,
+    "regression_linter/quality/regex_ratchet.py": 142,
     "regression_linter/quality/stdlib_logger_ratchet.py": 24,
     "regression_linter/quality/structure_ratchet.py": 10
    },
@@ -1196,7 +1217,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.free_function_lines",
-   "total": 623
+   "total": 657
   },
   {
    "files": {},
@@ -1256,7 +1277,7 @@
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 127
+    "regression_linter/settings.py": 133
    },
    "metric": {
     "advice": "write a literal one place reads where it is read; make a key a typed model's field, a name the code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or a value several places read",
@@ -1266,7 +1287,7 @@
     "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 433
+   "total": 439
   },
   {
    "files": {
@@ -1283,7 +1304,7 @@
     "regression_linter/quality/type_variables.py": 1,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 2,
-    "regression_linter/settings.py": 82
+    "regression_linter/settings.py": 85
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1293,7 +1314,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 158
+   "total": 161
   },
   {
    "files": {
@@ -1302,7 +1323,7 @@
     "quality/ways_in.py": 1,
     "regression_linter/quality/change_profile.py": 2,
     "regression_linter/quality/change_spread.py": 2,
-    "regression_linter/settings.py": 19
+    "regression_linter/settings.py": 20
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1312,7 +1333,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.number",
-   "total": 31
+   "total": 32
   },
   {
    "files": {
@@ -1343,7 +1364,7 @@
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 26
+    "regression_linter/settings.py": 28
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1353,7 +1374,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 244
+   "total": 246
   },
   {
    "files": {
@@ -1588,7 +1609,7 @@
     "regression_linter/quality/dispersion.py": 2,
     "regression_linter/quality/floor_record.py": 8,
     "regression_linter/quality/made_of.py": 1,
-    "regression_linter/quality/regex_ratchet.py": 17,
+    "regression_linter/quality/regex_ratchet.py": 19,
     "regression_linter/quality/representation_count.py": 46,
     "regression_linter/quality/security.py": 16,
     "regression_linter/quality/stdlib_logger_ratchet.py": 1,
@@ -1609,7 +1630,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 629
+   "total": 631
   },
   {
    "files": {

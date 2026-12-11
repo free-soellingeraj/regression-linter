@@ -518,9 +518,21 @@ class TypeScriptLexer(Lexer):
         Returns:
             Each token's line, kind and text, in order.
         """
+        return TypeScriptLexer.tokens(source.text)
+
+    @staticmethod
+    def tokens(text: str) -> list[tuple[int, TsToken, str]]:
+        """Read a text's tokens, its layout (comments, line breaks and spaces) left out.
+
+        Args:
+            text: A TypeScript or Swift file's text.
+
+        Returns:
+            Each token's line, kind and text, in order.
+        """
         raw: list[tuple[int, TsToken, str]] = []
         row = 1
-        for m in TS_TOKEN.finditer(source.text):
+        for m in TS_TOKEN.finditer(text):
             kind = TsToken(m.lastgroup)
             if kind not in TS_LAYOUT:
                 raw.append((row, kind, m.group()))

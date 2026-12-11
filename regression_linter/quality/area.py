@@ -22,10 +22,12 @@ once into `regression_linter.quality.table.Settings`.
 from __future__ import annotations
 
 import argparse
+import collections
 import ast
 import copy
 import importlib
 import json
+import operator
 import pathlib
 import subprocess
 import sys
@@ -44,16 +46,26 @@ from regression_linter.settings import PYTHON
 
 
 class Measured(Frozen):
-    """One metric of a tree: its name, its value, its share in each file that holds any, and what it says of
-    itself where it says it."""
+    """One metric of a tree: its name, its value, its share in each file that holds any, what it says of itself
+    where it says it, and, for a metric whose every instance has a name of its own, each file's instances by that
+    name (`sites`)."""
     name: str
     total: int | float
     files: dict[str, int | float] = Field(default_factory=dict)
     metric: Metric | None = None
+    #: Each file's instances, each by a key that names it and no line, so that it holds while the lines above it
+    #: move and a repository can keep a record of each one; written only for a metric that names its instances.
+    sites: dict[str, tuple[str, ...]] = Field(default_factory=dict, exclude_if=operator.not_)
 
     def named(self) -> str:
         """Its name: what the data's metrics are ordered by."""
         return self.name
+
+
+class Instance(Frozen):
+    """One instance of a metric that names its instances (`Measured.sites`): the file it is in, and its key."""
+    path: str
+    key: str
 
 
 class RegressionData(Frozen):
@@ -283,19 +295,26 @@ class Area(ABC):
         return self.measure(tree.part(self.name))
 
     @staticmethod
-    def measured(name: str, shares: Mapping[str, int | float], metric: Metric | None) -> Measured:
+    def measured(name: str, shares: Mapping[str, int | float], metric: Metric | None,
+                 instances: Sequence[Instance] = ()) -> Measured:
         """One metric, from its share in each file.
 
         Args:
             name: Its name.
             shares: Its value in each file; a file with none may be left out.
             metric: What it says of itself.
+            instances: Each instance, in its file's order, for a metric that names them; none for one that does
+                not.
 
         Returns:
             The metric, its total the sum of the shares, the files with none left out.
         """
         files = {path: share for path, share in sorted(shares.items()) if share}
-        return Measured(name=name, total=sum(files.values()), files=files, metric=metric)
+        held: dict[str, list[str]] = collections.defaultdict(list)
+        for each in instances:
+            held[each.path].append(each.key)
+        sites = {path: tuple(keys) for path, keys in sorted(held.items())}
+        return Measured(name=name, total=sum(files.values()), files=files, metric=metric, sites=sites)
 
     def data(self, tree: Tree) -> RegressionData:
         """Measure a tree as the area's part of the data.

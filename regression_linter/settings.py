@@ -80,6 +80,15 @@ class RegexesSettings(SettingsGroup):
     re_modules: frozenset[str] = frozenset({"re", "regex"})
     #: A pattern longer than this is cut in the key and suffixed with a digest of the whole.
     key_pattern_chars: int = 60
+    #: How many imports deep a constant handed to a regex engine is followed to the text it is bound to.
+    resolve_depth: int = 3
+    #: What a site with no named block around it is placed in.
+    module_scope: str = "<module>"
+    #: The brackets a call's argument may hold, and those of them that open one; a closing one, or the separator,
+    #: outside every bracket ends the argument.
+    brackets: frozenset[str] = frozenset("()[]{}")
+    opening: frozenset[str] = frozenset("([{")
+    separator: str = ","
 
 
 class RepresentationsSettings(SettingsGroup):
@@ -429,6 +438,8 @@ class LanguageSettings(SettingsGroup):
     #: Its files that only declare what other code holds, with no code of their own, as patterns: left out by
     #: default.
     declarations: tuple[str, ...] = ()
+    #: The names a call of which builds a regex from its first argument, the pattern.
+    regex_constructors: tuple[str, ...] = ()
 
     @property
     def code(self) -> tuple[str, ...]:
@@ -472,6 +483,7 @@ class SwiftSettings(LanguageSettings):
     """Swift: read through its tokens."""
     suffixes: tuple[str, ...] = (".swift",)
     also_tests: tuple[str, ...] = ("Tests/", "*Tests.swift")
+    regex_constructors: tuple[str, ...] = ("Regex", "NSRegularExpression")
     #: Its words for a function (only `func` is followed by a name) and for a type.
     functions: frozenset[str] = frozenset({"func", "init", "deinit", "subscript"})
     types: frozenset[str] = frozenset({"class", "struct", "enum", "actor", "extension", "protocol"})
@@ -520,6 +532,9 @@ class TypeScriptSettings(LanguageSettings):
     also_tests: tuple[str, ...] = ("__tests__/", "*.spec.ts", "*.spec.tsx")
     #: Its type declaration files.
     declarations: tuple[str, ...] = ("*.d.ts",)
+    regex_constructors: tuple[str, ...] = ("RegExp",)
+    #: The word that declares a function, its name after it.
+    functions: frozenset[str] = frozenset({"function"})
     #: The other suffixes an import's specifier may leave off: tried after `suffixes` and before `also_code`,
     #: TypeScript's own order.
     also_resolved: tuple[str, ...] = (".d.ts", ".mts")
