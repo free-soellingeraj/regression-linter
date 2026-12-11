@@ -175,11 +175,14 @@ class Source(Frozen):
     path: str
     text: str
     application: Application
+    #: The language a script is read as, as the settings say it (`Tree.language`); None for a file its suffix names.
+    script: Language | None = None
 
     @functools.cached_property
     def language(self) -> Language:
-        """The language that measures the file; a file no language's suffixes name is Python (a script)."""
-        return Language.measured(self.path) or Language.PYTHON
+        """The language that measures the file: a script's as the settings say, any other's by its suffix; a file no
+        language's suffixes name, and no setting, is Python."""
+        return self.script or Language.measured(self.path) or Language.PYTHON
 
     @functools.cached_property
     def tree(self) -> ast.Module:
@@ -515,9 +518,21 @@ class TypeScriptLexer(Lexer):
         Returns:
             Each token's line, kind and text, in order.
         """
+        return TypeScriptLexer.tokens(source.text)
+
+    @staticmethod
+    def tokens(text: str) -> list[tuple[int, TsToken, str]]:
+        """Read a text's tokens, its layout (comments, line breaks and spaces) left out.
+
+        Args:
+            text: A TypeScript or Swift file's text.
+
+        Returns:
+            Each token's line, kind and text, in order.
+        """
         raw: list[tuple[int, TsToken, str]] = []
         row = 1
-        for m in TS_TOKEN.finditer(source.text):
+        for m in TS_TOKEN.finditer(text):
             kind = TsToken(m.lastgroup)
             if kind not in TS_LAYOUT:
                 raw.append((row, kind, m.group()))
@@ -4904,7 +4919,8 @@ class StructureArea(Area):
         for path in tree.paths:
             if path in tree.unparsed:
                 continue
-            source = Source(path=path, text=tree.texts[path], application=told.application(path))
+            source = Source(path=path, text=tree.texts[path], application=told.application(path),
+                            script=tree.reading.scripts.get(path))
             if path in tree.trees:
                 source.__dict__["tree"] = tree.trees[path]
             sources.append(source)
