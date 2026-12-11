@@ -3,7 +3,8 @@
 Two functions, kept apart:
 
   * `build(root, part)` reads a tree once (`regression_linter.quality.area.Tree`) and hands it to one area, or to each
-    area of `Area.registry()` for `all`; the areas say what they measure. It writes nothing.
+    area of `Area.registry()` for `all`, each reading its own part of it; the areas say what they measure. It writes
+    nothing.
   * `write(data, path)` writes the data's one JSON text (`regression_linter.quality.area.text`) to exactly the path its
     caller gives. What the file is called and where it is kept are the caller's to say.
 
@@ -48,9 +49,10 @@ def build(root: pathlib.Path, part: str = "all", settings: Settings | None = Non
     areas = Area.registry()
     if part != "all" and part not in areas:
         raise UnknownPart(f"no part {part!r}; the parts are {', '.join(parts())}")
-    tree = Tree(root, settings)
     chosen = list(areas.values()) if part == "all" else [areas[part]]
-    found = sorted((each for area in chosen for each in area.measure(tree)), key=Measured.named)
+    names = [area.name for area in chosen]
+    tree = Tree(root, settings, names)
+    found = sorted((each for area in chosen for each in area.read(tree)), key=Measured.named)
     return RegressionData(scope=tree.scope, part=part, files=len(tree.paths), unparsed=tree.unparsed,
                           metrics=tuple(found))
 

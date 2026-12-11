@@ -3,8 +3,8 @@ reads, grouped by what reads them. A value one place reads is written in that pl
 
 Each group is a frozen model with a default for each field, and one instance of it, read by name
 (`from regression_linter.settings import STRUCTURE`, then `STRUCTURE.window`). What a repository may change is
-what is left out (`[tool.regression-linter]` `exclude` and `extend-exclude`, over the default list); the rest are
-the tool's own.
+which files are read (`[tool.regression-linter]` `exclude`, `extend-exclude`, `read` and `scripts`, over the default
+list); the rest are the tool's own.
 
 A LANGUAGE HAS ONE GROUP: `PYTHON`, `TYPESCRIPT`, `SWIFT`, each a `LanguageSettings`. What is one language's is in
 its group and nowhere else: the suffixes of its files, what its tests are called, what of it is left out, and the
@@ -61,11 +61,14 @@ class ProfileSettings(SettingsGroup):
 
 class ReadingSettings(SettingsGroup):
     """How a tree is read, and what every area leaves out."""
-    #: What the numbers leave out by default that is no one language's, as ruff's `exclude` is: folders of tests, and
-    #: migrations. Each language adds its own (`LanguageSettings.excluded`), and the files `.gitattributes` marks
-    #: generated are left out too. A repository's `exclude` replaces all of it; its `extend-exclude` adds to it. What
-    #: git ignores is never read: the tree is the files git tracks.
-    exclude_default: tuple[str, ...] = ("tests/", "test/", "testing/", "migrations/")
+    #: What the numbers leave out by default that is no one language's, as ruff's `exclude` is, by kind
+    #: (`regression_linter.quality.table.LeftOut`): the folders of tests, and the folders of migrations. Each language
+    #: adds its own tests and its files of declarations alone (`LanguageSettings`), and the files `.gitattributes`
+    #: marks generated are left out too. A repository's `read` takes a kind back, for every part or for one; its
+    #: `exclude` replaces all of it; its `extend-exclude` adds to it. What git ignores is never read: the tree is the
+    #: files git tracks.
+    tests_default: tuple[str, ...] = ("tests/", "test/", "testing/")
+    migrations_default: tuple[str, ...] = ("migrations/",)
 
 
 class RegexesSettings(SettingsGroup):
@@ -423,8 +426,9 @@ class LanguageSettings(SettingsGroup):
     tests: tuple[str, ...] = ()
     #: Its other tests, their helpers and their folders, as patterns.
     also_tests: tuple[str, ...] = ()
-    #: Its other files left out by default.
-    left_out: tuple[str, ...] = ()
+    #: Its files that only declare what other code holds, with no code of their own, as patterns: left out by
+    #: default.
+    declarations: tuple[str, ...] = ()
 
     @property
     def code(self) -> tuple[str, ...]:
@@ -435,11 +439,6 @@ class LanguageSettings(SettingsGroup):
     def every_test(self) -> tuple[str, ...]:
         """Every pattern a test of it, or a test's helper, is named by."""
         return (*self.tests, *self.also_tests)
-
-    @property
-    def excluded(self) -> tuple[str, ...]:
-        """What of it the numbers leave out by default: its tests and their helpers, and `left_out`."""
-        return (*self.every_test, *self.left_out)
 
 
 class PythonSettings(LanguageSettings):
@@ -520,7 +519,7 @@ class TypeScriptSettings(LanguageSettings):
     tests: tuple[str, ...] = ("*.test.ts", "*.test.tsx")
     also_tests: tuple[str, ...] = ("__tests__/", "*.spec.ts", "*.spec.tsx")
     #: Its type declaration files.
-    left_out: tuple[str, ...] = ("*.d.ts",)
+    declarations: tuple[str, ...] = ("*.d.ts",)
     #: The other suffixes an import's specifier may leave off: tried after `suffixes` and before `also_code`,
     #: TypeScript's own order.
     also_resolved: tuple[str, ...] = (".d.ts", ".mts")
