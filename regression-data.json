@@ -1,5 +1,5 @@
 {
- "files": 54,
+ "files": 55,
  "metrics": [
   {
    "files": {
@@ -33,7 +33,8 @@
     "regression_linter/quality/change_spread.py": 124,
     "regression_linter/quality/counts/__init__.py": 16,
     "regression_linter/quality/counts/registry.py": 9,
-    "regression_linter/quality/coupling_metrics.py": 164,
+    "regression_linter/quality/coupling_data.py": 17,
+    "regression_linter/quality/coupling_metrics.py": 166,
     "regression_linter/quality/dictionary_arguments.py": 7,
     "regression_linter/quality/dispersion.py": 5,
     "regression_linter/quality/floor_record.py": 18,
@@ -61,7 +62,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1770
+   "total": 1789
   },
   {
    "files": {
@@ -210,7 +211,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.model_files",
-   "total": 32
+   "total": 33
   },
   {
    "files": {},
@@ -244,6 +245,7 @@
     "regression_linter/quality/change_spread.py": 16,
     "regression_linter/quality/counts/__init__.py": 4,
     "regression_linter/quality/counts/registry.py": 1,
+    "regression_linter/quality/coupling_data.py": 9,
     "regression_linter/quality/coupling_metrics.py": 20,
     "regression_linter/quality/dictionary_arguments.py": 1,
     "regression_linter/quality/dispersion.py": 2,
@@ -253,7 +255,7 @@
     "regression_linter/quality/representation_count.py": 7,
     "regression_linter/quality/security.py": 3,
     "regression_linter/quality/structure_ratchet.py": 12,
-    "regression_linter/quality/table.py": 12,
+    "regression_linter/quality/table.py": 16,
     "regression_linter/quality/type_variables.py": 3,
     "regression_linter/readers/repo_tree.py": 3,
     "regression_linter/readers/source_graph.py": 6,
@@ -267,7 +269,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 184
+   "total": 197
   },
   {
    "files": {},
@@ -339,7 +341,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.model_files",
-   "total": 32
+   "total": 33
   },
   {
    "files": {},
@@ -373,6 +375,7 @@
     "regression_linter/quality/change_spread.py": 16,
     "regression_linter/quality/counts/__init__.py": 4,
     "regression_linter/quality/counts/registry.py": 1,
+    "regression_linter/quality/coupling_data.py": 9,
     "regression_linter/quality/coupling_metrics.py": 20,
     "regression_linter/quality/dictionary_arguments.py": 1,
     "regression_linter/quality/dispersion.py": 2,
@@ -382,7 +385,7 @@
     "regression_linter/quality/representation_count.py": 7,
     "regression_linter/quality/security.py": 3,
     "regression_linter/quality/structure_ratchet.py": 12,
-    "regression_linter/quality/table.py": 12,
+    "regression_linter/quality/table.py": 16,
     "regression_linter/quality/type_variables.py": 3,
     "regression_linter/readers/repo_tree.py": 3,
     "regression_linter/readers/source_graph.py": 6,
@@ -396,7 +399,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 184
+   "total": 197
   },
   {
    "files": {},
@@ -1604,6 +1607,7 @@
     "regression_linter/quality/change_profile.py": 23,
     "regression_linter/quality/change_spread.py": 48,
     "regression_linter/quality/counts/registry.py": 1,
+    "regression_linter/quality/coupling_data.py": 2,
     "regression_linter/quality/coupling_metrics.py": 78,
     "regression_linter/quality/dictionary_arguments.py": 4,
     "regression_linter/quality/dispersion.py": 2,
@@ -1630,7 +1634,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 631
+   "total": 633
   },
   {
    "files": {

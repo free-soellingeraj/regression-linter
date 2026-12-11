@@ -718,6 +718,32 @@ class Graph:
                 edges[unit[a]].add(unit[b])
         return Graph({u: frozenset(deps) for u, deps in edges.items()})
 
+    def declaring(self, named: frozenset[Path]) -> frozenset[Path]:
+        """The files of `named` that reach no file but files of `named`: those that only declare.
+
+        Args:
+            named: Files of this graph named as declaration files.
+
+        Returns:
+            Those of them that only declare.
+        """
+        declaring = {f for f in named if f in self.edges and self.reach[f] <= named}
+        return frozenset(declaring)
+
+    def without(self, targets: frozenset[Path]) -> Graph:
+        """This graph with every dependency on one of `targets` taken away.
+
+        Args:
+            targets: The files no dependency may point at.
+
+        Returns:
+            The same files, with fewer dependencies; this graph itself when there are no targets.
+        """
+        if not targets:
+            return self
+        edges = {a: deps - targets for a, deps in self.edges.items()}
+        return Graph(edges, self.left_out)
+
     def reach_among(self, files: frozenset[Path]) -> int:
         """How many of `files` each of `files` can reach, itself left out, summed; paths through
         files outside `files` count."""
@@ -761,6 +787,9 @@ class Component(Frozen, ABC):
     name: StrEnum
     folders: tuple[str, ...]
     left_out: tuple[str, ...] = ()
+    #: Its declaration files, as patterns (`Exclusion`'s): an import of one that only declares is no path in the
+    #: reach among the files on both sides of a change (`coupling_data.Read.declares`).
+    declarations: tuple[str, ...] = ()
 
     def holds(self, path: Path) -> bool:
         return any(path.startswith(f + "/") for f in self.folders)

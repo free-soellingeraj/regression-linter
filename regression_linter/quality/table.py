@@ -18,6 +18,7 @@ from enum import StrEnum
 
 from pydantic import ConfigDict, Field, ValidationError, model_validator
 
+from regression_linter.config import Allowance, TestFolders
 from regression_linter.quality.floor_record import Closed, Frozen
 from regression_linter.readers.languages import Language
 from regression_linter.settings import READING
@@ -208,6 +209,47 @@ class ComponentSetting(Closed):
     folders: tuple[str, ...]
     import_roots: tuple[str, ...] = ()
     app: str = ""
+    #: The files of its folders it leaves out, as glob patterns of the whole path (`*/tests/*`): read from git's
+    #: list, a component takes every file of its folders but these.
+    left_out: tuple[str, ...] = ()
+    #: Its declaration files, as patterns (`Exclusion`'s): the files that only declare what others use. In the
+    #: reach among the files on both sides of a change, an import of one that only declares is no path.
+    declarations: tuple[str, ...] = ()
+
+
+class BoundarySetting(Closed):
+    """The imports from one Python component into another, counted: its name, and the two components by name."""
+    name: str
+    importer: str
+    imported: str
+
+
+class TablesSetting(Closed):
+    """Where an application declares its tables (a module, or a package of them, without `.py`) and the
+    repositories every reader is meant to go through."""
+    name: str
+    models: str
+    repositories: str
+
+
+class CoupledApplication(Closed):
+    """An application whose tables and closed sets are counted: its folder, its import root, the module that
+    declares its closed sets, and its tables, if it has any."""
+    folder: str
+    import_root: str
+    sets: str
+    tables: TablesSetting | None = None
+
+
+class CouplingSettings(Closed):
+    """What the coupling numbers read besides the components: the boundaries between them, the applications whose
+    tables and closed sets are counted, the files a generator writes (patterns), the files whose bodies are not read
+    for enumeration sites, each with why, and where each language's tests are."""
+    boundaries: tuple[BoundarySetting, ...] = ()
+    applications: tuple[CoupledApplication, ...] = ()
+    generated: tuple[str, ...] = ()
+    unopened: tuple[Allowance, ...] = ()
+    tests: tuple[TestFolders, ...] = ()
 
 
 class Script(Closed):
@@ -262,6 +304,8 @@ class Settings(Keyed):
     parts: dict[str, Part] = Field(default_factory=dict)
     #: The components the coupling numbers are read for; none, and there are no coupling numbers.
     components: tuple[ComponentSetting, ...] = ()
+    #: What the coupling numbers read besides the components; None, and they read the components alone.
+    coupling: CouplingSettings | None = None
     #: What the structure measures are told; None, and the tree's own packages say it.
     structure: Structure | None = None
     #: Where the enums and the data models belong; without it no declaration is outside a home.
