@@ -353,7 +353,7 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
 def test_a_setting_the_table_does_not_declare_is_refused_naming_the_ones_it_does(
         tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = repository(tmp_path / "repo", 'exclud = ["web/"]')
-    with pytest.raises(BadSettings, match="no setting exclud; the settings are components, exclude, extend-exclude, "
-                                          "homes, structure"):
+    with pytest.raises(BadSettings, match="no setting exclud; the settings are components, coupling, exclude, "
+                                          "extend-exclude, homes, structure"):
         Settings.of(root)
     assert main([str(root)]) == 2 and "no setting exclud" in capsys.readouterr().err

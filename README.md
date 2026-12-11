@@ -138,6 +138,15 @@ repository may say more in its `pyproject.toml`:
     language = "python"
     folders = ["services/shop/shop"]
     import_roots = ["services/shop"]
+    left_out = ["*/tests/*", "*/migrations/*"]      # its own files left out, as glob patterns of the path
+    declarations = ["settings.py", "domains/"]      # its declaration files: an import of one that only
+                                                    # declares is no path in a change's shared reach
+
+    [tool.regression-linter.coupling]                # what the coupling data reads besides the components
+    boundaries = [{name = "admin_to_shop", importer = "admin", imported = "shop"}]
+    applications = [{folder = "services/shop/shop", import_root = "services/shop",
+                     sets = "services/shop/shop/sets.py"}]
+    unopened = [{path = "services/shop/shop/strings.py", reason = "read for its imports alone"}]
 
     [tool.regression-linter.homes]                   # where enums and data models belong: adds the numbers outside
     enums = ["services/shop/shop/sets.py"]           # a file, a glob, or a folder ending in /
@@ -149,6 +158,14 @@ repository may say more in its `pyproject.toml`:
     errors = "services/shop/shop/errors.py"
     domains = "services/shop/shop/domains.py"
     settings = "services/shop/shop/settings.py"
+
+With components named, `python -m regression_linter.quality.coupling_data` prints, as JSON, the coupling record of
+the tree (each component's numbers, each boundary's crossings, the tables' and closed sets' edit sites, the
+enumeration sites), each table's and closed set's edit sites with their files, and each production site with a
+silent catch-all; with `--base REF`, what the working tree did since `REF`: each component's reach among the files on
+both sides, the dependencies added and the files that joined a cycle group, the dependencies added across each
+boundary, every number that moved with which way is better, and the silent catch-alls added. It judges nothing: a
+repository holds the data against its own record and decides what fails.
 
 ## Languages
 
