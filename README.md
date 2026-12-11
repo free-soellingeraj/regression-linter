@@ -95,14 +95,17 @@ reads the data and holds it to a record you keep:
     assert totals["annotations.unannotated"] <= record["annotations.unannotated"]
 
 Each metric also has its share in each file, under `files`, so a floor can be kept file by file and a new file held
-to zero.
+to zero. A metric whose every instance has a name of its own also writes each file's instances under `sites`, by a
+key with no line in it (`regexes.sites`: `path::function::engine::pattern`), so a repository can keep its own word
+on each one and hold it against the next run.
 
 ## The data
 
-The command reads every file git tracks that is Python, TypeScript or Swift, once, and leaves out, by default,
-tests and their helpers, migrations, type declaration files (`*.d.ts`) and files `.gitattributes` marks
-`linguist-generated`: one list, which every part obeys (`exclude` replaces it, `extend-exclude` adds to it, as in
-ruff). Each metric in the data has a
+The command reads every file git tracks that is Python, TypeScript or Swift, and each script the settings name,
+once, and leaves out, by default, tests and their helpers, migrations, type declaration files (`*.d.ts`) and files
+`.gitattributes` marks `linguist-generated`: one list, which every part obeys (`exclude` replaces it,
+`extend-exclude` adds to it, as in ruff). `read` takes one of those four kinds back, for every part or for one part
+alone, and one part may leave out more files than the others. Each metric in the data has a
 name, its total, its share in each file that holds any, and, where it is declared, what it is evidence of, the work
 it is drawn from, how to drive it down, and what is no fix. By the first word of their names:
 
@@ -132,12 +135,28 @@ repository may say more in its `pyproject.toml`:
     [tool.regression-linter]
     extend-exclude = ["vendor/", "web/lib/strings.ts"]   # left out besides the defaults
     # exclude = [...]                                    # in place of the defaults
+    read = ["migrations"]                                # a kind the defaults leave out, read by every part:
+                                                         # tests, migrations, declarations, generated
+    scripts = [{path = "bin/release", language = "python"}]   # a file with no suffix, read as a language
+
+    [tool.regression-linter.parts.type_variables]       # what one part reads otherwise
+    read = ["tests"]                                     # a kind it reads besides
+    extend-exclude = ["tools/"]                          # files it leaves out besides
 
     [[tool.regression-linter.components]]            # adds the coupling numbers
     name = "shop"
     language = "python"
     folders = ["services/shop/shop"]
     import_roots = ["services/shop"]
+    left_out = ["*/tests/*", "*/migrations/*"]      # its own files left out, as glob patterns of the path
+    declarations = ["settings.py", "domains/"]      # its declaration files: an import of one that only
+                                                    # declares is no path in a change's shared reach
+
+    [tool.regression-linter.coupling]                # what the coupling data reads besides the components
+    boundaries = [{name = "admin_to_shop", importer = "admin", imported = "shop"}]
+    applications = [{folder = "services/shop/shop", import_root = "services/shop",
+                     sets = "services/shop/shop/sets.py"}]
+    unopened = [{path = "services/shop/shop/strings.py", reason = "read for its imports alone"}]
 
     [tool.regression-linter.homes]                   # where enums and data models belong: adds the numbers outside
     enums = ["services/shop/shop/sets.py"]           # a file, a glob, or a folder ending in /
@@ -157,6 +176,14 @@ measures of what a person writes (duplicated lines, long functions, undocumented
 value, constants outside a settings file, dictionaries keyed by text, repeated constants, values read by a text key)
 do not count them, and a revision may hold free functions as a script does.
 
+With components named, `python -m regression_linter.quality.coupling_data` prints, as JSON, the coupling record of
+the tree (each component's numbers, each boundary's crossings, the tables' and closed sets' edit sites, the
+enumeration sites), each table's and closed set's edit sites with their files, and each production site with a
+silent catch-all; with `--base REF`, what the working tree did since `REF`: each component's reach among the files on
+both sides, the dependencies added and the files that joined a cycle group, the dependencies added across each
+boundary, every number that moved with which way is better, and the silent catch-alls added. It judges nothing: a
+repository holds the data against its own record and decides what fails.
+
 ## Languages
 
 Python, TypeScript and Swift. Each has one config, its group in `regression_linter/settings.py` (`PYTHON`,
@@ -168,7 +195,8 @@ its group in the settings. With those its files are read and counted, its tests 
 `structure.text_key_reads`, which reads tokens alone, reads it. A measure that reads a language's syntax keeps one
 reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `DEFAULTS` for
 `structure.repeated_defaults`, `MODELS` for `structure.model_methods`, `LITERALS` for
-`structure.literal_constants`, `UNIONS` for `structure.union_types`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`. A language is read by that measure once it has a
+`structure.literal_constants`, `UNIONS` for `structure.union_types`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`, and
+`regex_constructors` in each language's group with `OPENERS` for `regexes.sites`. A language is read by that measure once it has a
 reader there. The other metrics read Python's syntax tree.
 
 ## Research

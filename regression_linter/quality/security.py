@@ -2188,9 +2188,9 @@ class Files(ABC):
             tree: The tree read.
 
         Returns:
-            The paths the language's suffixes name.
+            The paths read as the language: by their suffix, or a script's as the settings say.
         """
-        return [path for path in tree.paths if Language.measured(path) is self.language]
+        return [path for path in tree.paths if tree.language(path) is self.language]
 
     @abstractmethod
     def read(self, tree: Tree) -> Iterator[Reading]:
@@ -2283,7 +2283,7 @@ class SecurityArea(Area):
             for read in READERS[language].read(tree):
                 sites += sorted(read.sites)
                 flows += sorted(read.flows())
-        return [*self.started(flows), *self.grouped(sites, flows)]
+        return [*self.started(flows), *self.grouped(sites, flows, tree.languages)]
 
     def started(self, flows: Sequence[Flow]) -> list[Measured]:
         """Count the flows by where they start.
@@ -2301,12 +2301,14 @@ class SecurityArea(Area):
             out.append(self.measured(name, Counter(paths), NOT_JUDGED))
         return out
 
-    def grouped(self, sites: Sequence[Site], flows: Sequence[Flow]) -> list[Measured]:
+    def grouped(self, sites: Sequence[Site], flows: Sequence[Flow],
+                languages: Mapping[str, Language]) -> list[Measured]:
         """Count the sites, the places and the flows of each act, and of each language.
 
         Args:
             sites: Every site of the tree.
             flows: Every flow of the tree.
+            languages: The language each file of the tree is read as.
 
         Returns:
             `security.<act>_<number>` for each act, and `security.<language>.<number>` for each language's share of
@@ -2323,7 +2325,7 @@ class SecurityArea(Area):
                 Number.FLOWS: [flow.path for flow in flows if flow.act in acts]}
             for number, paths in counted.items():
                 name = f"{spoken}{number}"
-                mine = [path for path in paths if whole or Language.measured(path) is group]
+                mine = [path for path in paths if whole or languages[path] is group]
                 if group is not Act.UNVERIFIED or number is not Number.FLOWS:
                     out.append(self.measured(name, Counter(mine), number.metric))
         return out
