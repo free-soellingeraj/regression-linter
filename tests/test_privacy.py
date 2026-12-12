@@ -326,9 +326,9 @@ UNRESOLVED = {
                     "Notes.replace::ledger.repositories.kept_method.Swapping.store_all::named"),
     "foreign_receiver": (NOTES + "\n    async def replace(self, notes: list[NoteRow], other: object) -> None:\n"
                          "        await other.store_all(notes)\n", "Notes.replace::store_all::receiver"),
-    "outside": ("async def replace(repository: Repository[NoteRow], notes: list[NoteRow]) -> None:\n"
-                "    await Swapped.whole(repository, NoteRow.id.is_not(None), notes)\n",
-                "replace::ledger.repositories.outside.Swapped.whole::outside"),
+    "no_table": ("async def replace(repository: Repository[NoteRow], notes: list[NoteRow]) -> None:\n"
+                 "    await Swapped.whole(repository, NoteRow.id.is_not(None), notes)\n",
+                 "replace::ledger.repositories.no_table.Swapped.whole::no_table"),
 }
 
 #: A statement handed no row: the rows of the table it names, over a personal table and over one that is not.

@@ -344,22 +344,23 @@ class MethodDecorator(StrEnum):
 
 class Kind(StrEnum):
     """What a declared type says of a value: personal (a personal type, a container of one, a supertype of one, or
-    one that says nothing where nothing is trusted), kept (it cannot carry a person's words: a closed member, an id, a
-    number, a truth value), or neither, and so personal exactly when what it was made from is."""
+    one that says nothing where nothing is trusted); kept (it cannot carry a person's words: a closed member, an id, a
+    number, a truth value); or derived (a type that settles neither, so the value is personal exactly when what it
+    was made from is)."""
     PERSONAL = "personal"
     KEPT = "kept"
-    OTHER = "other"
+    DERIVED = "derived"
 
 
 class Form(StrEnum):
     """How a write through a shared method was found that this cannot judge: a call whose type variables the caller
     does not bind to one class; a shared method named and not called (a bound method kept or passed); a call by a
-    shared method's name on a receiver whose class cannot be read; a call outside a concrete repository's own
-    method."""
+    shared method's name on a receiver whose class cannot be read; a call made where no concrete repository declares
+    the table it owns (`model_type`): in a function, or in a class that declares none, so no table binds it."""
     UNBOUND = "unbound"
     NAMED = "named"
     RECEIVER = "receiver"
-    OUTSIDE = "outside"
+    NO_TABLE = "no_table"
 
 
 class Unread(StrEnum):
@@ -1336,7 +1337,7 @@ class PythonIndex:
             Its kind, and the class it names (None for none, or more than one).
         """
         if annotation is None:
-            return (Kind.PERSONAL if self.untrusted else Kind.OTHER), None
+            return (Kind.PERSONAL if self.untrusted else Kind.DERIVED), None
         every = [bound.get(n, n) for n in self._named(module, annotation)]
         named = [n for n in every if n not in self.wrappers]
         if any(n in self.models for n in named):
@@ -1349,7 +1350,7 @@ class PythonIndex:
         if named and all(n in self.kept for n in named):
             return Kind.KEPT, None
         classes = [n for n in named if n in self.classes]
-        return Kind.OTHER, classes[0] if len(classes) == 1 else None
+        return Kind.DERIVED, classes[0] if len(classes) == 1 else None
 
     def _named(self, module: str, expr: ast.expr) -> Iterator[str]:
         """The types an annotation names, looked through containers and unions; an `Annotated`'s metadata and a
@@ -1535,7 +1536,7 @@ class Flow:
                 return Value(personal=True, of=of)
             case Kind.KEPT:
                 return PLAIN
-            case Kind.OTHER:
+            case Kind.DERIVED:
                 return Value(personal=fed, of=of)
 
     def _returns(self, call: ast.Call, env: Mapping[str, Value], owner: str | None) -> tuple[Kind, str | None]:
@@ -1544,11 +1545,11 @@ class Flow:
         make (`_statement`); anything else nothing."""
         callee = self._callee(call.func, env, owner)
         if callee is None:
-            return Kind.OTHER, None
+            return Kind.DERIVED, None
         if callee in self.index.models:
             return Kind.PERSONAL, callee
         if callee in self.index.classes:
-            return (Kind.KEPT, None) if callee in self.index.kept else (Kind.OTHER, callee)
+            return (Kind.KEPT, None) if callee in self.index.kept else (Kind.DERIVED, callee)
         function = self.index.functions.get(callee)
         if function is None:
             return self._statement(call)
@@ -1563,17 +1564,17 @@ class Flow:
             call: A call whose callee the index does not hold: SQLAlchemy's `insert`, a library's method.
 
         Returns:
-            `Kind.PERSONAL` for a statement that writes a personal table, else `Kind.OTHER`; and no class, as a
+            `Kind.PERSONAL` for a statement that writes a personal table, else `Kind.DERIVED`; and no class, as a
             statement is no row of one.
         """
         if not Member.of(Statement, PythonSinks.called(call)) or not call.args:
-            return Kind.OTHER, None
+            return Kind.DERIVED, None
         named = call.args[0]
         match named:
             case ast.Attribute(value=mapped, attr=Mapped.TABLE):
                 named = mapped
         table = self.index.resolve(self.module, named)
-        return (Kind.PERSONAL, None) if table in self.index.models else (Kind.OTHER, None)
+        return (Kind.PERSONAL, None) if table in self.index.models else (Kind.DERIVED, None)
 
     def _callee(self, func: ast.expr, env: Mapping[str, Value], owner: str | None) -> str | None:
         match func:
@@ -2168,7 +2169,7 @@ class SharedWrites:
             if cls is not None and self._concrete(cls):
                 calls.append(self._bound(cls, call, callee, callee.function))
             else:
-                unread.append((call.lineno, callee.function, Form.OUTSIDE))
+                unread.append((call.lineno, callee.function, Form.NO_TABLE))
         for named in [n for n in ast.walk(node) if isinstance(n, ast.Name | ast.Attribute) and id(n) not in read]:
             callee = self._callee(module, cls, named)
             if callee.function is not None and callee.function in self.writing:
