@@ -254,6 +254,173 @@ class CouplingSettings(Closed):
     tests: tuple[TestFolders, ...] = ()
 
 
+class Annotations(StrEnum):
+    """What the privacy part reads an annotation as, in one group of Python modules. TRUSTED: every layer of the group
+    is typed, so an annotation that says nothing (none at all, `list` with no element) says nothing. UNTRUSTED: the
+    group is not typed yet, so nothing an annotation leaves open is taken as clean: a parameter of text (`str`,
+    `bytes`), one with no annotation and a container that names no element type may hold a personal value; an
+    instance whose class keeps a personal value in an attribute holds one in its methods; every exception caught may
+    carry one; and an import inside a function binds its name for the whole module, as a group that imports its
+    libraries where it uses them needs."""
+    TRUSTED = "trusted"
+    UNTRUSTED = "untrusted"
+
+
+class NamedBy(Closed):
+    """Classes that name a personal type in a class attribute: each class that derives `base` (by the name it is
+    written with) and binds `attribute` to a text, the dotted name of a class whose every value is personal (a
+    provider's client, whose every answer is the person's)."""
+    base: str
+    attribute: str
+
+
+class RecordFamily(Closed):
+    """A family of records that must hold no personal value: every subclass of `base` (dotted) whose every field is
+    kept (a closed member, an id, a number, a truth value, or one of `scalars`) is kept, and each field of one that is
+    not is named in the data."""
+    base: str
+    scalars: tuple[str, ...]
+
+
+class PythonGroup(Closed):
+    """One group of Python modules the privacy part reads, which is shipped and read on its own: its name; the folder
+    its modules are imported from (`root`: `pkg/mod.py` under it is `pkg.mod` where `pkg` is a package, else `mod`, as
+    a script's folder is on the path); the folders that hold it, under that root; the other groups whose modules its
+    types are read through; what its annotations are read as; and what it says of its own types. Every key is
+    written, an empty list where there is none."""
+    name: str
+    root: str
+    folders: tuple[str, ...]
+    reads: tuple[str, ...]
+    annotations: Annotations
+    #: Dotted names whose values are kept, never personal: a class and its subclasses, or a name an alias of a
+    #: type names (`Id = Annotated[str, CONSTRAINT]`).
+    kept: tuple[str, ...]
+    #: Dotted names of types that say nothing of what they hold, besides `typing.Any` and `object`.
+    untyped: tuple[str, ...]
+    #: The methods whose call writes a typed log line (`line.say(log)`), by name.
+    logs: tuple[str, ...]
+    #: Dotted names of types whose every field is personal: what the group reads of a person in the clear.
+    personal_types: tuple[str, ...]
+    named_by: tuple[NamedBy, ...]
+    records: tuple[RecordFamily, ...]
+
+
+class SwiftTypes(Closed):
+    """The personal types one Swift file declares, by the names `privacy` dots them with (`Outer.Inner`)."""
+    file: str
+    types: tuple[str, ...]
+
+
+class SwiftGroup(Closed):
+    """One Swift package the privacy part reads: its folder (where `Package.swift` is, when it has one, whose shipped
+    targets are read: each executable target and every target it depends on), the functions whose call writes a log
+    line besides the language's own, and its personal types."""
+    name: str
+    root: str
+    logs: tuple[str, ...]
+    personal: tuple[SwiftTypes, ...]
+
+
+class TypeScriptGroup(Closed):
+    """One TypeScript project the privacy part reads with the project's own TypeScript compiler, run by `node` in
+    its folder (`root`, where its `node_modules` holds `typescript`): the file whose type aliases carry the personal
+    models' names, and the type names that say nothing of what they hold (an `any` or `unknown` too)."""
+    name: str
+    root: str
+    generated: str
+    untyped: tuple[str, ...]
+
+
+class Sink(StrEnum):
+    """Where a value can leave a process, as the privacy part names it: a request or a connection; a program
+    started; a web response a function returns; a log line (the console, a logger, a typed line); a file written; a
+    row of a table kept in a database file of its own; a row of a table kept in a database server; an object written
+    to an object store; the browser's storage; the device's own stores (its settings, keychain, pasteboard, a
+    notification); a message posted to another context of the same page (a Worker, a window). A table's sink is the
+    repository's to say, for each table base (`TableBase`)."""
+    NETWORK = "network"
+    SUBPROCESS = "subprocess"
+    RESPONSE = "response"
+    LOG = "log"
+    DISK = "disk"
+    FILE = "file"
+    DATABASE = "database"
+    BUCKET = "bucket"
+    BROWSER_STORAGE = "browser_storage"
+    DEVICE_STORE = "device_store"
+    POST_MESSAGE = "post_message"
+
+
+class TableBase(Closed):
+    """A base the tables of a repository are declared on, and where a row written to one of its tables goes."""
+    base: str
+    sink: Sink
+
+
+class Tables(Closed):
+    """Where a repository's tables are declared (these modules, and each module directly in these folders, by AST),
+    where the repositories that write them are (the modules under these folders: a session write in one is a write to
+    the tables it imports), each table base and its sink, and the writing methods of the library a repository derives
+    (named here because the package is installed apart from that library, and cannot import it)."""
+    models: tuple[str, ...]
+    repositories: tuple[str, ...]
+    bases: tuple[TableBase, ...]
+    library_writes: tuple[str, ...]
+
+
+class InjectedClient(Closed):
+    """A network client a module is handed: a module that defines or imports one of `clients` from `module` and
+    names its `method` sends through it."""
+    module: str
+    clients: tuple[str, ...]
+    method: str
+
+
+class Bucket(Closed):
+    """An object store: in a module that names `store`, a call of one of `writes` writes an object."""
+    store: str
+    writes: tuple[str, ...]
+
+
+class PrivacySettings(Closed):
+    """What the privacy part is told of a repository: the file of its personal models (`models`, each with `name`,
+    `module`, and its `personal` and `kept` fields); the functions whose result says nothing of what they are handed,
+    besides the builtins; the types an annotation is looked through, besides the builtins' and `typing`'s; its
+    tables; the clients it is handed; its object stores; the libraries that open their own connection when imported;
+    and its groups, by language. Every key is written, an empty list where there is none."""
+    personal: str
+    sanitizers: tuple[str, ...]
+    wrappers: tuple[str, ...]
+    tables: Tables
+    injected: tuple[InjectedClient, ...]
+    buckets: tuple[Bucket, ...]
+    transports: tuple[str, ...]
+    python: tuple[PythonGroup, ...]
+    typescript: tuple[TypeScriptGroup, ...]
+    swift: tuple[SwiftGroup, ...]
+
+    @model_validator(mode="after")
+    def joined(self) -> PrivacySettings:
+        """Refuse a group named twice, or a group that reads one no group is.
+
+        Returns:
+            The settings, unchanged.
+
+        Raises:
+            ValueError: Naming the group.
+        """
+        names = [group.name for group in (*self.python, *self.typescript, *self.swift)]
+        twice = sorted({name for name in names if names.count(name) > 1})
+        if twice:
+            raise ValueError(f"privacy: a group is named twice: {', '.join(twice)}")
+        python = {group.name for group in self.python}
+        unknown = sorted({read for group in self.python for read in group.reads} - python)
+        if unknown:
+            raise ValueError(f"privacy: a group reads no Python group: {', '.join(unknown)}")
+        return self
+
+
 class Script(Closed):
     """A file with no suffix that the numbers read as a language: a script whose language its name does not say."""
     path: str
@@ -312,6 +479,8 @@ class Settings(Keyed):
     structure: Structure | None = None
     #: Where the enums and the data models belong; without it no declaration is outside a home.
     homes: Homes = Homes()
+    #: What the privacy part reads of the repository's personal data; None, and it reads no file.
+    privacy: PrivacySettings | None = None
 
     @model_validator(mode="before")
     @classmethod

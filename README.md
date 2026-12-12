@@ -47,7 +47,7 @@ One command, `rlint [ROOT] [PART]`, run in a repository as you would run `ruff c
 
 It prints the data as JSON on standard output and nothing else there; how many files it read, and any it could
 not parse, go to standard error. The parts are `all` (the default), `structure`, `annotations`, `dictionaries`,
-`loggers`, `regexes`, `type_variables`, `duplication`, `security` and `coupling`, in any case.
+`loggers`, `regexes`, `type_variables`, `duplication`, `security`, `coupling` and `privacy`, in any case.
 `python -m regression_linter`
 takes the same arguments. It gates nothing: the exit code is 0 when the data was built.
 
@@ -71,7 +71,8 @@ shallow clone and a linked worktree are read as the repository is.
 
 **Install it apart from your application.** It depends on `pydantic` 2.13 or newer. In an environment of its own
 (a virtual environment, `pipx`, `uvx`) that never meets what your application pins. It installs one name,
-`regression_linter`, and the command `rlint`.
+`regression_linter`, and the command `rlint`. The privacy part reads a TypeScript project with the project's own
+compiler: where the settings name one, `node` must be installed, and `typescript` in the project's `node_modules`.
 
 **Settings** are read from the `pyproject.toml` at the repository's root. A repository that has none, because its
 root is not Python's, adds one that holds only the `[tool.regression-linter]` table. From Python the settings can
@@ -120,6 +121,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 | `duplication.*` | how far the enums and the data models are spread, in all and for each language (`duplication.python.*`): how many there are, the files that declare at least one (the number judged, lower is better), their folders, and, with homes named in the settings, how many are outside them |
 | `security.*` | for each act an outside value must not decide (running a program, evaluating code or loading it from data, writing a file, building a database statement, drawing markup or a link, turning a certificate check off): the sites that do it directly, the functions that hold them (judged: one gate is one), and the outside values the reader follows to what the act is handed, one for each function and kind of origin (judged); `security.flows_from_*` counts the same flows by where they start, and `security.python.*` gives each language's share |
 | `coupling.*` | with settings: each component's propagation cost, cycles, reach, and fan-in and fan-out |
+| `privacy.*` | with settings: where a person's data can leave each file read, and which of those places a personal value reaches: the files read and those that hold a personal type, every sink call (a request, a program started, a response, a log line, a file, a table's row, an object stored, the browser's storage, the device's stores, a posted message) keyed `path::site::sink`, those a personal value reaches (judged), the personal types each file declares and the types beside them, record fields that are not kept, shared writes it cannot bind and files it cannot read (judged); it judges no place, and holds no list |
 
 The data also says the folder read, how many files it read, and any Python file that did not parse.
 
@@ -162,6 +164,35 @@ repository may say more in its `pyproject.toml`:
     enums = ["services/shop/shop/sets.py"]           # a file, a glob, or a folder ending in /
     models = ["services/shop/shop/domains.py"]
 
+    [tool.regression-linter.privacy]                 # adds the privacy data; every key is written
+    personal = "services/shop/personal.json"         # the personal models: name, module, personal and kept fields
+    sanitizers = ["encrypt"]                            # what makes a value say nothing of a person, besides len, bool...
+    wrappers = []                                    # what an annotation is looked through, besides list, Sequence...
+    injected = [{module = "shop.web", clients = ["Client"], method = "send"}]   # a client a module is handed
+    buckets = [{store = "BlobStore", writes = ["put"]}]                         # an object store and its writes
+    transports = ["chatlib"]                         # libraries that open their own connection when imported
+    typescript = [{name = "web", root = "web", generated = "web/lib/types.generated.ts", untyped = []}]
+    swift = [{name = "app", root = "app", logs = [], personal = [{file = "app/Sources/Kit/Letter.swift", types = ["Letter"]}]}]
+
+    [tool.regression-linter.privacy.tables]          # where tables are declared and written, and where a row goes
+    models = ["services/shop/shop/models"]
+    repositories = ["services/shop/shop/repositories"]
+    bases = [{base = "FileTable", sink = "file"}]
+    library_writes = ["add", "upsert", "delete"]     # the repository library's writing methods
+
+    [[tool.regression-linter.privacy.python]]        # a group of Python modules, read on its own
+    name = "shop"
+    root = "services/shop"                           # where its imports are found from
+    folders = ["services/shop/shop"]
+    reads = []                                       # other groups its types are read through
+    annotations = "trusted"                          # or "untrusted": what an annotation that says nothing means
+    kept = ["shop.ids.Ident"]                        # names whose values are never a person's words
+    untyped = []
+    logs = ["say"]                                   # a typed log line's method
+    personal_types = []
+    named_by = []
+    records = []
+
     [[tool.regression-linter.structure.applications]]   # tells the structure measures where things live
     name = "shop"
     root = "services/shop"
@@ -196,15 +227,15 @@ its group in the settings. With those its files are read and counted, its tests 
 reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `DEFAULTS` for
 `structure.repeated_defaults`, `MODELS` for `structure.model_methods`, `LITERALS` for
 `structure.literal_constants`, `UNIONS` for `structure.union_types`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`, and
-`regex_constructors` in each language's group with `OPENERS` for `regexes.sites`. A language is read by that measure once it has a
-reader there. The other metrics read Python's syntax tree.
+`regex_constructors` in each language's group with `OPENERS` for `regexes.sites`, and `READINGS` for `privacy.*`. A language is read by
+that measure once it has a reader there. The other metrics read Python's syntax tree.
 
 ## Research
 
 `research/` holds one file for each metric that has its research written down, under the metric's name
 (`research/structure.repeated_defaults.md`, `research/structure.model_methods.md`,
-`research/structure.literal_constants.md`, `research/structure.union_types.md`; `research/duplication.md` is for all the `duplication.*` numbers, and
-`research/security.md` for all the `security.*` ones): what is counted, as an equation; why; the published work it rests on,
+`research/structure.literal_constants.md`, `research/structure.union_types.md`; `research/duplication.md` is for all the `duplication.*` numbers,
+`research/security.md` for all the `security.*` ones, and `research/privacy.md` for all the `privacy.*` ones): what is counted, as an equation; why; the published work it rests on,
 with the passages quoted and where each was read; the work that argues the other way; what other tools already
 count; how it is read in each language; and what could not be verified.
 `research/merged-changes.md` has the same for the merged changes that were not metrics.
@@ -216,7 +247,8 @@ The tooling is from the repository it was written for. Each tool that is changed
 
 - the parts `rlint` prints: `structure_ratchet.py`, `annotation_ratchet.py`, `dictionary_arguments.py`,
   `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`
-  and `security.py`, which are new here;
+  and `security.py`, which are new here; and `privacy.py`, with the script its TypeScript is read by
+  (`privacy_facts.mjs`), the tooling's privacy scan, its facts read from the settings and printed as data;
 - what reads one change, or needs a repository's own tables, and is called from Python: `change_spread.py`,
   `made_of.py`, `change_profile.py` and `representation_count.py`;
 - what those share: `floor_record.py` and `counts/` (its `__init__.py` and `registry.py`).

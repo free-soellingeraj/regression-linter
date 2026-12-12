@@ -57,6 +57,10 @@ WEAKNESS_ENUMERATION = ('MITRE, "Common Weakness Enumeration", CWE-74, "Improper
 TAINTED_OBJECT_PROPAGATION = ('Livshits and Lam, "Finding Security Vulnerabilities in Java Applications with Static '
                               'Analysis", USENIX Security Symposium (2005): the tainted object propagation problem, '
                               "its sources, derivations and sinks")
+PRIVATE_INFORMATION_EXPOSURE = ('MITRE, "Common Weakness Enumeration", CWE-359, "Exposure of Private Personal '
+                                'Information to an Unauthorized Actor", by its alternate term Privacy violation: a '
+                                "person's private information reached by an actor not authorized to have it, or "
+                                "without the person's consent")
 ATTACK_SURFACE_METRIC = ('Manadhata and Wing, "An Attack Surface Metric", Carnegie Mellon University technical '
                          "report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system")
 
@@ -78,6 +82,7 @@ class Antipattern(StrEnum):
     DUPLICATION = "duplication"                # PRAGMATIC_PROGRAMMER, its topic "DRY—The Evils of Duplication"
     SOLUTION_SPRAWL = "solution sprawl"        # REFACTORING_TO_PATTERNS, one of its chapter's smells
     INJECTION = "injection"                    # WEAKNESS_ENUMERATION, the common name of its CWE-74
+    PRIVACY_VIOLATION = "privacy violation"    # PRIVATE_INFORMATION_EXPOSURE, the alternate term of its CWE-359
 
 
 #: The work that names each antipattern. It is independent of a metric's `source`, the work its measure is drawn
@@ -91,6 +96,7 @@ NAMED_BY: Mapping[Antipattern, str] = MappingProxyType({
     Antipattern.DUPLICATION: PRAGMATIC_PROGRAMMER,
     Antipattern.SOLUTION_SPRAWL: REFACTORING_TO_PATTERNS,
     Antipattern.INJECTION: WEAKNESS_ENUMERATION,
+    Antipattern.PRIVACY_VIOLATION: PRIVATE_INFORMATION_EXPOSURE,
 })
 
 

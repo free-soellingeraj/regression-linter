@@ -114,6 +114,16 @@ EXPECTED = {
     "duplication.models": 1, "duplication.model_files": 1, "duplication.model_folders": 1,
     "duplication.python.models": 1, "duplication.python.model_files": 1, "duplication.python.model_folders": 1,
     "loggers.stdlib_getlogger": 1,
+    # No privacy settings: the part reads no file, and every fact is none.
+    "privacy.carried": 0,
+    "privacy.declared_types": 0,
+    "privacy.files": 0,
+    "privacy.holders": 0,
+    "privacy.personal_types": 0,
+    "privacy.sink_calls": 0,
+    "privacy.unkept_fields": 0,
+    "privacy.unreadable": 0,
+    "privacy.unresolved": 0,
     "regexes.sites": 1,
     # The shop runs no program, evaluates and writes nothing, and takes nothing from outside: no site, no flow.
     **{f"security.{act}_{number}": 0 for act in ("run", "evaluate", "write", "query", "draw", "unverified")
@@ -290,7 +300,7 @@ def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> No
     `Area`, has a name of its own, measures, runs by the one shared `main`, and is handed its part of a tree by the
     one shared `read`."""
     areas = Area.registry()
-    assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "regexes",
+    assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "privacy", "regexes",
                           "security", "structure", "type_variables"}
     for name, area in areas.items():
         kind = type(area)
@@ -342,8 +352,8 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
     assert main([str(root), "speed"]) == 2
     printed = capsys.readouterr()
     assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, annotations, coupling, "
-                                                 "dictionaries, duplication, loggers, regexes, security, "
-                                                 "structure, type_variables\n")
+                                                 "dictionaries, duplication, loggers, privacy, regexes, "
+                                                 "security, structure, type_variables\n")
     with pytest.raises(SystemExit) as refused_flag:
         main([str(root), "--json"])
     assert refused_flag.value.code == 2
@@ -356,6 +366,6 @@ def test_a_setting_the_table_does_not_declare_is_refused_naming_the_ones_it_does
         tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = repository(tmp_path / "repo", 'exclud = ["web/"]')
     with pytest.raises(BadSettings, match="no setting exclud; the settings are components, coupling, exclude, "
-                                          "extend-exclude, homes, parts, read, scripts, structure"):
+                                          "extend-exclude, homes, parts, privacy, read, scripts, structure"):
         Settings.of(root)
     assert main([str(root)]) == 2 and "no setting exclud" in capsys.readouterr().err
