@@ -1,5 +1,5 @@
 {
- "files": 56,
+ "files": 55,
  "metrics": [
   {
    "files": {
@@ -17,7 +17,6 @@
     "quality/minimum_shape.py": 62,
     "quality/models_layout.py": 24,
     "quality/node_image_check.py": 32,
-    "quality/pii_pipe.py": 186,
     "quality/pin_guard.py": 9,
     "quality/public_docs_ready.py": 2,
     "quality/stored_members.py": 80,
@@ -63,7 +62,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1948
+   "total": 1762
   },
   {
    "files": {
@@ -84,7 +83,6 @@
    "files": {
     "quality/minimum_shape.py": 1,
     "quality/node_image_check.py": 1,
-    "quality/pii_pipe.py": 9,
     "quality/stored_members.py": 2,
     "regression_linter/quality/coupling_metrics.py": 12,
     "regression_linter/quality/privacy.py": 1,
@@ -101,12 +99,11 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "dictionaries.by_key",
-   "total": 53
+   "total": 44
   },
   {
    "files": {
     "quality/column_audit.py": 9,
-    "quality/pii_pipe.py": 9,
     "quality/stored_members.py": 2,
     "regression_linter/quality/privacy.py": 13,
     "regression_linter/quality/regex_ratchet.py": 3,
@@ -124,13 +121,12 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "dictionaries.by_text",
-   "total": 49
+   "total": 40
   },
   {
    "files": {
     "quality/column_audit.py": 1,
     "quality/node_image_check.py": 2,
-    "quality/pii_pipe.py": 2,
     "regression_linter/quality/area.py": 1,
     "regression_linter/quality/coupling_metrics.py": 1,
     "regression_linter/quality/privacy.py": 2
@@ -143,7 +139,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "dictionaries.no_shape",
-   "total": 9
+   "total": 7
   },
   {
    "files": {},
@@ -155,7 +151,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.enum_files",
-   "total": 24
+   "total": 23
   },
   {
    "files": {},
@@ -175,7 +171,6 @@
     "quality/minimum_shape.py": 2,
     "quality/models_layout.py": 2,
     "quality/node_image_check.py": 4,
-    "quality/pii_pipe.py": 3,
     "quality/stored_members.py": 5,
     "quality/vault_protocol.py": 1,
     "quality/ways_in.py": 2,
@@ -204,7 +199,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.enums",
-   "total": 132
+   "total": 129
   },
   {
    "files": {},
@@ -216,7 +211,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.model_files",
-   "total": 34
+   "total": 33
   },
   {
    "files": {},
@@ -236,7 +231,6 @@
     "quality/minimum_shape.py": 4,
     "quality/models_layout.py": 1,
     "quality/node_image_check.py": 4,
-    "quality/pii_pipe.py": 16,
     "quality/public_docs_ready.py": 1,
     "quality/stored_members.py": 10,
     "quality/vault_protocol.py": 4,
@@ -275,7 +269,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 222
+   "total": 206
   },
   {
    "files": {},
@@ -287,7 +281,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.enum_files",
-   "total": 24
+   "total": 23
   },
   {
    "files": {},
@@ -307,7 +301,6 @@
     "quality/minimum_shape.py": 2,
     "quality/models_layout.py": 2,
     "quality/node_image_check.py": 4,
-    "quality/pii_pipe.py": 3,
     "quality/stored_members.py": 5,
     "quality/vault_protocol.py": 1,
     "quality/ways_in.py": 2,
@@ -336,7 +329,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.enums",
-   "total": 132
+   "total": 129
   },
   {
    "files": {},
@@ -348,7 +341,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.model_files",
-   "total": 34
+   "total": 33
   },
   {
    "files": {},
@@ -368,7 +361,6 @@
     "quality/minimum_shape.py": 4,
     "quality/models_layout.py": 1,
     "quality/node_image_check.py": 4,
-    "quality/pii_pipe.py": 16,
     "quality/public_docs_ready.py": 1,
     "quality/stored_members.py": 10,
     "quality/vault_protocol.py": 4,
@@ -407,7 +399,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 222
+   "total": 206
   },
   {
    "files": {},
@@ -792,7 +784,6 @@
    "files": {
     "quality/column_audit.py": 1,
     "quality/node_image_check.py": 6,
-    "quality/pii_pipe.py": 1,
     "regression_linter/quality/area.py": 3
    },
    "metric": {
@@ -803,7 +794,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "security.flows_from_command_line",
-   "total": 11
+   "total": 10
   },
   {
    "files": {},
@@ -873,7 +864,6 @@
    "files": {
     "quality/column_audit.py": 3,
     "quality/node_image_check.py": 9,
-    "quality/pii_pipe.py": 1,
     "quality/vault_protocol.py": 1,
     "regression_linter/quality/area.py": 3
    },
@@ -885,7 +875,7 @@
     "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
    },
    "name": "security.python.flows",
-   "total": 17
+   "total": 16
   },
   {
    "files": {
@@ -893,7 +883,6 @@
     "quality/minimum_shape.py": 1,
     "quality/models_layout.py": 1,
     "quality/node_image_check.py": 10,
-    "quality/pii_pipe.py": 5,
     "quality/stored_members.py": 1,
     "quality/vault_protocol.py": 1,
     "regression_linter/data.py": 1,
@@ -911,7 +900,7 @@
     "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
    },
    "name": "security.python.places",
-   "total": 33
+   "total": 28
   },
   {
    "files": {
@@ -919,7 +908,6 @@
     "quality/minimum_shape.py": 1,
     "quality/models_layout.py": 1,
     "quality/node_image_check.py": 18,
-    "quality/pii_pipe.py": 6,
     "quality/stored_members.py": 1,
     "quality/vault_protocol.py": 1,
     "regression_linter/data.py": 1,
@@ -937,7 +925,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "security.python.sites",
-   "total": 42
+   "total": 36
   },
   {
    "files": {
@@ -1000,7 +988,6 @@
   {
    "files": {
     "quality/node_image_check.py": 4,
-    "quality/pii_pipe.py": 3,
     "quality/vault_protocol.py": 1,
     "regression_linter/quality/area.py": 3,
     "regression_linter/quality/change_profile.py": 3,
@@ -1016,12 +1003,11 @@
     "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
    },
    "name": "security.run_places",
-   "total": 18
+   "total": 15
   },
   {
    "files": {
     "quality/node_image_check.py": 4,
-    "quality/pii_pipe.py": 3,
     "quality/vault_protocol.py": 1,
     "regression_linter/quality/area.py": 3,
     "regression_linter/quality/change_profile.py": 3,
@@ -1037,7 +1023,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "security.run_sites",
-   "total": 18
+   "total": 15
   },
   {
    "files": {},
@@ -1137,8 +1123,7 @@
   },
   {
    "files": {
-    "quality/node_image_check.py": 7,
-    "quality/pii_pipe.py": 1
+    "quality/node_image_check.py": 7
    },
    "metric": {
     "advice": "take what is run, evaluated, written, queried or drawn from values written out in the code; where an outside value must decide, let it choose among written-out values (a table read by its key, a match), or hand it over where it cannot change the meaning (a statement's parameter)",
@@ -1148,14 +1133,13 @@
     "source": "Livshits and Lam, \"Finding Security Vulnerabilities in Java Applications with Static Analysis\", USENIX Security Symposium (2005): the tainted object propagation problem, its sources, derivations and sinks"
    },
    "name": "security.write_flows",
-   "total": 8
+   "total": 7
   },
   {
    "files": {
     "quality/minimum_shape.py": 1,
     "quality/models_layout.py": 1,
     "quality/node_image_check.py": 6,
-    "quality/pii_pipe.py": 2,
     "quality/stored_members.py": 1,
     "regression_linter/data.py": 1
    },
@@ -1167,14 +1151,13 @@
     "source": "Manadhata and Wing, \"An Attack Surface Metric\", Carnegie Mellon University technical report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system"
    },
    "name": "security.write_places",
-   "total": 12
+   "total": 10
   },
   {
    "files": {
     "quality/minimum_shape.py": 1,
     "quality/models_layout.py": 1,
     "quality/node_image_check.py": 14,
-    "quality/pii_pipe.py": 3,
     "quality/stored_members.py": 1,
     "regression_linter/data.py": 1
    },
@@ -1186,7 +1169,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "security.write_sites",
-   "total": 21
+   "total": 18
   },
   {
    "files": {
@@ -1195,7 +1178,6 @@
     "quality/minimum_shape.py": 57,
     "quality/models_layout.py": 13,
     "quality/node_image_check.py": 23,
-    "quality/pii_pipe.py": 196,
     "quality/pin_guard.py": 5,
     "quality/public_docs_ready.py": 3,
     "quality/stored_members.py": 46,
@@ -1232,7 +1214,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.calculations_in_calls",
-   "total": 1035
+   "total": 839
   },
   {
    "files": {
@@ -1244,7 +1226,6 @@
     "quality/minimum_shape.py": 33,
     "quality/models_layout.py": 4,
     "quality/node_image_check.py": 15,
-    "quality/pii_pipe.py": 120,
     "quality/pin_guard.py": 2,
     "quality/public_docs_ready.py": 2,
     "quality/stored_members.py": 7,
@@ -1278,7 +1259,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 311
+   "total": 191
   },
   {
    "files": {
@@ -1297,10 +1278,7 @@
    "total": 3
   },
   {
-   "files": {
-    "quality/pii_pipe.py": 496,
-    "regression_linter/quality/privacy.py": 496
-   },
+   "files": {},
    "metric": {
     "advice": "the block is written once and called; a family behind one interface (CLAUDE.md, 'When N things do one job'). The finding names where the other copy is",
     "antipattern": null,
@@ -1309,7 +1287,7 @@
     "source": "Fowler and Beck, in Fowler, \"Refactoring: Improving the Design of Existing Code\", 2nd edition (2018), the catalogue of smells"
    },
    "name": "structure.duplicated_lines",
-   "total": 992
+   "total": 0
   },
   {
    "files": {},
@@ -1382,7 +1360,6 @@
     "quality/minimum_shape.py": 44,
     "quality/models_layout.py": 4,
     "quality/node_image_check.py": 22,
-    "quality/pii_pipe.py": 103,
     "quality/pin_guard.py": 2,
     "quality/public_docs_ready.py": 2,
     "quality/stored_members.py": 12,
@@ -1416,7 +1393,7 @@
     "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 445
+   "total": 342
   },
   {
    "files": {
@@ -1424,7 +1401,6 @@
     "quality/minimum_shape.py": 19,
     "quality/models_layout.py": 3,
     "quality/node_image_check.py": 1,
-    "quality/pii_pipe.py": 34,
     "quality/public_docs_ready.py": 2,
     "quality/vault_protocol.py": 1,
     "quality/ways_in.py": 2,
@@ -1443,7 +1419,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 162
+   "total": 128
   },
   {
    "files": {
@@ -1472,7 +1448,6 @@
     "quality/counts/representations.py": 1,
     "quality/minimum_shape.py": 25,
     "quality/node_image_check.py": 15,
-    "quality/pii_pipe.py": 69,
     "quality/pin_guard.py": 2,
     "quality/stored_members.py": 12,
     "quality/vault_protocol.py": 3,
@@ -1504,7 +1479,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 251
+   "total": 182
   },
   {
    "files": {
@@ -1512,7 +1487,6 @@
     "quality/column_audit.py": 5,
     "quality/minimum_shape.py": 1,
     "quality/node_image_check.py": 1,
-    "quality/pii_pipe.py": 7,
     "quality/pin_guard.py": 2,
     "quality/stored_members.py": 2,
     "quality/vault_protocol.py": 1,
@@ -1530,7 +1504,7 @@
     "source": "Fowler and Beck, in Fowler, \"Refactoring: Improving the Design of Existing Code\", 2nd edition (2018), the catalogue of smells"
    },
    "name": "structure.long_functions",
-   "total": 30
+   "total": 23
   },
   {
    "files": {},
@@ -1548,7 +1522,6 @@
    "files": {
     "quality/column_audit.py": 9,
     "quality/minimum_shape.py": 8,
-    "quality/pii_pipe.py": 15,
     "quality/stored_members.py": 10,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 1,
@@ -1576,12 +1549,11 @@
     "source": "Martin, \"Clean Code: A Handbook of Agile Software Craftsmanship\" (2008), chapter 6, \"Objects and Data Structures\": a class that is half object and half data structure is a hybrid, to be avoided"
    },
    "name": "structure.model_methods",
-   "total": 205
+   "total": 190
   },
   {
    "files": {
     "quality/minimum_shape.py": 3,
-    "quality/pii_pipe.py": 4,
     "quality/vault_protocol.py": 2,
     "regression_linter/quality/change_profile.py": 1,
     "regression_linter/quality/counts/__init__.py": 2,
@@ -1599,13 +1571,12 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.classmethod",
-   "total": 20
+   "total": 16
   },
   {
    "files": {
     "quality/column_audit.py": 4,
     "quality/minimum_shape.py": 4,
-    "quality/pii_pipe.py": 5,
     "quality/stored_members.py": 9,
     "regression_linter/config.py": 1,
     "regression_linter/quality/area.py": 1,
@@ -1628,13 +1599,12 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.method",
-   "total": 114
+   "total": 109
   },
   {
    "files": {
     "quality/column_audit.py": 3,
     "quality/minimum_shape.py": 1,
-    "quality/pii_pipe.py": 5,
     "quality/stored_members.py": 1,
     "quality/vault_protocol.py": 1,
     "quality/ways_in.py": 1,
@@ -1657,12 +1627,11 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.property",
-   "total": 55
+   "total": 50
   },
   {
    "files": {
     "quality/column_audit.py": 2,
-    "quality/pii_pipe.py": 1,
     "quality/vault_protocol.py": 1,
     "regression_linter/quality/change_profile.py": 2,
     "regression_linter/quality/coupling_metrics.py": 2,
@@ -1680,13 +1649,12 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.model_methods.staticmethod",
-   "total": 16
+   "total": 15
   },
   {
    "files": {
-    "quality/minimum_shape.py": 2,
+    "quality/minimum_shape.py": 1,
     "quality/node_image_check.py": 2,
-    "quality/pii_pipe.py": 16,
     "quality/ways_in.py": 1,
     "regression_linter/quality/privacy.py": 2
    },
@@ -1698,15 +1666,14 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.repeated_constants",
-   "total": 23
+   "total": 6
   },
   {
    "files": {
     "quality/column_audit.py": 3,
     "quality/minimum_shape.py": 6,
-    "quality/pii_pipe.py": 6,
     "quality/stored_members.py": 1,
-    "regression_linter/quality/privacy.py": 4,
+    "regression_linter/quality/privacy.py": 2,
     "regression_linter/quality/regex_ratchet.py": 1
    },
    "metric": {
@@ -1717,7 +1684,7 @@
     "source": "Thomas and Hunt, \"The Pragmatic Programmer\", 20th Anniversary Edition (2019; first published 1999), Topic 9, \"DRY—The Evils of Duplication\": every piece of a system's knowledge has one authoritative, unambiguous representation, database schemas included"
    },
    "name": "structure.repeated_defaults",
-   "total": 21
+   "total": 13
   },
   {
    "files": {
@@ -1726,7 +1693,6 @@
     "quality/minimum_shape.py": 42,
     "quality/models_layout.py": 6,
     "quality/node_image_check.py": 37,
-    "quality/pii_pipe.py": 83,
     "quality/pin_guard.py": 7,
     "quality/public_docs_ready.py": 2,
     "quality/stored_members.py": 47,
@@ -1768,7 +1734,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 670
+   "total": 587
   },
   {
    "files": {
@@ -1790,7 +1756,6 @@
    "files": {
     "quality/column_audit.py": 3,
     "quality/node_image_check.py": 8,
-    "quality/pii_pipe.py": 10,
     "quality/stored_members.py": 5,
     "quality/ways_in.py": 1,
     "regression_linter/quality/area.py": 1,
@@ -1806,7 +1771,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.text_keyed_dictionaries",
-   "total": 41
+   "total": 31
   },
   {
    "files": {
@@ -1815,7 +1780,6 @@
     "quality/minimum_shape.py": 48,
     "quality/models_layout.py": 24,
     "quality/node_image_check.py": 20,
-    "quality/pii_pipe.py": 123,
     "quality/pin_guard.py": 9,
     "quality/public_docs_ready.py": 2,
     "quality/stored_members.py": 62,
@@ -1842,13 +1806,12 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.undocumented_arguments",
-   "total": 863
+   "total": 740
   },
   {
    "files": {
     "quality/column_audit.py": 7,
     "quality/minimum_shape.py": 4,
-    "quality/pii_pipe.py": 4,
     "quality/ways_in.py": 3,
     "regression_linter/quality/annotation_ratchet.py": 3,
     "regression_linter/quality/area.py": 3,
@@ -1869,7 +1832,7 @@
     "source": "Python typing documentation, \"Typing Best Practices\": avoid union return types, since they require isinstance() checks"
    },
    "name": "structure.union_types",
-   "total": 74
+   "total": 70
   },
   {
    "files": {
@@ -1892,7 +1855,6 @@
    "files": {
     "quality/column_audit.py": 4,
     "quality/minimum_shape.py": 3,
-    "quality/pii_pipe.py": 3,
     "quality/ways_in.py": 1,
     "regression_linter/quality/annotation_ratchet.py": 3,
     "regression_linter/quality/area.py": 1,
@@ -1911,7 +1873,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.union_types.parameter",
-   "total": 42
+   "total": 39
   },
   {
    "files": {
@@ -1933,7 +1895,6 @@
   {
    "files": {
     "quality/column_audit.py": 3,
-    "quality/pii_pipe.py": 1,
     "regression_linter/quality/area.py": 2,
     "regression_linter/quality/change_spread.py": 4,
     "regression_linter/quality/counts/__init__.py": 1,
@@ -1947,7 +1908,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.union_types.variable",
-   "total": 15
+   "total": 14
   },
   {
    "files": {},
