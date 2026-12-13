@@ -20,6 +20,11 @@ rlint = "regression_linter.__main__:run"
 [tool.setuptools.packages.find]
 include = ["regression_linter*"]
 
+# The privacy part's TypeScript facts, run by `node` with the project's own compiler: a file of the package that is
+# not Python.
+[tool.setuptools.package-data]
+regression_linter = ["quality/privacy_facts.mjs"]
+
 # The linter's own settings for this repository: `quality/minimum_set.py`, which is not converted yet, holds a second
 # copy of what `regression_linter/readers/sources.py` has, and is not measured, so that no line is counted as its own
 # duplicate.
