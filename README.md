@@ -47,7 +47,8 @@ One command, `rlint [ROOT] [PART]`, run in a repository as you would run `ruff c
 
 It prints the data as JSON on standard output and nothing else there; how many files it read, and any it could
 not parse, go to standard error. The parts are `all` (the default), `structure`, `annotations`, `dictionaries`,
-`loggers`, `regexes`, `type_variables`, `duplication`, `security`, `coupling` and `privacy`, in any case.
+`loggers`, `regexes`, `type_variables`, `duplication`, `security`, `coupling`, `privacy` and `reading_order`, in any
+case.
 `python -m regression_linter`
 takes the same arguments. It gates nothing: the exit code is 0 when the data was built.
 
@@ -121,6 +122,7 @@ it is drawn from, how to drive it down, and what is no fix. By the first word of
 | `duplication.*` | how far the enums and the data models are spread, in all and for each language (`duplication.python.*`): how many there are, the files that declare at least one (the number judged, lower is better), their folders, and, with homes named in the settings, how many are outside them |
 | `security.*` | for each act an outside value must not decide (running a program, evaluating code or loading it from data, writing a file, building a database statement, drawing markup or a link, turning a certificate check off): the sites that do it directly, the functions that hold them (judged: one gate is one), and the outside values the reader follows to what the act is handed, one for each function and kind of origin (judged); `security.flows_from_*` counts the same flows by where they start, and `security.python.*` gives each language's share |
 | `coupling.*` | with settings: each component's propagation cost, cycles, reach, and fan-in and fan-out |
+| `reading_order.*` | how far each function is from reading in order, in any of the three languages: for each name a statement sets, the statements between it and the first statement that reads it (`first_use_distance`, judged); the names set above an early exit that are first read after it (`work_before_exit`, judged); the early exits written out again, by their text, but a narrowing alone (`repeated_exits`, judged); and the functions, statements and early exits that give the three a scale; `reading_order.python.*` gives each language's share |
 | `privacy.*` | with settings: where a person's data can leave each file read, and which of those places a personal value reaches: the files read and those that hold a personal type, every sink call (a request, a program started, a response, a log line, a file, a table's row, an object stored, the browser's storage, the device's stores, a posted message) keyed `path::site::sink`, those a personal value reaches (judged), the personal types each file declares and the types beside them, record fields that are not kept, shared writes it cannot bind and files it cannot read (judged); it judges no place, and holds no list |
 
 The data also says the folder read, how many files it read, and any Python file that did not parse.
@@ -227,7 +229,8 @@ its group in the settings. With those its files are read and counted, its tests 
 reader for each language it reads, by the language: `LEXERS` for `structure.duplicated_lines`, `DEFAULTS` for
 `structure.repeated_defaults`, `MODELS` for `structure.model_methods`, `LITERALS` for
 `structure.literal_constants`, `UNIONS` for `structure.union_types`, `READERS` for `security.*`, `COMPONENTS` for `coupling.*`, and
-`regex_constructors` in each language's group with `OPENERS` for `regexes.sites`, and `READINGS` for `privacy.*`. A language is read by
+`regex_constructors` in each language's group with `OPENERS` for `regexes.sites`, `READINGS` for `privacy.*`, and
+`READERS` of `regression_linter.quality.reading_order` for `reading_order.*`. A language is read by
 that measure once it has a reader there. The other metrics read Python's syntax tree.
 
 ## Research
@@ -235,7 +238,8 @@ that measure once it has a reader there. The other metrics read Python's syntax 
 `research/` holds one file for each metric that has its research written down, under the metric's name
 (`research/structure.repeated_defaults.md`, `research/structure.model_methods.md`,
 `research/structure.literal_constants.md`, `research/structure.union_types.md`; `research/duplication.md` is for all the `duplication.*` numbers,
-`research/security.md` for all the `security.*` ones, and `research/privacy.md` for all the `privacy.*` ones): what is counted, as an equation; why; the published work it rests on,
+`research/security.md` for all the `security.*` ones, `research/privacy.md` for all the `privacy.*` ones, and
+`research/reading_order.md` for all the `reading_order.*` ones): what is counted, as an equation; why; the published work it rests on,
 with the passages quoted and where each was read; the work that argues the other way; what other tools already
 count; how it is read in each language; and what could not be verified.
 `research/merged-changes.md` has the same for the merged changes that were not metrics.
@@ -246,8 +250,8 @@ The tooling is from the repository it was written for. Each tool that is changed
 `regression_linter/quality/`, under its own name, and there is no second copy of it:
 
 - the parts `rlint` prints: `structure_ratchet.py`, `annotation_ratchet.py`, `dictionary_arguments.py`,
-  `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`
-  and `security.py`, which are new here; and `privacy.py`, with the script its TypeScript is read by
+  `stdlib_logger_ratchet.py`, `regex_ratchet.py`, `type_variables.py`, `coupling_metrics.py`, and `dispersion.py`,
+  `security.py` and `reading_order.py`, which are new here; and `privacy.py`, with the script its TypeScript is read by
   (`privacy_facts.mjs`), the tooling's privacy scan, its facts read from the settings and printed as data;
 - what reads one change, or needs a repository's own tables, and is called from Python: `change_spread.py`,
   `made_of.py`, `change_profile.py` and `representation_count.py`;

@@ -580,15 +580,15 @@ class PythonOrder(Reader):
         """
         for path in self.paths(tree):
             if path in tree.trees:
-                yield from self.within(path, tree.trees[path], "")
+                yield from self.within(path, tree.trees[path], ())
 
-    def within(self, path: str, node: ast.AST, owner: str) -> Iterator[Function]:
+    def within(self, path: str, node: ast.AST, owner: tuple[str, ...]) -> Iterator[Function]:
         """Find the functions written in a piece of syntax, at any depth.
 
         Args:
             path: The file.
             node: The syntax: a module, a class, a function, or a statement that holds a block.
-            owner: The names of the classes and functions it is in, each followed by a `.`.
+            owner: The names of the classes and functions it is in, the outermost first.
 
         Returns:
             Each function, named with what it is in.
@@ -596,14 +596,12 @@ class PythonOrder(Reader):
         for child in ast.iter_child_nodes(node):
             match child:
                 case ast.FunctionDef(name=name, body=body) | ast.AsyncFunctionDef(name=name, body=body):
-                    named = owner + name
-                    inner = named + "."
+                    named = (*owner, name)
                     steps = PythonSteps(body).steps
-                    yield Function(path, named, child.lineno, tuple(steps))
-                    yield from self.within(path, child, inner)
+                    yield Function(path, ".".join(named), child.lineno, tuple(steps))
+                    yield from self.within(path, child, named)
                 case ast.ClassDef(name=name):
-                    inner = owner + name + "."
-                    yield from self.within(path, child, inner)
+                    yield from self.within(path, child, (*owner, name))
                 case ast.stmt() | ast.excepthandler() | ast.match_case():
                     yield from self.within(path, child, owner)
                 case _:
@@ -1137,15 +1135,13 @@ class TokenSteps(ABC):
         opened = self.header(head, stop)
         place = self.put(head, opened, self.binds(at, opened), True)
         after, last = self.body(opened, stop)
-        following = after + 1
-        if self.word(after) != "else":
-            leaves = last is not None and self.word(self.spans[last][0]) in READING_ORDER.leaves
-            if leaves:
-                self.leave(place, at, opened, after, False)
-            return after
-        if self.word(following) == "if":
-            return self.statement(following, stop)
-        return self.body(following, stop)[0]
+        if self.word(after) == "else":
+            following = after + 1
+            another = self.word(following) == "if"
+            return self.statement(following, stop) if another else self.body(following, stop)[0]
+        if last is not None and self.word(self.spans[last][0]) in READING_ORDER.leaves:
+            self.leave(place, at, opened, after, False)
+        return after
 
     def leave(self, place: int, at: int, opened: int, after: int, binds: bool) -> None:
         """Make a step an early exit.
@@ -1157,12 +1153,13 @@ class TokenSteps(ABC):
             after: The place after its block.
             binds: Whether what it sets is the check's own, and is not counted.
         """
-        until, second = len(self.steps) - 1, place + 1
+        until = len(self.steps) - 1
         start, end = self.spans[until]
-        header, value = self.spans[place][1], start + 1
+        value = start + 1
         nothing = end - start == 2 and self.word(value) in self.absent and self.word(start) in READING_ORDER.leaves
         bare = end - start == 1 and self.word(start) in READING_ORDER.bare
-        narrowing = until == second and (bare or nothing) and self.asks(at, header)
+        only_leaves = until == place + 1 and (bare or nothing)
+        narrowing = only_leaves and self.asks(at, self.spans[place][1])
         found = Exit(until, self.text(at, opened, after), narrowing, binds)
         self.steps[place] = self.steps[place]._replace(exit=found)
 
@@ -1231,15 +1228,16 @@ class TokenSteps(ABC):
         Returns:
             The place after it.
         """
-        opened = at + 1
         place = self.put(at, at, [], True)
+        opened = at + 1
         after = self.body(opened, stop)[0]
         if self.word(at) != self.repeats:
             return self.handled(after, stop)
-        head, last = after + 1, len(self.steps) - 1
+        last = len(self.steps) - 1
         self.steps[place] = self.steps[place]._replace(turns=last)
         if self.word(after) != "while":
             return after
+        head = after + 1
         end = self.ends(after, stop)
         self.put(head, end, [], False)
         return end + (self.mark(end) == TYPESCRIPT.statement_end)
@@ -1457,19 +1455,19 @@ class TypeScriptSteps(TokenSteps):
             The place of the brace that opens its body, and its name; None when no function with a block begins
             there.
         """
-        after, before = at + 1, at - 1
-        word = self.word(at)
+        after = at + 1
         if self.mark(at) == TYPESCRIPT.arrow:
             braced = self.mark(after) == "{" and after in self.closes
             return (after, self.assigned(at)) if braced else None
+        word, before = self.word(at), at - 1
         named = word not in TYPESCRIPT.conditions and word != "async" and not self.member(at)
         headless = not named or self.word(before) in TYPESCRIPT.no_head_after
         opened = None if word is None or headless else self.parameters(after)
         if word is None or opened is None:
             return None
         following = self.past(opened)
-        body = self.returns(following)
         chosen = self.mark(following) == ":" and self.mark(before) in READING_ORDER.chooses
+        body = self.returns(following)
         return None if body is None or body >= stop or chosen else (body, word)
 
     def parameters(self, after: int) -> int | None:
@@ -1482,7 +1480,7 @@ class TypeScriptSteps(TokenSteps):
             The bracket's place; None when none stands there.
         """
         at, furthest = after, after + READING_ORDER.reach
-        depth = int(self.mark(at) == "<")
+        depth = 1 if self.mark(at) == "<" else 0
         while depth and at < furthest and self.mark(at) not in ("{", "}", TYPESCRIPT.statement_end):
             at += 1
             depth += (self.mark(at) == "<") - (self.mark(at) == ">")
@@ -1517,12 +1515,12 @@ class TypeScriptSteps(TokenSteps):
         Returns:
             The name before the `=` or the `:` in front of its parameters; `=>` when there is none.
         """
-        furthest = max(arrow - READING_ORDER.reach, 0)
+        last, earliest = arrow - 1, arrow - READING_ORDER.reach
+        furthest = max(earliest, 0)
         typed = [at for at, after in itertools.pairwise(range(furthest, arrow))
                  if self.mark(at) == ")" and self.mark(after) == ":"]
-        before = typed[-1] if typed and self.mark(arrow - 1) != ")" else arrow - 1
-        first = self.opens.get(before, before)
-        prior = first - 1
+        before = typed[-1] if typed and self.mark(last) != ")" else last
+        prior = self.opens.get(before, before) - 1
         prior -= self.word(prior) == "async"
         named = prior - 1
         given = self.mark(prior) in (STRUCTURE.assignment, ":")
@@ -1538,19 +1536,20 @@ class TypeScriptSteps(TokenSteps):
         Returns:
             The place after the declaration; None when the statement is none.
         """
-        after, furthest = at + 1, at + 4
         if self.word(at) in TYPESCRIPT.holding_methods:
             closed = min(self.past(self.find(at, stop, "{")), stop)
             self.search(at, closed)
             return closed
+        after = at + 1
         words = (self.word(at), self.word(after)) if self.word(at) == "async" else (self.word(at),)
+        if words[-1] not in TYPESCRIPT.functions:
+            return None
+        furthest = at + 4
         begun = [(each, self.begins(each, stop)) for each in range(at, min(furthest, stop))]
         heads = [(each, found) for each, found in begun if found is not None]
-        if words[-1] not in TYPESCRIPT.functions or not heads:
-            return None
-        each, (opened, name) = heads[0]
-        self.function(opened, name, self.raw[each][0])
-        return self.past(opened)
+        for each, (opened, name) in heads[:1]:
+            self.function(opened, name, self.raw[each][0])
+        return self.past(heads[0][1][0]) if heads else None
 
     def mentions(self, at: int, end: int) -> bool:
         """Say whether a statement only mentions a name.
@@ -1777,15 +1776,28 @@ class SwiftSteps(TokenSteps):
             Whether it is `let name`, `let name = other.name`, or `name != nil` in a `guard` and `name == nil` in
             an `if`.
         """
-        head, named, equals, value = at + 1, at + 2, at + 3, at + 4
-        last, compared = stop - 1, stop - 2
+        head = at + 1
         guard = self.word(at) == SWIFT.leaving
         if self.word(head) in SWIFT.storing:
-            again = self.mark(equals) == STRUCTURE.assignment and self.chain(value, stop)
-            return guard and self.word(named) is not None and (equals == stop or again)
+            return guard and self.rebinds(head, stop)
+        last, compared = stop - 1, stop - 2
         wanted = "!=" if guard else "=="
         absent = self.word(last) in self.absent and self.mark(compared) == wanted
         return absent and self.chain(head, compared)
+
+    def rebinds(self, head: int, stop: int) -> bool:
+        """Say whether a `guard`'s condition only binds one name to one name.
+
+        Args:
+            head: The place of its `let` or `var`.
+            stop: The place after the condition.
+
+        Returns:
+            Whether it is `let name` or `let name = other.name`.
+        """
+        named, equals, value = head + 1, head + 2, head + 3
+        again = self.mark(equals) == STRUCTURE.assignment and self.chain(value, stop)
+        return self.word(named) is not None and (equals == stop or again)
 
     def text(self, at: int, opened: int, after: int) -> str:
         """Write an early exit's text: its tokens as written, comments and layout gone.
@@ -1851,26 +1863,41 @@ class SwiftSteps(TokenSteps):
             The place after a `guard`, a compiler's line, an attribute, a modifier, a function or a type; None when
             the statement is none of those.
         """
-        word, after, second = self.word(at), at + 1, at + 2
+        word, after = self.word(at), at + 1
         if word == SWIFT.leaving:
             return self.guarded(at, stop)
         if self.mark(at) == SWIFT.directive:
             ends = [each for each in range(after, stop) if self.breaks(each)]
             return [*ends, stop][0]
         if self.mark(at) == SWIFT.attribute:
+            second = at + 2
             return self.past(second) if self.mark(second) == "(" else second
         if (word in SWIFT.modifiers or word == SWIFT.concurrent) and self.word(after) is not None:
             return after
-        if word not in SWIFT.functions and not self.typed(at, after):
-            return None
+        if word in SWIFT.functions or self.typed(at, after):
+            return self.declaration(at, stop)
+        return None
+
+    def declaration(self, at: int, stop: int) -> int | None:
+        """Read a function or a type declared among a function's statements: each is no statement of it.
+
+        Args:
+            at: The place of the declaration's word.
+            stop: The place after its block's last token.
+
+        Returns:
+            The place after the declaration; None when it has no body.
+        """
+        word, after = self.word(at), at + 1
         opened = self.find(after, stop, "{")
         if opened not in self.closes:
             return None
         closed = self.past(opened)
-        if word in SWIFT.functions:
-            self.function(opened, self.word(after) or word or "", self.raw[at][0])
-        else:
+        if word not in SWIFT.functions:
             self.search(at, closed)
+            return closed
+        name = self.word(after) or word or ""
+        self.function(opened, name, self.raw[at][0])
         return closed
 
     def guarded(self, at: int, stop: int) -> int:
@@ -1885,8 +1912,9 @@ class SwiftSteps(TokenSteps):
         """
         head = at + 1
         otherwise = self.find(head, stop, SWIFT.unless)
-        opened = min(otherwise + 1, stop)
         place = self.put(head, otherwise, self.lets(head, otherwise), True)
+        following = otherwise + 1
+        opened = min(following, stop)
         after = self.body(opened, stop)[0]
         self.leave(place, at, opened, after, True)
         return after

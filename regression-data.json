@@ -1,5 +1,5 @@
 {
- "files": 55,
+ "files": 56,
  "metrics": [
   {
    "files": {
@@ -40,6 +40,7 @@
     "regression_linter/quality/made_of.py": 41,
     "regression_linter/quality/privacy.py": 155,
     "regression_linter/quality/reading.py": 5,
+    "regression_linter/quality/reading_order.py": 108,
     "regression_linter/quality/regex_ratchet.py": 23,
     "regression_linter/quality/representation_count.py": 124,
     "regression_linter/quality/security.py": 122,
@@ -62,7 +63,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "annotations.functions",
-   "total": 1762
+   "total": 1870
   },
   {
    "files": {
@@ -151,7 +152,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.enum_files",
-   "total": 23
+   "total": 24
   },
   {
    "files": {},
@@ -182,6 +183,7 @@
     "regression_linter/quality/floor_record.py": 1,
     "regression_linter/quality/made_of.py": 4,
     "regression_linter/quality/privacy.py": 60,
+    "regression_linter/quality/reading_order.py": 1,
     "regression_linter/quality/representation_count.py": 3,
     "regression_linter/quality/security.py": 3,
     "regression_linter/quality/structure_ratchet.py": 9,
@@ -199,7 +201,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.enums",
-   "total": 129
+   "total": 130
   },
   {
    "files": {},
@@ -211,7 +213,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.model_files",
-   "total": 33
+   "total": 34
   },
   {
    "files": {},
@@ -251,6 +253,7 @@
     "regression_linter/quality/floor_record.py": 4,
     "regression_linter/quality/made_of.py": 4,
     "regression_linter/quality/privacy.py": 14,
+    "regression_linter/quality/reading_order.py": 4,
     "regression_linter/quality/regex_ratchet.py": 1,
     "regression_linter/quality/representation_count.py": 7,
     "regression_linter/quality/security.py": 3,
@@ -259,7 +262,7 @@
     "regression_linter/quality/type_variables.py": 3,
     "regression_linter/readers/repo_tree.py": 3,
     "regression_linter/readers/source_graph.py": 6,
-    "regression_linter/settings.py": 18
+    "regression_linter/settings.py": 19
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -269,7 +272,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.models",
-   "total": 206
+   "total": 211
   },
   {
    "files": {},
@@ -281,7 +284,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.enum_files",
-   "total": 23
+   "total": 24
   },
   {
    "files": {},
@@ -312,6 +315,7 @@
     "regression_linter/quality/floor_record.py": 1,
     "regression_linter/quality/made_of.py": 4,
     "regression_linter/quality/privacy.py": 60,
+    "regression_linter/quality/reading_order.py": 1,
     "regression_linter/quality/representation_count.py": 3,
     "regression_linter/quality/security.py": 3,
     "regression_linter/quality/structure_ratchet.py": 9,
@@ -329,7 +333,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.enums",
-   "total": 129
+   "total": 130
   },
   {
    "files": {},
@@ -341,7 +345,7 @@
     "source": "Sant'Anna, Garcia, Chavez, Lucena and von Staa, \"On the Reuse and Maintenance of Aspect-Oriented Software: An Assessment Framework\", SBES (2003): Concern Diffusion over Components, the number of components that hold a concern"
    },
    "name": "duplication.python.model_files",
-   "total": 33
+   "total": 34
   },
   {
    "files": {},
@@ -381,6 +385,7 @@
     "regression_linter/quality/floor_record.py": 4,
     "regression_linter/quality/made_of.py": 4,
     "regression_linter/quality/privacy.py": 14,
+    "regression_linter/quality/reading_order.py": 4,
     "regression_linter/quality/regex_ratchet.py": 1,
     "regression_linter/quality/representation_count.py": 7,
     "regression_linter/quality/security.py": 3,
@@ -389,7 +394,7 @@
     "regression_linter/quality/type_variables.py": 3,
     "regression_linter/readers/repo_tree.py": 3,
     "regression_linter/readers/source_graph.py": 6,
-    "regression_linter/settings.py": 18
+    "regression_linter/settings.py": 19
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -399,7 +404,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "duplication.python.models",
-   "total": 206
+   "total": 211
   },
   {
    "files": {},
@@ -664,6 +669,704 @@
    },
    "name": "privacy.unresolved",
    "total": 0
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 3,
+    "quality/column_audit.py": 39,
+    "quality/counts/coupling.py": 1,
+    "quality/minimum_shape.py": 5,
+    "quality/models_layout.py": 16,
+    "quality/node_image_check.py": 8,
+    "quality/pin_guard.py": 9,
+    "quality/public_docs_ready.py": 1,
+    "quality/stored_members.py": 30,
+    "quality/vault_protocol.py": 9,
+    "quality/ways_in.py": 1,
+    "regression_linter/data.py": 1,
+    "regression_linter/pin.py": 4,
+    "regression_linter/quality/annotation_ratchet.py": 1,
+    "regression_linter/quality/area.py": 7,
+    "regression_linter/quality/change_profile.py": 9,
+    "regression_linter/quality/change_spread.py": 21,
+    "regression_linter/quality/counts/__init__.py": 1,
+    "regression_linter/quality/counts/registry.py": 1,
+    "regression_linter/quality/coupling_data.py": 3,
+    "regression_linter/quality/coupling_metrics.py": 20,
+    "regression_linter/quality/dictionary_arguments.py": 1,
+    "regression_linter/quality/dispersion.py": 1,
+    "regression_linter/quality/floor_record.py": 6,
+    "regression_linter/quality/made_of.py": 21,
+    "regression_linter/quality/privacy.py": 65,
+    "regression_linter/quality/reading.py": 1,
+    "regression_linter/quality/reading_order.py": 37,
+    "regression_linter/quality/regex_ratchet.py": 16,
+    "regression_linter/quality/representation_count.py": 31,
+    "regression_linter/quality/security.py": 42,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 2,
+    "regression_linter/quality/structure_ratchet.py": 66,
+    "regression_linter/quality/table.py": 8,
+    "regression_linter/quality/type_variables.py": 2,
+    "regression_linter/readers/change_base.py": 5,
+    "regression_linter/readers/languages.py": 2,
+    "regression_linter/readers/repo_tree.py": 11,
+    "regression_linter/readers/source_graph.py": 51,
+    "regression_linter/readers/sources.py": 2
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.exits",
+   "total": 560
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 28,
+    "quality/column_audit.py": 197,
+    "quality/counts/coupling.py": 20,
+    "quality/counts/dictionaries.py": 1,
+    "quality/counts/regexes.py": 2,
+    "quality/counts/representations.py": 12,
+    "quality/counts/structure.py": 1,
+    "quality/minimum_shape.py": 52,
+    "quality/models_layout.py": 10,
+    "quality/node_image_check.py": 71,
+    "quality/pin_guard.py": 28,
+    "quality/public_docs_ready.py": 1,
+    "quality/stored_members.py": 52,
+    "quality/vault_protocol.py": 4,
+    "quality/ways_in.py": 9,
+    "regression_linter/__main__.py": 3,
+    "regression_linter/pin.py": 1,
+    "regression_linter/quality/annotation_ratchet.py": 4,
+    "regression_linter/quality/area.py": 11,
+    "regression_linter/quality/change_profile.py": 58,
+    "regression_linter/quality/change_spread.py": 55,
+    "regression_linter/quality/counts/__init__.py": 1,
+    "regression_linter/quality/coupling_data.py": 78,
+    "regression_linter/quality/coupling_metrics.py": 103,
+    "regression_linter/quality/dictionary_arguments.py": 3,
+    "regression_linter/quality/dispersion.py": 31,
+    "regression_linter/quality/made_of.py": 34,
+    "regression_linter/quality/privacy.py": 175,
+    "regression_linter/quality/reading_order.py": 139,
+    "regression_linter/quality/regex_ratchet.py": 38,
+    "regression_linter/quality/representation_count.py": 186,
+    "regression_linter/quality/security.py": 313,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 1,
+    "regression_linter/quality/structure_ratchet.py": 341,
+    "regression_linter/quality/table.py": 4,
+    "regression_linter/quality/type_variables.py": 9,
+    "regression_linter/readers/languages.py": 3,
+    "regression_linter/readers/repo_tree.py": 30,
+    "regression_linter/readers/source_graph.py": 139
+   },
+   "metric": {
+    "advice": "Move each statement down to just above the first statement that reads what it sets; where a check can end the function, put it first",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name",
+    "source": "Checkstyle, \"VariableDeclarationUsageDistance\": checks the distance between declaration of variable and its first usage"
+   },
+   "name": "reading_order.first_use_distance",
+   "total": 2248
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 4,
+    "quality/column_audit.py": 98,
+    "quality/counts/annotations.py": 3,
+    "quality/counts/coupling.py": 4,
+    "quality/counts/dictionaries.py": 3,
+    "quality/counts/loggers.py": 3,
+    "quality/counts/outside.py": 3,
+    "quality/counts/regexes.py": 3,
+    "quality/counts/representations.py": 4,
+    "quality/counts/shape.py": 3,
+    "quality/counts/structure.py": 3,
+    "quality/minimum_shape.py": 62,
+    "quality/models_layout.py": 24,
+    "quality/node_image_check.py": 32,
+    "quality/pin_guard.py": 9,
+    "quality/public_docs_ready.py": 2,
+    "quality/stored_members.py": 80,
+    "quality/vault_protocol.py": 14,
+    "quality/ways_in.py": 26,
+    "regression_linter/__main__.py": 2,
+    "regression_linter/config.py": 1,
+    "regression_linter/data.py": 3,
+    "regression_linter/pin.py": 4,
+    "regression_linter/quality/annotation_ratchet.py": 9,
+    "regression_linter/quality/area.py": 17,
+    "regression_linter/quality/change_profile.py": 32,
+    "regression_linter/quality/change_spread.py": 124,
+    "regression_linter/quality/counts/__init__.py": 16,
+    "regression_linter/quality/counts/registry.py": 9,
+    "regression_linter/quality/coupling_data.py": 17,
+    "regression_linter/quality/coupling_metrics.py": 166,
+    "regression_linter/quality/dictionary_arguments.py": 7,
+    "regression_linter/quality/dispersion.py": 5,
+    "regression_linter/quality/floor_record.py": 18,
+    "regression_linter/quality/made_of.py": 41,
+    "regression_linter/quality/privacy.py": 155,
+    "regression_linter/quality/reading.py": 5,
+    "regression_linter/quality/reading_order.py": 108,
+    "regression_linter/quality/regex_ratchet.py": 23,
+    "regression_linter/quality/representation_count.py": 124,
+    "regression_linter/quality/security.py": 122,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 2,
+    "regression_linter/quality/structure_ratchet.py": 265,
+    "regression_linter/quality/table.py": 15,
+    "regression_linter/quality/type_variables.py": 13,
+    "regression_linter/readers/change_base.py": 5,
+    "regression_linter/readers/languages.py": 8,
+    "regression_linter/readers/repo_tree.py": 36,
+    "regression_linter/readers/source_graph.py": 131,
+    "regression_linter/readers/sources.py": 5,
+    "regression_linter/settings.py": 2
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.functions",
+   "total": 1870
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 3,
+    "quality/column_audit.py": 39,
+    "quality/counts/coupling.py": 1,
+    "quality/minimum_shape.py": 5,
+    "quality/models_layout.py": 16,
+    "quality/node_image_check.py": 8,
+    "quality/pin_guard.py": 9,
+    "quality/public_docs_ready.py": 1,
+    "quality/stored_members.py": 30,
+    "quality/vault_protocol.py": 9,
+    "quality/ways_in.py": 1,
+    "regression_linter/data.py": 1,
+    "regression_linter/pin.py": 4,
+    "regression_linter/quality/annotation_ratchet.py": 1,
+    "regression_linter/quality/area.py": 7,
+    "regression_linter/quality/change_profile.py": 9,
+    "regression_linter/quality/change_spread.py": 21,
+    "regression_linter/quality/counts/__init__.py": 1,
+    "regression_linter/quality/counts/registry.py": 1,
+    "regression_linter/quality/coupling_data.py": 3,
+    "regression_linter/quality/coupling_metrics.py": 20,
+    "regression_linter/quality/dictionary_arguments.py": 1,
+    "regression_linter/quality/dispersion.py": 1,
+    "regression_linter/quality/floor_record.py": 6,
+    "regression_linter/quality/made_of.py": 21,
+    "regression_linter/quality/privacy.py": 65,
+    "regression_linter/quality/reading.py": 1,
+    "regression_linter/quality/reading_order.py": 37,
+    "regression_linter/quality/regex_ratchet.py": 16,
+    "regression_linter/quality/representation_count.py": 31,
+    "regression_linter/quality/security.py": 42,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 2,
+    "regression_linter/quality/structure_ratchet.py": 66,
+    "regression_linter/quality/table.py": 8,
+    "regression_linter/quality/type_variables.py": 2,
+    "regression_linter/readers/change_base.py": 5,
+    "regression_linter/readers/languages.py": 2,
+    "regression_linter/readers/repo_tree.py": 11,
+    "regression_linter/readers/source_graph.py": 51,
+    "regression_linter/readers/sources.py": 2
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.python.exits",
+   "total": 560
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 28,
+    "quality/column_audit.py": 197,
+    "quality/counts/coupling.py": 20,
+    "quality/counts/dictionaries.py": 1,
+    "quality/counts/regexes.py": 2,
+    "quality/counts/representations.py": 12,
+    "quality/counts/structure.py": 1,
+    "quality/minimum_shape.py": 52,
+    "quality/models_layout.py": 10,
+    "quality/node_image_check.py": 71,
+    "quality/pin_guard.py": 28,
+    "quality/public_docs_ready.py": 1,
+    "quality/stored_members.py": 52,
+    "quality/vault_protocol.py": 4,
+    "quality/ways_in.py": 9,
+    "regression_linter/__main__.py": 3,
+    "regression_linter/pin.py": 1,
+    "regression_linter/quality/annotation_ratchet.py": 4,
+    "regression_linter/quality/area.py": 11,
+    "regression_linter/quality/change_profile.py": 58,
+    "regression_linter/quality/change_spread.py": 55,
+    "regression_linter/quality/counts/__init__.py": 1,
+    "regression_linter/quality/coupling_data.py": 78,
+    "regression_linter/quality/coupling_metrics.py": 103,
+    "regression_linter/quality/dictionary_arguments.py": 3,
+    "regression_linter/quality/dispersion.py": 31,
+    "regression_linter/quality/made_of.py": 34,
+    "regression_linter/quality/privacy.py": 175,
+    "regression_linter/quality/reading_order.py": 139,
+    "regression_linter/quality/regex_ratchet.py": 38,
+    "regression_linter/quality/representation_count.py": 186,
+    "regression_linter/quality/security.py": 313,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 1,
+    "regression_linter/quality/structure_ratchet.py": 341,
+    "regression_linter/quality/table.py": 4,
+    "regression_linter/quality/type_variables.py": 9,
+    "regression_linter/readers/languages.py": 3,
+    "regression_linter/readers/repo_tree.py": 30,
+    "regression_linter/readers/source_graph.py": 139
+   },
+   "metric": {
+    "advice": "Move each statement down to just above the first statement that reads what it sets; where a check can end the function, put it first",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name",
+    "source": "Checkstyle, \"VariableDeclarationUsageDistance\": checks the distance between declaration of variable and its first usage"
+   },
+   "name": "reading_order.python.first_use_distance",
+   "total": 2248
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 4,
+    "quality/column_audit.py": 98,
+    "quality/counts/annotations.py": 3,
+    "quality/counts/coupling.py": 4,
+    "quality/counts/dictionaries.py": 3,
+    "quality/counts/loggers.py": 3,
+    "quality/counts/outside.py": 3,
+    "quality/counts/regexes.py": 3,
+    "quality/counts/representations.py": 4,
+    "quality/counts/shape.py": 3,
+    "quality/counts/structure.py": 3,
+    "quality/minimum_shape.py": 62,
+    "quality/models_layout.py": 24,
+    "quality/node_image_check.py": 32,
+    "quality/pin_guard.py": 9,
+    "quality/public_docs_ready.py": 2,
+    "quality/stored_members.py": 80,
+    "quality/vault_protocol.py": 14,
+    "quality/ways_in.py": 26,
+    "regression_linter/__main__.py": 2,
+    "regression_linter/config.py": 1,
+    "regression_linter/data.py": 3,
+    "regression_linter/pin.py": 4,
+    "regression_linter/quality/annotation_ratchet.py": 9,
+    "regression_linter/quality/area.py": 17,
+    "regression_linter/quality/change_profile.py": 32,
+    "regression_linter/quality/change_spread.py": 124,
+    "regression_linter/quality/counts/__init__.py": 16,
+    "regression_linter/quality/counts/registry.py": 9,
+    "regression_linter/quality/coupling_data.py": 17,
+    "regression_linter/quality/coupling_metrics.py": 166,
+    "regression_linter/quality/dictionary_arguments.py": 7,
+    "regression_linter/quality/dispersion.py": 5,
+    "regression_linter/quality/floor_record.py": 18,
+    "regression_linter/quality/made_of.py": 41,
+    "regression_linter/quality/privacy.py": 155,
+    "regression_linter/quality/reading.py": 5,
+    "regression_linter/quality/reading_order.py": 108,
+    "regression_linter/quality/regex_ratchet.py": 23,
+    "regression_linter/quality/representation_count.py": 124,
+    "regression_linter/quality/security.py": 122,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 2,
+    "regression_linter/quality/structure_ratchet.py": 265,
+    "regression_linter/quality/table.py": 15,
+    "regression_linter/quality/type_variables.py": 13,
+    "regression_linter/readers/change_base.py": 5,
+    "regression_linter/readers/languages.py": 8,
+    "regression_linter/readers/repo_tree.py": 36,
+    "regression_linter/readers/source_graph.py": 131,
+    "regression_linter/readers/sources.py": 5,
+    "regression_linter/settings.py": 2
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.python.functions",
+   "total": 1870
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 1,
+    "regression_linter/quality/change_spread.py": 1,
+    "regression_linter/quality/coupling_metrics.py": 1,
+    "regression_linter/quality/security.py": 3,
+    "regression_linter/quality/structure_ratchet.py": 1,
+    "regression_linter/readers/source_graph.py": 2
+   },
+   "metric": {
+    "advice": "Write the check once, as a function named for the rule it holds, and call it where each copy was",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "rewording one copy so the texts differ; writing a copy on one line",
+    "source": "Juergens, Deissenboeck, Hummel and Wagner, \"Do Code Clones Matter?\", ICSE (2009): inconsistent clones constitute a major source of faults"
+   },
+   "name": "reading_order.python.repeated_exits",
+   "total": 9
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 69,
+    "quality/column_audit.py": 767,
+    "quality/counts/annotations.py": 8,
+    "quality/counts/coupling.py": 25,
+    "quality/counts/dictionaries.py": 9,
+    "quality/counts/loggers.py": 8,
+    "quality/counts/outside.py": 6,
+    "quality/counts/regexes.py": 10,
+    "quality/counts/representations.py": 16,
+    "quality/counts/shape.py": 8,
+    "quality/counts/structure.py": 8,
+    "quality/minimum_shape.py": 303,
+    "quality/models_layout.py": 152,
+    "quality/node_image_check.py": 198,
+    "quality/pin_guard.py": 83,
+    "quality/public_docs_ready.py": 16,
+    "quality/stored_members.py": 492,
+    "quality/vault_protocol.py": 82,
+    "quality/ways_in.py": 128,
+    "regression_linter/__main__.py": 15,
+    "regression_linter/config.py": 2,
+    "regression_linter/data.py": 13,
+    "regression_linter/pin.py": 22,
+    "regression_linter/quality/annotation_ratchet.py": 46,
+    "regression_linter/quality/area.py": 132,
+    "regression_linter/quality/change_profile.py": 195,
+    "regression_linter/quality/change_spread.py": 516,
+    "regression_linter/quality/counts/__init__.py": 50,
+    "regression_linter/quality/counts/registry.py": 30,
+    "regression_linter/quality/coupling_data.py": 125,
+    "regression_linter/quality/coupling_metrics.py": 811,
+    "regression_linter/quality/dictionary_arguments.py": 45,
+    "regression_linter/quality/dispersion.py": 47,
+    "regression_linter/quality/floor_record.py": 56,
+    "regression_linter/quality/made_of.py": 238,
+    "regression_linter/quality/privacy.py": 1150,
+    "regression_linter/quality/reading.py": 21,
+    "regression_linter/quality/reading_order.py": 687,
+    "regression_linter/quality/regex_ratchet.py": 208,
+    "regression_linter/quality/representation_count.py": 845,
+    "regression_linter/quality/security.py": 920,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 15,
+    "regression_linter/quality/structure_ratchet.py": 1683,
+    "regression_linter/quality/table.py": 68,
+    "regression_linter/quality/type_variables.py": 83,
+    "regression_linter/readers/change_base.py": 24,
+    "regression_linter/readers/languages.py": 36,
+    "regression_linter/readers/repo_tree.py": 234,
+    "regression_linter/readers/source_graph.py": 1030,
+    "regression_linter/readers/sources.py": 13,
+    "regression_linter/settings.py": 4
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.python.statements",
+   "total": 11752
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 10,
+    "quality/pin_guard.py": 1,
+    "quality/stored_members.py": 2,
+    "regression_linter/quality/change_profile.py": 3,
+    "regression_linter/quality/dictionary_arguments.py": 1,
+    "regression_linter/quality/made_of.py": 1,
+    "regression_linter/quality/privacy.py": 8,
+    "regression_linter/quality/reading_order.py": 9,
+    "regression_linter/quality/representation_count.py": 5,
+    "regression_linter/quality/security.py": 10,
+    "regression_linter/quality/structure_ratchet.py": 11,
+    "regression_linter/readers/source_graph.py": 1
+   },
+   "metric": {
+    "advice": "Move the statement below the early exit; the exit does not need it",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name; folding the exit's condition into the value (`text = render(m) if user else None`)",
+    "source": "eslint-plugin-unicorn, \"no-declarations-before-early-exit\": disallow declarations before conditional early exits when they are only used after the exit"
+   },
+   "name": "reading_order.python.work_before_exit",
+   "total": 62
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 1,
+    "regression_linter/quality/change_spread.py": 1,
+    "regression_linter/quality/coupling_metrics.py": 1,
+    "regression_linter/quality/security.py": 3,
+    "regression_linter/quality/structure_ratchet.py": 1,
+    "regression_linter/readers/source_graph.py": 2
+   },
+   "metric": {
+    "advice": "Write the check once, as a function named for the rule it holds, and call it where each copy was",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "rewording one copy so the texts differ; writing a copy on one line",
+    "source": "Juergens, Deissenboeck, Hummel and Wagner, \"Do Code Clones Matter?\", ICSE (2009): inconsistent clones constitute a major source of faults"
+   },
+   "name": "reading_order.repeated_exits",
+   "total": 9
+  },
+  {
+   "files": {
+    "quality/audit_verdict.py": 69,
+    "quality/column_audit.py": 767,
+    "quality/counts/annotations.py": 8,
+    "quality/counts/coupling.py": 25,
+    "quality/counts/dictionaries.py": 9,
+    "quality/counts/loggers.py": 8,
+    "quality/counts/outside.py": 6,
+    "quality/counts/regexes.py": 10,
+    "quality/counts/representations.py": 16,
+    "quality/counts/shape.py": 8,
+    "quality/counts/structure.py": 8,
+    "quality/minimum_shape.py": 303,
+    "quality/models_layout.py": 152,
+    "quality/node_image_check.py": 198,
+    "quality/pin_guard.py": 83,
+    "quality/public_docs_ready.py": 16,
+    "quality/stored_members.py": 492,
+    "quality/vault_protocol.py": 82,
+    "quality/ways_in.py": 128,
+    "regression_linter/__main__.py": 15,
+    "regression_linter/config.py": 2,
+    "regression_linter/data.py": 13,
+    "regression_linter/pin.py": 22,
+    "regression_linter/quality/annotation_ratchet.py": 46,
+    "regression_linter/quality/area.py": 132,
+    "regression_linter/quality/change_profile.py": 195,
+    "regression_linter/quality/change_spread.py": 516,
+    "regression_linter/quality/counts/__init__.py": 50,
+    "regression_linter/quality/counts/registry.py": 30,
+    "regression_linter/quality/coupling_data.py": 125,
+    "regression_linter/quality/coupling_metrics.py": 811,
+    "regression_linter/quality/dictionary_arguments.py": 45,
+    "regression_linter/quality/dispersion.py": 47,
+    "regression_linter/quality/floor_record.py": 56,
+    "regression_linter/quality/made_of.py": 238,
+    "regression_linter/quality/privacy.py": 1150,
+    "regression_linter/quality/reading.py": 21,
+    "regression_linter/quality/reading_order.py": 687,
+    "regression_linter/quality/regex_ratchet.py": 208,
+    "regression_linter/quality/representation_count.py": 845,
+    "regression_linter/quality/security.py": 920,
+    "regression_linter/quality/stdlib_logger_ratchet.py": 15,
+    "regression_linter/quality/structure_ratchet.py": 1683,
+    "regression_linter/quality/table.py": 68,
+    "regression_linter/quality/type_variables.py": 83,
+    "regression_linter/readers/change_base.py": 24,
+    "regression_linter/readers/languages.py": 36,
+    "regression_linter/readers/repo_tree.py": 234,
+    "regression_linter/readers/source_graph.py": 1030,
+    "regression_linter/readers/sources.py": 13,
+    "regression_linter/settings.py": 4
+   },
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.statements",
+   "total": 11752
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.swift.exits",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Move each statement down to just above the first statement that reads what it sets; where a check can end the function, put it first",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name",
+    "source": "Checkstyle, \"VariableDeclarationUsageDistance\": checks the distance between declaration of variable and its first usage"
+   },
+   "name": "reading_order.swift.first_use_distance",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.swift.functions",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Write the check once, as a function named for the rule it holds, and call it where each copy was",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "rewording one copy so the texts differ; writing a copy on one line",
+    "source": "Juergens, Deissenboeck, Hummel and Wagner, \"Do Code Clones Matter?\", ICSE (2009): inconsistent clones constitute a major source of faults"
+   },
+   "name": "reading_order.swift.repeated_exits",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.swift.statements",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Move the statement below the early exit; the exit does not need it",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name; folding the exit's condition into the value (`text = render(m) if user else None`)",
+    "source": "eslint-plugin-unicorn, \"no-declarations-before-early-exit\": disallow declarations before conditional early exits when they are only used after the exit"
+   },
+   "name": "reading_order.swift.work_before_exit",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.typescript.exits",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Move each statement down to just above the first statement that reads what it sets; where a check can end the function, put it first",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name",
+    "source": "Checkstyle, \"VariableDeclarationUsageDistance\": checks the distance between declaration of variable and its first usage"
+   },
+   "name": "reading_order.typescript.first_use_distance",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.typescript.functions",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Write the check once, as a function named for the rule it holds, and call it where each copy was",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "rewording one copy so the texts differ; writing a copy on one line",
+    "source": "Juergens, Deissenboeck, Hummel and Wagner, \"Do Code Clones Matter?\", ICSE (2009): inconsistent clones constitute a major source of faults"
+   },
+   "name": "reading_order.typescript.repeated_exits",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
+    "antipattern": null,
+    "better": "neither",
+    "not_a_fix": "None: a number that is never judged has no fix to fake.",
+    "source": "No published source is known for this measure; it is held on its own reasoning."
+   },
+   "name": "reading_order.typescript.statements",
+   "total": 0
+  },
+  {
+   "files": {},
+   "metric": {
+    "advice": "Move the statement below the early exit; the exit does not need it",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name; folding the exit's condition into the value (`text = render(m) if user else None`)",
+    "source": "eslint-plugin-unicorn, \"no-declarations-before-early-exit\": disallow declarations before conditional early exits when they are only used after the exit"
+   },
+   "name": "reading_order.typescript.work_before_exit",
+   "total": 0
+  },
+  {
+   "files": {
+    "quality/column_audit.py": 10,
+    "quality/pin_guard.py": 1,
+    "quality/stored_members.py": 2,
+    "regression_linter/quality/change_profile.py": 3,
+    "regression_linter/quality/dictionary_arguments.py": 1,
+    "regression_linter/quality/made_of.py": 1,
+    "regression_linter/quality/privacy.py": 8,
+    "regression_linter/quality/reading_order.py": 9,
+    "regression_linter/quality/representation_count.py": 5,
+    "regression_linter/quality/security.py": 10,
+    "regression_linter/quality/structure_ratchet.py": 11,
+    "regression_linter/readers/source_graph.py": 1
+   },
+   "metric": {
+    "advice": "Move the statement below the early exit; the exit does not need it",
+    "antipattern": null,
+    "better": "lower",
+    "not_a_fix": "inlining the value into the call that reads it; a statement that only mentions the name; folding the exit's condition into the value (`text = render(m) if user else None`)",
+    "source": "eslint-plugin-unicorn, \"no-declarations-before-early-exit\": disallow declarations before conditional early exits when they are only used after the exit"
+   },
+   "name": "reading_order.work_before_exit",
+   "total": 62
   },
   {
    "files": {
@@ -1231,7 +1934,7 @@
     "quality/stored_members.py": 7,
     "quality/vault_protocol.py": 12,
     "quality/ways_in.py": 7,
-    "regression_linter/metrics.py": 18,
+    "regression_linter/metrics.py": 21,
     "regression_linter/quality/annotation_ratchet.py": 1,
     "regression_linter/quality/change_profile.py": 3,
     "regression_linter/quality/change_spread.py": 1,
@@ -1241,6 +1944,7 @@
     "regression_linter/quality/dispersion.py": 1,
     "regression_linter/quality/floor_record.py": 2,
     "regression_linter/quality/privacy.py": 6,
+    "regression_linter/quality/reading_order.py": 1,
     "regression_linter/quality/regex_ratchet.py": 1,
     "regression_linter/quality/security.py": 1,
     "regression_linter/quality/stdlib_logger_ratchet.py": 1,
@@ -1259,7 +1963,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.constants_outside_settings",
-   "total": 191
+   "total": 195
   },
   {
    "files": {
@@ -1365,7 +2069,7 @@
     "quality/stored_members.py": 12,
     "quality/vault_protocol.py": 4,
     "quality/ways_in.py": 5,
-    "regression_linter/metrics.py": 18,
+    "regression_linter/metrics.py": 21,
     "regression_linter/quality/annotation_ratchet.py": 1,
     "regression_linter/quality/change_profile.py": 4,
     "regression_linter/quality/change_spread.py": 5,
@@ -1373,6 +2077,7 @@
     "regression_linter/quality/dictionary_arguments.py": 1,
     "regression_linter/quality/dispersion.py": 1,
     "regression_linter/quality/privacy.py": 3,
+    "regression_linter/quality/reading_order.py": 1,
     "regression_linter/quality/regex_ratchet.py": 1,
     "regression_linter/quality/representation_count.py": 2,
     "regression_linter/quality/security.py": 1,
@@ -1383,7 +2088,7 @@
     "regression_linter/readers/repo_tree.py": 5,
     "regression_linter/readers/source_graph.py": 4,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 135
+    "regression_linter/settings.py": 163
    },
    "metric": {
     "advice": "write a literal one place reads where it is read; make a key a typed model's field, a name the code's own (`__name__`) and a closed set an enum; keep a name only for a real choice, a threshold or a value several places read",
@@ -1393,7 +2098,7 @@
     "source": "Google, \"Go Style Decisions\", \"Constant names\": a constant that has no role apart from its value need not be defined as a constant"
    },
    "name": "structure.literal_constants",
-   "total": 342
+   "total": 374
   },
   {
    "files": {
@@ -1409,7 +2114,7 @@
     "regression_linter/quality/type_variables.py": 1,
     "regression_linter/readers/repo_tree.py": 1,
     "regression_linter/readers/source_graph.py": 2,
-    "regression_linter/settings.py": 86
+    "regression_linter/settings.py": 99
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1419,7 +2124,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.collection",
-   "total": 128
+   "total": 141
   },
   {
    "files": {
@@ -1428,7 +2133,7 @@
     "quality/ways_in.py": 1,
     "regression_linter/quality/change_profile.py": 2,
     "regression_linter/quality/change_spread.py": 2,
-    "regression_linter/settings.py": 20
+    "regression_linter/settings.py": 21
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1438,7 +2143,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.number",
-   "total": 32
+   "total": 33
   },
   {
    "files": {
@@ -1452,13 +2157,14 @@
     "quality/stored_members.py": 12,
     "quality/vault_protocol.py": 3,
     "quality/ways_in.py": 2,
-    "regression_linter/metrics.py": 18,
+    "regression_linter/metrics.py": 21,
     "regression_linter/quality/annotation_ratchet.py": 1,
     "regression_linter/quality/change_spread.py": 3,
     "regression_linter/quality/coupling_metrics.py": 1,
     "regression_linter/quality/dictionary_arguments.py": 1,
     "regression_linter/quality/dispersion.py": 1,
     "regression_linter/quality/privacy.py": 3,
+    "regression_linter/quality/reading_order.py": 1,
     "regression_linter/quality/regex_ratchet.py": 1,
     "regression_linter/quality/representation_count.py": 2,
     "regression_linter/quality/security.py": 1,
@@ -1469,7 +2175,7 @@
     "regression_linter/readers/repo_tree.py": 4,
     "regression_linter/readers/source_graph.py": 2,
     "regression_linter/readers/sources.py": 2,
-    "regression_linter/settings.py": 29
+    "regression_linter/settings.py": 43
    },
    "metric": {
     "advice": "Read it beside the numbers it gives a scale to; it is not driven down.",
@@ -1479,7 +2185,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.literal_constants.text",
-   "total": 182
+   "total": 200
   },
   {
    "files": {
@@ -1713,6 +2419,7 @@
     "regression_linter/quality/floor_record.py": 8,
     "regression_linter/quality/made_of.py": 1,
     "regression_linter/quality/privacy.py": 35,
+    "regression_linter/quality/reading_order.py": 2,
     "regression_linter/quality/regex_ratchet.py": 19,
     "regression_linter/quality/representation_count.py": 46,
     "regression_linter/quality/security.py": 16,
@@ -1734,7 +2441,7 @@
     "source": "No published source is known for this measure; it is held on its own reasoning."
    },
    "name": "structure.string_formats",
-   "total": 587
+   "total": 589
   },
   {
    "files": {
