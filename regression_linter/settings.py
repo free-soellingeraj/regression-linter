@@ -59,6 +59,34 @@ class ProfileSettings(SettingsGroup):
     unnamed: str = "no model named"
 
 
+class ReadingOrderSettings(SettingsGroup):
+    """The reading order part: what its readers of every language share."""
+    #: The name a value is given to be thrown away: giving it a value sets no name, and reads none.
+    discarded: str = "_"
+    #: The words a statement leaves its function with: an `if` whose block ends in one is an early exit.
+    leaves: frozenset[str] = frozenset({"return", "throw"})
+    #: The words that are, alone, the whole block of a narrowing.
+    bare: frozenset[str] = frozenset({"return", "continue", "break"})
+    #: The marks that give a value to a name already declared. Each but the plain one reads the name first.
+    assigns: frozenset[str] = frozenset({"=", "+=", "-=", "*=", "/=", "%=", "**=", "??="})
+    #: The marks a member's name follows.
+    member_after: frozenset[str] = frozenset({".", "?."})
+    #: Of the marks that carry a statement over a line break (`STRUCTURE.carries_on`), those that do not when they
+    #: end a line: there they end a type (`var found: Item?`) or a label (`case .sent:`).
+    ends_a_line: frozenset[str] = frozenset({"?", ":"})
+    #: The words a loop begins with whose condition stands before its block.
+    loops: frozenset[str] = frozenset({"for", "while"})
+    #: The words that label the statements of a `switch`.
+    labels: frozenset[str] = frozenset({"case", "default"})
+    #: The words that open a clause after a block: what handles an error, and what runs whatever happens.
+    handlers: frozenset[str] = frozenset({"catch", "finally"})
+    #: The marks before which a name with brackets and a type after it is a value, not a function's head: the
+    #: choice a condition makes (`ready ? sent(order) : {}`).
+    chooses: frozenset[str] = frozenset({"?"})
+    #: How many tokens a function's type parameters, or the words before a Swift body, are read over.
+    reach: int = 64
+
+
 class ReadingSettings(SettingsGroup):
     """How a tree is read, and what every area leaves out."""
     #: What the numbers leave out by default that is no one language's, as ruff's `exclude` is, by kind
@@ -527,6 +555,23 @@ class SwiftSettings(LanguageSettings):
     #: Where Apple's Swift OpenAPI generator puts each closed set: the OpenAPI document's `components.schemas`, as
     #: `Components.Schemas.<Set>`.
     generated_sets: tuple[str, ...] = ("Components", "Schemas")
+    #: The words a block follows with nothing between; of them, the loop whose condition follows its block.
+    blocks: frozenset[str] = frozenset({"do", "repeat", "defer"})
+    repeats: str = "repeat"
+    #: The statement that leaves its scope unless its condition holds, and the word its block follows.
+    leaving: str = "guard"
+    unless: str = "else"
+    #: What stands for no value.
+    absent: frozenset[str] = frozenset({"nil"})
+    #: The type that only says what other types hold: its body has no code.
+    bodiless: str = "protocol"
+    #: The marks a line of the compiler's own, and a declaration's attribute, begin with.
+    directive: str = "#"
+    attribute: str = "@"
+    #: The word that may stand before a declaration in a function, besides `modifiers`.
+    concurrent: str = "async"
+    #: The word that ends a loop's pattern, and a closure's parameters.
+    pattern_end: str = "in"
 
 
 class TypeScriptSettings(LanguageSettings):
@@ -611,6 +656,19 @@ class TypeScriptSettings(LanguageSettings):
     #: Where openapi-typescript puts each closed set: the OpenAPI document's `components.schemas`, so the set's own
     #: type is `components['schemas']['<Set>']`.
     generated_sets: str = "schemas"
+    #: The words a block follows with nothing between; of them, the loop whose condition follows its block.
+    blocks: frozenset[str] = frozenset({"try", "do"})
+    repeats: str = "do"
+    #: The type that only says what other types hold: its body has no code.
+    bodiless: str = "interface"
+    #: The words before which a name with brackets is no function's head: a class's parent called for, a case.
+    no_head_after: frozenset[str] = frozenset({"extends", "case", "new"})
+    #: What a template literal opens with.
+    template: str = "`"
+    #: The word a statement that only mentions a name may begin with.
+    discards: str = "void"
+    #: The word that waits, which may stand between a loop's word and its brackets.
+    waits: str = "await"
 
 
 ANNOTATIONS = AnnotationsSettings()
@@ -620,6 +678,7 @@ DICTIONARIES = DictionariesSettings()
 PROFILE = ProfileSettings()
 PYTHON = PythonSettings()
 READING = ReadingSettings()
+READING_ORDER = ReadingOrderSettings()
 REGEXES = RegexesSettings()
 REPRESENTATIONS = RepresentationsSettings()
 SECURITY = SecuritySettings()

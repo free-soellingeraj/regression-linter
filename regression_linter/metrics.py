@@ -63,6 +63,13 @@ PRIVATE_INFORMATION_EXPOSURE = ('MITRE, "Common Weakness Enumeration", CWE-359, 
                                 "without the person's consent")
 ATTACK_SURFACE_METRIC = ('Manadhata and Wing, "An Attack Surface Metric", Carnegie Mellon University technical '
                          "report CMU-CS-05-155 (2005): the methods through which data enters and leaves a system")
+DECLARATION_USAGE_DISTANCE = ('Checkstyle, "VariableDeclarationUsageDistance": checks the distance between '
+                              "declaration of variable and its first usage")
+DECLARATIONS_BEFORE_EARLY_EXIT = ('eslint-plugin-unicorn, "no-declarations-before-early-exit": disallow '
+                                  "declarations before conditional early exits when they are only used after the "
+                                  "exit")
+CODE_CLONES = ('Juergens, Deissenboeck, Hummel and Wagner, "Do Code Clones Matter?", ICSE (2009): inconsistent '
+               "clones constitute a major source of faults")
 
 
 class Better(StrEnum):
