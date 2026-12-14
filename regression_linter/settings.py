@@ -67,7 +67,7 @@ class ReadingOrderSettings(SettingsGroup):
     leaves: frozenset[str] = frozenset({"return", "throw"})
     #: The words that are, alone, the whole block of a narrowing.
     bare: frozenset[str] = frozenset({"return", "continue", "break"})
-    #: The marks that give a value to a name already declared. Each but the plain one reads the name first.
+    #: The marks that give a value to a name already declared.
     assigns: frozenset[str] = frozenset({"=", "+=", "-=", "*=", "/=", "%=", "**=", "??="})
     #: The marks a member's name follows.
     member_after: frozenset[str] = frozenset({".", "?."})

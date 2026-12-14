@@ -95,8 +95,9 @@ class Exit(NamedTuple):
     text: str
     #: Whether it is a narrowing alone: it only asks whether one name is absent, and its block only leaves.
     narrowing: bool
-    #: Whether what it sets begins to exist after its block (Swift's `guard`), not where it is written.
-    binds_after: bool
+    #: Whether what it sets is the check's own (Swift's `guard let`): bound by its condition for the code after
+    #: it, it stays with the check, and is not counted.
+    binds: bool
 
 
 class Step(NamedTuple):
@@ -108,6 +109,8 @@ class Step(NamedTuple):
     #: Whether it is a statement: a clause is none, and is not counted between two statements.
     counted: bool
     exit: Exit | None
+    #: For a loop, the place of the last statement of its block, which it runs again; None for any other step.
+    turns: int | None
 
 
 class Function(NamedTuple):
@@ -152,6 +155,41 @@ class Order:
         return None
 
     @staticmethod
+    def kept(steps: Sequence[Step], base: int, first: int) -> int:
+        """Find the statement a setting is counted from: itself, or the end of the loop it is in.
+
+        Args:
+            steps: A function's steps.
+            base: The place the name is set at.
+            first: The place of the first step that reads it.
+
+        Returns:
+            The place of the last statement of the outermost loop that holds the setting and ends before the read:
+            what a loop sets for the code after it cannot be set after it. The setting's own place when no such
+            loop is.
+        """
+        ends = [steps[at].turns or 0 for at in range(base)]
+        around = [end for end in ends if base <= end < first]
+        return max([*around, base])
+
+    @staticmethod
+    def holder(steps: Sequence[Step], base: int, first: int) -> int:
+        """Find the statement a first read is counted at: itself, or the loop that holds it.
+
+        Args:
+            steps: A function's steps.
+            base: The place the name is set at.
+            first: The place of the first step that reads it.
+
+        Returns:
+            The place of the outermost loop that begins after the setting and holds the read: a loop runs its block
+            again, so a value set above it cannot be set inside it. The read's own place when no such loop is.
+        """
+        after = base + 1
+        loops = [at for at in range(after, first) if (steps[at].turns or 0) >= first]
+        return [*loops, first][0]
+
+    @staticmethod
     def passed(steps: Sequence[Step], base: int, first: int) -> bool:
         """Say whether an early exit stands whole between where a name is set and where it is first read.
 
@@ -183,16 +221,15 @@ class Order:
         counted = [step.counted for step in steps]
         before = [0, *itertools.accumulate(counted)]
         distance = late = 0
-        for at, step in enumerate(steps):
-            held = step.exit is not None and step.exit.binds_after
-            base = step.exit.until if held else at
-            after = base + 1
-            for name in sorted(step.sets):
-                first = Order.first(steps, name, after)
-                if first is None:
-                    continue
-                distance += before[first] - before[after]
-                late += Order.passed(steps, base, first)
+        settings = [(at, at + 1, name) for at, step in enumerate(steps) for name in sorted(step.sets)
+                    if step.exit is None or not step.exit.binds]
+        for base, after, name in settings:
+            read = Order.first(steps, name, after)
+            if read is None:
+                continue
+            first, start = Order.holder(steps, base, read), Order.kept(steps, base, read)
+            distance += before[first] - before[start + 1]
+            late += Order.passed(steps, start, first)
         exits = [step for step in steps if step.exit is not None]
         return Place(function.path, function.name, function.line, distance, late, sum(counted), len(exits))
 
@@ -266,8 +303,8 @@ class Reader(ABC):
 
 class PythonSteps:
     """One Python function's steps, read from its syntax (`ast`). A name is set by an assignment's target (an
-    augmented one reads it first), a `for`'s target, `with … as`, `:=`, `except … as` and what a `case` captures; it
-    is read wherever it is loaded, but in a lambda or a comprehension that binds the name for itself."""
+    augmented one too), a `for`'s target, `with … as`, `:=`, `except … as` and what a `case` captures; it is read
+    wherever it is loaded, but in a lambda or a comprehension that binds the name for itself."""
 
     def __init__(self, body: Sequence[ast.stmt]) -> None:
         """Read a function's body.
@@ -304,11 +341,12 @@ class PythonSteps:
                 self.branched(node, test, body, orelse)
             case ast.For(target=target, iter=source, body=body, orelse=orelse) | ast.AsyncFor(
                     target=target, iter=source, body=body, orelse=orelse):
-                self.held([target, source], body, orelse)
+                self.looped([target, source], body, orelse)
             case ast.While(test=test, body=body, orelse=orelse):
-                self.held([test], body, orelse)
+                self.looped([test], body, orelse)
             case ast.With(items=items, body=body) | ast.AsyncWith(items=items, body=body):
-                self.held(items, body, [])
+                self.put(items, True, None)
+                self.block(body)
             case ast.Try(body=body, handlers=handlers, orelse=orelse, finalbody=finalbody) | ast.TryStar(
                     body=body, handlers=handlers, orelse=orelse, finalbody=finalbody):
                 self.tried(body, handlers, orelse, finalbody)
@@ -335,16 +373,19 @@ class PythonSteps:
             self.steps[at] = self.steps[at]._replace(exit=found)
         self.block(orelse)
 
-    def held(self, header: Sequence[ast.AST], body: Sequence[ast.stmt], orelse: Sequence[ast.stmt]) -> None:
-        """Read a loop or a `with`: its header as one statement, then its blocks.
+    def looped(self, header: Sequence[ast.AST], body: Sequence[ast.stmt], orelse: Sequence[ast.stmt]) -> None:
+        """Read a loop: its header as one statement, then its block, which it runs again, and what follows its
+        `else`.
 
         Args:
             header: The syntax of its header.
             body: Its block.
             orelse: What follows its `else`.
         """
-        self.put(header, True, None)
+        at = self.put(header, True, None)
         self.block(body)
+        last = len(self.steps) - 1
+        self.steps[at] = self.steps[at]._replace(turns=last)
         self.block(orelse)
 
     def tried(self, body: Sequence[ast.stmt], handlers: Sequence[ast.ExceptHandler], orelse: Sequence[ast.stmt],
@@ -434,7 +475,7 @@ class PythonSteps:
         reads = {name for name, stored in found if not stored}
         stored = {name for name, stored in found if stored} | {bound or READING_ORDER.discarded}
         sets = frozenset(stored) - self.outer
-        self.steps.append(Step(frozenset(reads), sets, counted, None))
+        self.steps.append(Step(frozenset(reads), sets, counted, None, None))
         return len(self.steps) - 1
 
     def named(self, parts: Sequence[ast.AST]) -> Iterator[tuple[str, bool]]:
@@ -455,8 +496,6 @@ class PythonSteps:
                     yield name, False
                 case ast.Name(id=name, ctx=ast.Store()) if name not in hidden:
                     yield name, True
-                case ast.AugAssign(target=ast.Name(id=name)):
-                    yield name, False
                 case ast.MatchAs(name=str(name)) | ast.MatchStar(name=str(name)) | ast.MatchMapping(rest=str(name)):
                     yield name, True
                 case ast.Lambda() | ast.ListComp() | ast.SetComp() | ast.DictComp() | ast.GeneratorExp():
@@ -495,8 +534,8 @@ class PythonSteps:
             node: The exit.
 
         Returns:
-            Whether it only asks whether one name is absent (`if order is None:`, `if not order:`) and its block is
-            a bare `return`.
+            Whether it only asks whether one name is absent (`if order is None:`, `if not order:`) and its block
+            only leaves: `return`, or `return None`.
         """
         match node.test:
             case ast.Compare(left=asked, ops=[ast.Is()], comparators=[ast.Constant(value=None)]):
@@ -506,7 +545,7 @@ class PythonSteps:
             case _:
                 return False
         match node.body:
-            case [ast.Return(value=None)]:
+            case [ast.Return(value=None)] | [ast.Return(value=ast.Constant(value=None))]:
                 return PythonSteps.chain(asked)
             case _:
                 return False
@@ -579,8 +618,9 @@ class TokenSteps(ABC):
     blocks. A name is read where it stands, but a member's name (after `.`) and a label (`key:`); a statement
     reads the names of every function written inside it, which is a function of its own besides."""
     language: ClassVar[Language]
-    #: The words that declare a name.
+    #: The words that declare a name, and those that stand for no value.
     declares: ClassVar[frozenset[str]]
+    absent: ClassVar[frozenset[str]]
     #: The words a block follows with nothing between; of them, the loop whose condition follows its block.
     blocks: ClassVar[frozenset[str]]
     repeats: ClassVar[str]
@@ -941,19 +981,6 @@ class TokenSteps(ABC):
             names.update(self.filled(at))
         return frozenset(names)
 
-    def reread(self, at: int) -> bool:
-        """Say whether a name that is given a value at a place is read there first.
-
-        Args:
-            at: The name's place.
-
-        Returns:
-            Whether a mark that works on the value it has follows it (`total += 1`), or it is bound by a short form.
-        """
-        after = at + 1
-        works = self.mark(after) in READING_ORDER.assigns and self.mark(after) != STRUCTURE.assignment
-        return works or self.shorthand(at)
-
     def put(self, start: int, stop: int, declared: Sequence[int], counted: bool) -> int:
         """Add a step, and read each function written among its tokens as a function of its own.
 
@@ -968,9 +995,9 @@ class TokenSteps(ABC):
         """
         self.search(start, stop)
         names = {self.raw[at][2] for at in declared}
-        only_set = [at for at in declared if not self.reread(at)]
+        only_set = [at for at in declared if not self.shorthand(at)]
         sets = frozenset(names) - {READING_ORDER.discarded}
-        self.steps.append(Step(self.reads(start, stop, only_set), sets, counted, None))
+        self.steps.append(Step(self.reads(start, stop, only_set), sets, counted, None, None))
         self.spans.append((start, stop))
         return len(self.steps) - 1
 
@@ -1120,7 +1147,7 @@ class TokenSteps(ABC):
             return self.statement(following, stop)
         return self.body(following, stop)[0]
 
-    def leave(self, place: int, at: int, opened: int, after: int, binds_after: bool) -> None:
+    def leave(self, place: int, at: int, opened: int, after: int, binds: bool) -> None:
         """Make a step an early exit.
 
         Args:
@@ -1128,14 +1155,15 @@ class TokenSteps(ABC):
             at: The place of the exit's word.
             opened: The place of its block's first token.
             after: The place after its block.
-            binds_after: Whether what it sets begins to exist after its block.
+            binds: Whether what it sets is the check's own, and is not counted.
         """
         until, second = len(self.steps) - 1, place + 1
         start, end = self.spans[until]
-        header = self.spans[place][1]
-        bare = until == second and end - start == 1 and self.word(start) in READING_ORDER.bare
-        narrowing = bare and self.asks(at, header)
-        found = Exit(until, self.text(at, opened, after), narrowing, binds_after)
+        header, value = self.spans[place][1], start + 1
+        nothing = end - start == 2 and self.word(value) in self.absent and self.word(start) in READING_ORDER.leaves
+        bare = end - start == 1 and self.word(start) in READING_ORDER.bare
+        narrowing = until == second and (bare or nothing) and self.asks(at, header)
+        found = Exit(until, self.text(at, opened, after), narrowing, binds)
         self.steps[place] = self.steps[place]._replace(exit=found)
 
     def loop(self, at: int, stop: int) -> int:
@@ -1150,8 +1178,11 @@ class TokenSteps(ABC):
         """
         head = at + 1
         opened = self.header(head, stop)
-        self.put(head, opened, self.binds(at, opened), True)
-        return self.body(opened, stop)[0]
+        place = self.put(head, opened, self.binds(at, opened), True)
+        after = self.body(opened, stop)[0]
+        last = len(self.steps) - 1
+        self.steps[place] = self.steps[place]._replace(turns=last)
+        return after
 
     def chosen(self, at: int, stop: int) -> int:
         """Read a `switch`: its subject as one statement, each label as a clause, and the statements between.
@@ -1201,11 +1232,12 @@ class TokenSteps(ABC):
             The place after it.
         """
         opened = at + 1
-        self.put(at, at, [], True)
+        place = self.put(at, at, [], True)
         after = self.body(opened, stop)[0]
         if self.word(at) != self.repeats:
             return self.handled(after, stop)
-        head = after + 1
+        head, last = after + 1, len(self.steps) - 1
+        self.steps[place] = self.steps[place]._replace(turns=last)
         if self.word(after) != "while":
             return after
         end = self.ends(after, stop)
@@ -1269,6 +1301,7 @@ class TypeScriptSteps(TokenSteps):
     of the same name), and a statement split over lines where no bracket and no mark carries it."""
     language: ClassVar[Language] = Language.TYPESCRIPT
     declares: ClassVar[frozenset[str]] = TYPESCRIPT.declaring
+    absent: ClassVar[frozenset[str]] = TYPESCRIPT.absent
     blocks: ClassVar[frozenset[str]] = TYPESCRIPT.blocks
     repeats: ClassVar[str] = TYPESCRIPT.repeats
 
@@ -1393,7 +1426,7 @@ class TypeScriptSteps(TokenSteps):
         first, second, close, last, compared = at + 2, at + 3, stop - 1, stop - 2, stop - 3
         if self.mark(first) == "!":
             return self.chain(second, close)
-        absent = self.word(last) in TYPESCRIPT.absent and self.mark(compared) in ("===", "==")
+        absent = self.word(last) in self.absent and self.mark(compared) in ("===", "==")
         return absent and self.chain(first, compared)
 
     def text(self, at: int, opened: int, after: int) -> str:
@@ -1578,11 +1611,12 @@ class SwiftSteps(TokenSteps):
     and each string left as an empty one, the code it fills in (`\\(…)`) kept after it (`SwiftStrings`); an early
     exit's text is read from the file as written. A name is set by `let` and `var` with a value, by each `let` and
     `var` of a condition or a pattern, by a `for`'s pattern, and by an assignment to a name. What a `guard` binds
-    begins to exist after its block. Not read: more than one declaration in a statement, the `error` a `catch` binds
+    is the check's own, and is not counted. Not read: more than one declaration in a statement, the `error` a `catch` binds
     with no pattern, a name a closure declares for itself (it is read as the outer one of the same name), and a
     statement split over lines where no bracket and no mark carries it."""
     language: ClassVar[Language] = Language.SWIFT
     declares: ClassVar[frozenset[str]] = SWIFT.storing
+    absent: ClassVar[frozenset[str]] = SWIFT.absent
     blocks: ClassVar[frozenset[str]] = SWIFT.blocks
     repeats: ClassVar[str] = SWIFT.repeats
 
@@ -1750,7 +1784,7 @@ class SwiftSteps(TokenSteps):
             again = self.mark(equals) == STRUCTURE.assignment and self.chain(value, stop)
             return guard and self.word(named) is not None and (equals == stop or again)
         wanted = "!=" if guard else "=="
-        absent = self.word(last) in SWIFT.absent and self.mark(compared) == wanted
+        absent = self.word(last) in self.absent and self.mark(compared) == wanted
         return absent and self.chain(head, compared)
 
     def text(self, at: int, opened: int, after: int) -> str:
@@ -1840,7 +1874,7 @@ class SwiftSteps(TokenSteps):
         return closed
 
     def guarded(self, at: int, stop: int) -> int:
-        """Read a `guard`: an early exit whose bindings begin to exist after its block.
+        """Read a `guard`: an early exit whose bindings are its own.
 
         Args:
             at: The place of its word.
