@@ -1,9 +1,13 @@
 # `reading_order.*`: the research
 
-A proposal (CLAUDE.md, "A new metric"): research only, no code. What the three numbers are, why they are counted, the
-published work for and against them, what has been measured, what other tools count, how each language will be
-read, and how each will be proven. Every passage quoted here was read on the page named beside it. What could not be
-read is at the end, and is not relied on.
+Written as a proposal (CLAUDE.md, "A new metric"), before any code: what the three numbers are, why they are
+counted, the published work for and against them, what has been measured, what other tools count, how each language
+will be read, and how each will be proven. Every passage quoted here was read on the page named beside it. What
+could not be read is at the end, and is not relied on.
+
+The code is `regression_linter/quality/reading_order.py`, and its proofs are `tests/test_reading_order.py`. What
+building it settled, and what its proofs found, is under "What the proofs found"; where the count was made more
+exact than the proposal had it, the paragraph says so.
 
 The request was the owner's, made while reading a function a coding agent wrote:
 
@@ -71,7 +75,23 @@ parameters are not in it, since nothing can move them. Let `first(d, n)` be the 
     reading_order.work_before_exit   = sum over f, d in S(f), n in set(d) of late(d, n)
 
 An exit that reads `n`, in its condition or its block, comes after `first(d, n)` by definition, so it never makes
-`late` 1.
+`late` 1: the exit counts only where it stands whole, its block with it, between `d` and `first(d, n)`.
+
+**Loops.** Settled by reading real code (below). A loop runs its block again, so a value cannot be moved across its
+edge, and the statements that edge forces between a setting and its read are not counted:
+
+- where `first(d, n)` stands inside a loop that begins after `d`, the loop's header is taken for it: `kept = []`
+  on the line above a loop that fills `kept` is 0, however deep in the loop the first `kept.append` is;
+- where `d` stands inside a loop that ends before `first(d, n)`, the distance is counted from the loop's last
+  statement: what a loop leaves for the code after it cannot be set after it.
+
+**A clause that binds a name** (`except … as`, `catch`, a `case` that captures) is no statement: it has no place of
+its own in `S(f)`, and the name's distance is the statements between the clause and the first read.
+
+**A `guard`'s own bindings are not counted.** What Swift's `guard let` binds stays with the check, and the rule is
+that checks come first: counting how far below the check its binding is read would count against the rewrite this
+metric asks for. It is still a setting for the names above it: a value set before the `guard` and read by it is
+read there.
 
 **Repeated exits.** Let `E` be the early exits in the files of one language, and for an exit `e` let `size(e)` be its
 statements: the exit itself and the statements of its block. A call to a shared check is one statement, and so is
@@ -87,6 +107,11 @@ A narrowing alone is an exit whose condition only asks whether one name is absen
 `continue` or `break`: Swift's `guard let x else { return }`, Python's `if x is None:` / `return`. It is how each
 language makes a value present, it binds a name a shared function could not bind for its caller, and counting it
 would bury the checks that encode a rule. A narrowing that raises an error of ours, or returns a value, is counted.
+A `return` of the language's word for no value (`return None`, `return nil`, `return null`) returns none, and is
+bare. One name is a name, or names joined by `.` (`session.user`).
+
+The text of an exit in TypeScript leaves out the braces of its block and the `;` that end its statements, and in
+Swift the `;`: they are layout there, so a copy written on one line has the text of one written on three.
 
 Statements, not lines, decide the size, so writing an exit on one line (`if not s.user: raise NotSignedIn()`) does not
 take it out of the count.
@@ -190,6 +215,31 @@ and each handler calling it, each call is one statement: **0**. Written on one l
 In TypeScript (`if (session.user === null) { throw new NotSignedIn(); }`) and Swift
 (`guard session.user != nil else { throw NotSignedIn() }`) the same three copies count the same 2. Swift's is
 counted though it is a `guard`, because it throws an error of ours.
+
+### The cases as the tests hold them
+
+The tests hold the three cases in each language under made-up names, a shop's desk, statement for statement: case 1
+is `Desk.answered` there, its seven statements and its table of settings the ones above. In TypeScript its second
+statement takes a pair apart (`const [taken, fields] = […]`) and in Swift a tuple (`let (taken, fields) = (…)`).
+Rewritten guard-first, case 1 is nine statements and two exits in Python and TypeScript and eight in Swift, where
+`guard let withheld = … else { return … }` binds what the other two set on a line of their own: 0 and 0 in all
+three. Case 2 rewritten is 1 and 0 in all three: in Swift the `guard let user` now stands two statements above
+`send`, and its binding is the check's own.
+
+Each rule of the count has a small case, in each language, with the count the reader must give. The six numbers are
+`first_use_distance`, `work_before_exit`, `repeated_exits`, functions, statements, exits.
+
+| Case | What is written | Count, by hand |
+|---|---|---|
+| A name set twice | `price = listed(order)`, `stamp = now()`, `price = discounted(order)`, `log(stamp)`, `return price` | 2, 0, 0, 1, 5, 0: the first `price` is set again before it is read; `stamp` is 1; the second `price` is 1 |
+| A name set and never read | `label = printed(order)`, a declaration with no value, `weigh(order)`, `return order` | 0, 0, 0, 1, 4, 0 |
+| A nested function | `depot` set, a function declared (three statements: `km` set, `check(stop)`, `return km`), `stops` set, `return plan(depot, stops)` | 2, 0, 0, 2, 6, 0: `depot` is 1 in the outer function, whose statements are three; `km` is 1 in the inner |
+| A loop | `kept = []`, `scale.zero()`, a loop over `parcel` holding `scale.settle()`, `kept.append(scale.weigh(parcel))`, `last = parcel`; then `scale.rest()`, `return kept, last` | 3, 0, 0, 1, 8, 0: `kept` is counted at the loop, 1; the loop's target `parcel` is 1; `last` is counted from the loop's end, 1 |
+| A clause that binds a name | `try`, `post(parcel)`, `except Lost as problem`, `count()`, `note(problem)` | 1, 0, 0, 1, 4, 0: the clause is no statement, and one stands between it and the read |
+| Swift's `guard let` | `guard let order else { return nil }`, `count()`, `return printed(order)` | 0, 0, 0, 1, 4, 1: the binding is the check's own |
+| TypeScript's single-statement `if` | `const stamp = now();`, `if (order === null) return null;`, `return printed(order, stamp);` | 2, 1, 0, 1, 4, 1: the `if` and its `return null` stand between, and the exit does not read `stamp` |
+| A narrowing alone, ten times | ten functions, each `if parcel is None: return` and `send(parcel)` | 0, 0, 0, 10, 30, 10 |
+| Two checks alike but for one name | `if order.owner is None: raise NotOwned()` in one function, `if parcel.owner is None: raise NotOwned()` in another | 0, 0, 0, 2, 6, 2: two texts |
 
 ## Why it is counted
 
@@ -303,13 +353,27 @@ built, and that is the largest part of the code pull request.
 
 | | Python | TypeScript | Swift |
 |---|---|---|---|
-| A function | `def` and `async def`, read by `ast` | `function`, a method, an arrow function with a block | `func`, `init`, a closure with statements |
+| A function | `def` and `async def`, read by `ast` | `function`, a method, an arrow function with a block | `func`, `init`, a computed property or an accessor, a closure with statements |
 | A statement | each `ast.stmt` in the body, at any depth | a statement ending at `;` or a line's end at the block's depth (as `TypeScriptLexer._statements`) | a line's end at the block's depth, or `;` |
-| Sets a name | `Assign`, `AnnAssign`, `AugAssign` targets, a `for` target, `with … as`, `:=`, `except … as` | `const`, `let`, `var` | `let`, `var`, `guard let`, `if let` |
+| Sets a name | `Assign`, `AnnAssign` with a value, `AugAssign` targets, a `for` target, `with … as`, `:=`, `except … as`, what a `case` captures | `const`, `let`, `var` with a value, each name a pattern takes apart (`const { a, b: c } = …`), an assignment to a name (`price = …`, `count += 1`), a `for`'s declaration, `catch (e)` | `let`, `var` with a value, each name of a tuple, each `let` and `var` of a condition or a pattern (`if let`, `case .sent(let stamp)`), a `for`'s pattern, an assignment to a name |
 | Reads a name | `ast.Name` in `Load` | the identifier, not after `.` and not a key before `:` | the identifier, not after `.` and not a label before `:` |
 | An early exit | `if` with no `else` whose block ends in `return` or `raise` | `if` with no `else` whose block, or single statement, is `return` or `throw` | `guard`; an `if` as for TypeScript |
 | An exit's text, for `repeated_exits` | the `ast` of the `if` and its block, dumped without positions | its tokens, comments and layout removed | the same |
 | A narrowing alone | `if x is None:` or `if not x:` on one name, block a bare `return`, `continue` or `break` | `if (x === null)`, `=== undefined`, `!x`, the same block | `guard let x`, `guard x != nil`, the same block |
+
+As built: an augmented assignment sets its name and is no read of it, in all three, as the row above has it for
+Python. A statement that holds a function with a block (an arrow function handed to a call, a closure) reads every
+name that function mentions, and the function is read as one of its own besides. A string's filled-in code is read:
+a template literal's `${…}`, and Swift's `\(…)`.
+
+What the readers do not read, each held by the reader's own description and, where it changes a count, by a test:
+
+- more than one declaration in a statement (`let a = 1, b = 2` sets `a` alone);
+- a name a function written inside another declares for itself: it is read as the outer one of the same name;
+- a statement split over lines where no bracket and no mark that takes something on its other side carries it;
+- in Swift, the `error` a `catch` binds with no pattern;
+- in TypeScript, text inside markup that holds an unpaired `'`, and a regex literal that holds a brace: the tokens
+  after it are read wrong until the function ends.
 
 What each language's reference calls them:
 
@@ -365,8 +429,96 @@ The metric's entries, for the code pull request:
 | `not_a_fix` | inlining the value into the call that reads it; a statement that only mentions the name | the same; and folding the exit's condition into the value (`text = render(m) if user else None`) | rewording one copy so the texts differ; writing a copy on one line |
 | `source` | Checkstyle `VariableDeclarationUsageDistance` (source 4), weighed by distance as here | eslint-plugin-unicorn `no-declarations-before-early-exit` (source 6) | Juergens and others (source 17), for copies limited to early exits |
 
+## What the proofs found
+
+Each proof is a test of `tests/test_reading_order.py`, in each language.
+
+1. **It counts what it says.** The three closed cases and the small cases above give their counts in all three.
+2. **The anti-pattern raises it, and the advice lowers it.** Case 1 is 5 against 0, case 2 is 5 and 2 against 1 and
+   0, case 3 is 2 against 0, in all three.
+3. **It cannot be lowered by its `not_a_fix`.** Tried on case 2 and case 3:
+   - a statement that only mentions a name (`text`, `_ = text`, `void text`) is no read: the two statements added
+     stand between, and the count rises from 5 to 8;
+   - folding the exit's condition into the value (`text = render(m) if user else None`), the exit left where it is,
+     leaves both numbers as they were;
+   - a copy written on one line is still a copy: 2;
+   - **inlining the value into the call that reads it lowers both numbers to 0, and nothing rises in its place.**
+     The proposal expected `structure.calculations_in_calls` to count it. It does not: that measure counts an
+     operation, a condition or a comprehension written inside a call, not a call, and it reads Python alone. This is
+     a dodge the numbers cannot stop, and it is under "Limits";
+   - rewording one copy gives it another text: 2 falls to 1. Under "Limits", as the proposal said.
+4. **Its parts add up.** Each file's share, and each language's, sums to the whole.
+5. **It finds the anti-pattern in real code.** Read by hand: the ten places each number counts most in this
+   repository's Python, below, and in a second repository's Python, TypeScript and Swift. The second repository's
+   lists name its files and are kept with it, not here. A place is called the anti-pattern where most of its count
+   comes from values that can be set nearer their first read (or below the exit) with no other change.
+
+**What the reading settled.** As first built, every statement between a setting and its first read was counted,
+at any depth. Three of the first six places read from the top of that list owed most of their count to one shape:
+a list or a counter set on the line above a loop and first read deep inside it, or set inside a loop and read after
+it. Nothing can be moved there. The two rules under "Loops" are the fix: with them this repository's count fell from
+4,029 to 2,296, and the lists below are read with them. Names are kept as written in an exit's text: with them kept, the groups read were copies of one check, and
+setting names aside would join checks of different things.
+
+**This repository, `first_use_distance`: 8 of 10.**
+
+| Count | Place | The anti-pattern? |
+|---|---|---|
+| 51 | `quality/column_audit.py`, `Tables.__init__` | yes: `joins` is set 31 statements above the loop that first fills it |
+| 43 | `regression_linter/quality/coupling_data.py`, `Read.component` | yes: three values are each set 10 to 12 statements above their read |
+| 33 | `quality/node_image_check.py`, `NodeImageCheck.run` | no: each value is read by the one `return Record(…)` at the end, and none can stand nearer |
+| 33 | `regression_linter/quality/security.py`, `SwiftFile.marked` | yes: three places are worked out at the top and read only in the second branch |
+| 26 | `quality/column_audit.py`, `Scope.shape` | yes: `index` and `module` are set above four exits and read 7 and 13 statements on |
+| 26 | `regression_linter/quality/dispersion.py`, `Dispersion.counted` | no: the six names are one `for`'s targets, each first read some statements into its block |
+| 25 | `regression_linter/quality/security.py`, `PythonFile.called` | yes |
+| 25 | `regression_linter/quality/security.py`, `PythonFile.sink` | yes: `act` is taken apart 13 statements above its read |
+| 25 | `regression_linter/quality/security.py`, `TokenFile.gives` | yes |
+| 24 | `quality/node_image_check.py`, `NodeImageCheck.cases` | yes: two values are set 6 statements above the loop that reads them |
+
+**This repository, `work_before_exit`: 9 of 10.** `Scope.shape` (4), `TypeScriptShapes.typed`,
+`TypeScriptFile.place`, `SwiftFile.place` and `TypeScriptDefaults.keyed` (3 each), `Scope.of`, `Columns.column`,
+`ChangeProfile.main` and `SharedWrites._read` (2 each) set values above an exit that does not read them. `Flow.reaches`
+(2) is not one: its statement sets three names, and the exit reads the first.
+
+**This repository, `repeated_exits`: 6 of the 9 there are.** Each is one copy. Six are one check in two methods
+that mirror each other (`PythonFile.local` and `TokenFile.local`; `TypeScriptFile.place` and `SwiftFile.place`;
+`Scope.of` and `Scope.call`; `ScopeReading.opening` and `closing`; `PythonFile.named` and `called`;
+`Gate.component` and `boundary`). Three are two statements that came out alike in unrelated places
+(`if hit is not None: return hit`, a table read, `if not paths: return frozenset()`). Nine is too few to hold the
+number to seven of ten on this repository alone.
+
+**What the second repository's reading found**, as shapes, with no place named. These are under "Limits", and they
+are why the first two numbers are not yet shown to meet seven of ten outside this repository:
+
+- many values first read by one statement at the end (a decoder that reads each field and then builds the record;
+  a function that makes every part and then joins them; a component whose last statement returns its markup): each
+  value is counted for every statement between, and none can be moved nearer;
+- in TypeScript, a component's state and callbacks, which its library requires above any early return;
+- a name bound by a `for`, a `case`, an `except` or a `catch`, read some statements into its block: it cannot be
+  moved;
+- a value read from a clock, or returned by a check that raises, placed first on purpose.
+
+`repeated_exits` met the bar in all three languages there. One thing it showed: where the copies return, the advice
+leaves an `if` and a `return` in each caller, with the shared check as its condition, and those are copies still.
+Only a check that raises can be called as one statement.
+
+Correlation: the snippets behind source 11 were not looked for. No link to understanding is claimed.
+
 ## Limits
 
+- **Many values read by one statement.** `first_use_distance` counts each for every statement between, though
+  none can stand nearer: a decoder, a function that builds its parts and joins them, a component that returns its
+  markup. The count for `k` values read by one statement is at least `k(k-1)/2`.
+- **What a library requires at the top.** In TypeScript, a component's state and callbacks stand above any early
+  return by its library's own rule. Both numbers count them.
+- **A name its syntax binds.** A `for`'s target, what a `case` captures and what `except … as` or `catch` binds
+  cannot be moved, and are counted like any setting.
+- **A statement that sets two names.** Where the exit reads one of them, the statement cannot move below it, and
+  the other name is counted in `work_before_exit`.
+- **Inlining.** Writing a value inside the call that reads it takes the setting away, and both numbers fall. No
+  other number of the package rises where the value is a call.
+- **A copy that returns.** `repeated_exits` counts it, and its advice does not lower it: a caller of the shared
+  check still writes the `if` and the `return`.
 - **A missing guard is not visible.** Case 1's real fault, a check that should have ended the function, shows only
   through its consequence. A function that does all its work in order with no early exit and no interlacing scores
   0 even if a guard would make it clearer.

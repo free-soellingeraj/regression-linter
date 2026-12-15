@@ -11,6 +11,7 @@ from regression_linter.quality.area import Tree
 from regression_linter.quality.change_spread import READINGS
 from regression_linter.quality.coupling_metrics import COMPONENTS
 from regression_linter.quality.made_of import BRACED
+from regression_linter.quality.reading_order import READERS
 from regression_linter.quality.structure_ratchet import LEXERS
 from regression_linter.quality.table import Exclusion
 from regression_linter.readers.languages import CONFIGS, Language, Named
@@ -69,9 +70,9 @@ def test_a_language_is_read_from_its_config_alone(tmp_path: pathlib.Path, monkey
 
 
 def test_each_reader_of_a_languages_syntax_is_kept_by_its_language() -> None:
-    for readers in (LEXERS, COMPONENTS, BRACED, READINGS):
+    for readers in (LEXERS, COMPONENTS, BRACED, READINGS, READERS):
         assert readers and all(reader.language is language for language, reader in readers.items())
-    assert set(COMPONENTS) == set(Language)
+    assert set(COMPONENTS) == set(Language) == set(READERS)
 
 
 @pytest.mark.parametrize("language, path, code, test", [

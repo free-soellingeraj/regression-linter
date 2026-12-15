@@ -124,6 +124,14 @@ EXPECTED = {
     "privacy.unkept_fields": 0,
     "privacy.unreadable": 0,
     "privacy.unresolved": 0,
+    # Five functions, four in Python and `count` in TypeScript, of seven statements: `Prices.of` is three, its `if`
+    # an early exit that raises. Every value is read by the statement after the one that sets it, no value is set
+    # above the exit, and the exit is written once.
+    **{f"reading_order.{group}{number}": 0 for group in ("", "python.", "typescript.", "swift.")
+       for number in ("first_use_distance", "work_before_exit", "repeated_exits", "functions", "statements", "exits")},
+    "reading_order.functions": 5, "reading_order.statements": 7, "reading_order.exits": 1,
+    "reading_order.python.functions": 4, "reading_order.python.statements": 6, "reading_order.python.exits": 1,
+    "reading_order.typescript.functions": 1, "reading_order.typescript.statements": 1,
     "regexes.sites": 1,
     # The shop runs no program, evaluates and writes nothing, and takes nothing from outside: no site, no flow.
     **{f"security.{act}_{number}": 0 for act in ("run", "evaluate", "write", "query", "draw", "unverified")
@@ -300,8 +308,8 @@ def test_every_area_extends_the_one_interface_and_keeps_its_command_line() -> No
     `Area`, has a name of its own, measures, runs by the one shared `main`, and is handed its part of a tree by the
     one shared `read`."""
     areas = Area.registry()
-    assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "privacy", "regexes",
-                          "security", "structure", "type_variables"}
+    assert set(areas) == {"annotations", "coupling", "dictionaries", "duplication", "loggers", "privacy",
+                          "reading_order", "regexes", "security", "structure", "type_variables"}
     for name, area in areas.items():
         kind = type(area)
         assert isinstance(area, Area) and kind.name == name and not inspect.isabstract(kind), name
@@ -352,8 +360,8 @@ def test_the_command_refuses_an_unknown_part_a_flag_and_no_repository(tmp_path: 
     assert main([str(root), "speed"]) == 2
     printed = capsys.readouterr()
     assert printed.out == "" and printed.err == ("rlint: no part 'speed'; the parts are all, annotations, coupling, "
-                                                 "dictionaries, duplication, loggers, privacy, regexes, "
-                                                 "security, structure, type_variables\n")
+                                                 "dictionaries, duplication, loggers, privacy, reading_order, "
+                                                 "regexes, security, structure, type_variables\n")
     with pytest.raises(SystemExit) as refused_flag:
         main([str(root), "--json"])
     assert refused_flag.value.code == 2
