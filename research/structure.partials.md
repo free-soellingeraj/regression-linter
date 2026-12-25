@@ -4,7 +4,7 @@ What the number is, why it is counted, the published work for it, the published 
 measured, what other tools count, and how it is read in each language. Every passage quoted here was read on the
 page named beside it; what could not be read is at the end, and is not relied on.
 
-The request was Aaron's, on a call on 2026-12-25: "we should count the usages of partial in general because I
+The request was Aaron's, on a call: "we should count the usages of partial in general because I
 feel like it makes the code a lot more complicated." It came out of a review of a pull request (matterboard-secure
 #802) where a security scan that finds a method's callers by their call sites missed one: the method was handed to
 a retry helper through `functools.partial`, and the scan does not look through a partial, so the call site was
@@ -210,13 +210,13 @@ No comprehension data set being known (above), no correlation with reading time 
 
 ## Sources
 
-1. PEP 309, "Partial Function Application" — https://peps.python.org/pep-0309/ — read 2026-12-25 (fetched copy;
-   some passages truncated, see Could not verify).
+1. PEP 309, "Partial Function Application" — https://peps.python.org/pep-0309/ (read on the page; the fetched
+   copy truncated some passages, see Could not verify).
 2. `functools` — Higher-order functions and operations on callable objects, Python documentation —
-   https://docs.python.org/3/library/functools.html — read 2026-12-25.
-3. dry-python/`returns`, `returns/curry.py` (`partial`'s docstring) — read 2026-12-25 at
-   https://sources.debian.org/data/main/p/python-returns/0.25.0-1/returns/curry.py .
-4. python/typing issue #1372, "Fully typed functools.partial" (discussion incl. pyright/mypy maintainers) — read
-   2026-12-25 as the search excerpt of https://github.com/python/typing/issues/1372 .
+   https://docs.python.org/3/library/functools.html (read on the page).
+3. dry-python/`returns`, `returns/curry.py` (`partial`'s docstring) —
+   https://sources.debian.org/data/main/p/python-returns/0.25.0-1/returns/curry.py (read on the page).
+4. python/typing issue #1372, "Fully typed functools.partial" (discussion incl. pyright/mypy maintainers) —
+   https://github.com/python/typing/issues/1372 (read as the search excerpt, not the full page).
 5. G. Ann Campbell (SonarSource), "Cognitive Complexity: A new way of measuring understandability" —
-   https://www.sonarsource.com/docs/CognitiveComplexity.pdf — read 2026-12-25.
+   https://www.sonarsource.com/docs/CognitiveComplexity.pdf (read on the page).
